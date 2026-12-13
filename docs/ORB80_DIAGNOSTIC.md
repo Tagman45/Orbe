@@ -14,3 +14,17 @@ Base : [premier diagnostic D2](https://github.com/Tagman45/Orbe/commit/6f8e5f6f6
 Sur la configuration 80 originale, Auto rejette INT2 (21,05 % des événements de l’union différents), retient INT4 (1,41 %). À cible 1,04, Auto retient INT8 dans le banc contrôlé ; rayon réel 1,04074684. Cela ne valide pas toutes les questions ni tous les appareils.
 
 En rejeu JavaScript–NumPy d’un reçu synthétique de 240 pas × 80 : 1 209 spikes de départ, 431 décisifs à +1, 778 sans effet individuel à +1 et 7 neurones silencieux. Le script détecte le changement d’un seul spike injecté au premier pas. Tests Node : seuil, modes, formes, entraînement borné, remise à zéro, capture et repli. Tests numériques sur CPU ; pas d’essai sur iPhone.
+
+## Vérification de l’interface et du moteur web
+
+Sur le [HTML publié](https://github.com/Tagman45/Orbe/blob/1267af08bbb47b923b6d73500a3fed4108e7a6c3/index.html), Chrome a affiché les 80 neurones, sélectionné INT4 en Auto à poids d’origine, appliqué la cible de rayon et rendu les 11 faces d’une question de test. L’ancre des réglages fonctionne ; le canvas annonce `touch-action: pan-y` et le document défile. Ceci n’est pas un essai Safari sur iPhone.
+
+Le retour utile a modifié 46 liens de base et 388 poids effectifs sur une question synthétique, avec une révision enregistrée localement. Une capture a ensuite été exportée depuis Chrome et rejouée avec NumPy : sur 240 pas, 64 neurones silencieux, 624 événements de départ et aucun événement individuellement décisif à +1 ; ρ(W)=1,03976 et m₁=−0,214. Ce constat est limité à ce mode, ces poids et cette fenêtre. Un stimulus synthétique contrôlé du test déclenche bien des effets causaux dans le même moteur : 431 événements décisifs sur 1 209. Il faut donc distinguer un parcours peu recrutant d’une panne du calcul.
+
+## Ce qui manque avant un world model
+
+- **Mesure reproductible par mode.** Ajouter une sonde qui stimule successivement chacune des 20 capacités à entrée égale, puis coupe l’entrée. Comparer couverture, propagation et extinction sur des captures indépendantes. Ne pas supprimer un neurone sur un seul relevé.
+- **Prédiction vérifiable.** Le web n’a pas de backend de calcul distant : le SNN tourne en JavaScript/WebGPU. Le script Python rejoue les traces ; il n’infère rien pour le navigateur. Les expériences gardent un retour, pas encore des transitions dotées d’une cible.
+- **Premier modèle prédictif utile.** Enregistrer localement `état des 11 faces → action → état suivant` dans le banc de stimulation. Prédire les activités par face à 1 et 4 pas, sur des séquences entières tenues à l’écart. Comparer à « conserver le dernier état » et à « action ignorée ». Montrer un écart prédit/observé uniquement si la prédiction bat ces références. Cela modéliserait les conséquences des commandes dans le simulateur, pas le monde réel ni le sens des questions.
+
+Dans Dreamer, le modèle prédit les conséquences d’actions possibles et sert à la décision. Ce rapport en reprend le critère minimal de prédiction conditionnée par l’action, pas l’architecture complète. [Hafner et al. (2025/04), figure 1 et section World model learning](https://www.nature.com/articles/s41586-025-08744-2).
