@@ -13,6 +13,27 @@ async function test(scripts,assert){
   const alpha=JSON.parse(sourceGraph[2].replace(/(^|\[|,)\./g,(_match,sep)=>sep+"0."));
   const graph=s.matrix(links.flatMap((dst,i)=>dst.map(j=>[i,j-1])),alpha);
   const D=scope.GenesisDiagnostics;
+  const large=D.expand(graph,8);
+  assert.equal(large.n,160);
+  assert.equal(large.values.length,784);
+  const expandedDense=new Uint32Array(160*160);
+  for(let i=0;i<160;i++)for(let k=large.row[i];k<large.row[i+1];k++)expandedDense[i*160+large.src[k]]=large.values[k];
+  let sparseState=s.state0(160),raw=sparseState;
+  const lastDrive=Uint32Array.from({length:160},(_,i)=>i%11===0?490:150);
+  for(let i=0;i<36;i++){
+    sparseState=s.step(large,sparseState,lastDrive);raw=s.step(expandedDense,raw,lastDrive);
+    assert.deepEqual(sparseState,raw);
+  }
+  assert.ok(Math.abs(D.radius(large)-D.radius(expandedDense))<1e-7);
+  assert.equal(D.spectrum(large),null);
+  const biggest=D.expand(graph,256);
+  assert.equal(biggest.n,5120);
+  assert.equal(biggest.values.length,25088);
+  assert.equal(s.step(biggest,s.state0(5120),new Uint32Array(5120)).length,20480);
+  const high=exp.simulateQuestion('Pourquoi une étoile brille ?',largestTuned(),s);
+  assert.equal(high.frames[0].length,80);
+  assert.equal(high.levels.length,11);
+  function largestTuned(){return D.retune(biggest,1.04).weights}
   const M=scope.GenesisWorld;
   const rawModes=scripts[1].match(/const modes=(\{[^\n]+\});/);
   const modes=new Function("return "+rawModes[1])();
@@ -103,6 +124,16 @@ async function test(scripts,assert){
     out.replay={initial_state_q10:init,drive_q10:drives};
     out.diagnostics.one_step_impact={...effects,no_individual_effect:effects.events-effects.decisive};
     fs.writeFileSync(process.env.ORBE_RECEIPT,JSON.stringify(out));
+    let state2=s.state0(160);
+    const sparseInit=Array.from(state2), sparseFrames=[], sparseDrive=[];
+    for(let i=0;i<240;i++){
+      const d=Uint32Array.from({length:160},(_,j)=>j%13===0?(i%10<4?410:120):150);
+      sparseDrive.push(Array.from(d));state2=s.step(large,state2,d);
+      sparseFrames.push(Array.from({length:160},(_,j)=>state2[4*j+2]));
+    }
+    const sparseExport=D.receipt(large,sparseFrames,null,'test',s.STEP,'q10');
+    sparseExport.replay={initial_state_q10:sparseInit,drive_q10:sparseDrive};
+    fs.writeFileSync(process.env.ORBE_RECEIPT+'.csr.json',JSON.stringify(sparseExport));
   }
   const questionA='Pourquoi une étoile brille ?';
   const a=exp.simulateQuestion(questionA,graph,s);
@@ -180,7 +211,7 @@ async function test(scripts,assert){
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','max-neurons','capacity-info','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};

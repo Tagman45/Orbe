@@ -50,9 +50,9 @@ Ouvre **Poids et spikes**. Le badge α_w utilise une SVD de la matrice réelle, 
 
 Le script `python tools/orbe_d2_report.py orbe-d2-trace.json` (NumPy) recalcule les mesures hors ligne. [Méthode et contrôles](docs/DIAGNOSTIC_D2.md).
 
-### 80 neurones, précision et apprentissage
+### Jusqu’à 5 120 neurones, précision et apprentissage
 
-Dans **Poids et spikes**, choisis **80 neurones** et **Auto** puis applique. Les 20 capacités et les 11 faces restent les mêmes ; chaque capacité est animée par quatre neurones internes. Le mode Auto essaie les poids INT2, INT4 et INT8 sur trois sondes locales et revient à Q10 si le désaccord est trop grand. Cette version ne simule que la quantification des poids : elle ne promet ni stockage compact ni accélération matériel.
+Dans **Poids et spikes**, choisis de **20 à 5 120 neurones**, puis applique. **Max mesuré** essaie les tailles et retient la plus grande sous 4 ms/pas pour le calcul CPU et la projection, sans compter le dessin. Les 20 capacités et les 11 faces restent les mêmes ; chaque capacité est animée par quatre neurones internes. Le mode **Auto** de la précision essaie les poids INT2, INT4 et INT8 sur trois sondes locales et revient à Q10 si le désaccord est trop grand. Cette version ne simule que la quantification des poids : elle ne promet ni stockage compact ni accélération matériel.
 
 Le relevé montre les neurones silencieux et les spikes sans effet décisif au pas suivant. Le JSON contient aussi les entrées de rejeu afin que le script hors ligne puisse reproduire les événements.
 
@@ -61,3 +61,5 @@ Dans **Mémoire d’expérience**, coche **Apprendre de mes retours** pour que l
 ## Modèle prédictif local
 
 Dans **Modèle prédictif · laboratoire**, touche **Entraîner le prédicteur**. Choisis ensuite une action, lance **Prédire**, puis **Observer le SNN**. Les barres et le texte distinguent ce que le modèle attendait de ce que le SNN a réellement produit. Ce banc répond sur ses 11 faces à une demi-seconde simulé, pas sur le sens des questions. Il n’appelle aucun LLM ni service externe. [Protocole et résultats](docs/WORLD_MODEL_ORBE.md).
+
+À partir de 160 neurones, le calcul et le reçu utilisent la liste des liens existants, pas une matrice pleine. ρ(W) est calculé sur un quotient dont les sommes de poids sont vérifiées sur toutes les répliques ; le badge α_w de la matrice entière reste indisponible sur ces grandes tailles. [Mode creux et banc de capacité](docs/ORB_CAPACITE.md).
