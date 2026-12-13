@@ -1,0 +1,31 @@
+# GENESIS : l’orbe neuronal
+
+**[Ouvrir l’orbe dans Safari ou dans un autre navigateur](https://tagman45.github.io/Orbe/)**
+
+GENESIS rend visible l’activité d’un petit réseau de 20 neurones à impulsions. Les modes injectent de l’activité dans des groupes différents. Les impulsions traversent ensuite les liens : le dessin montre le résultat de cette simulation locale.
+
+## Ce que montre l’orbe
+
+| À l’écran | Ce que ça représente |
+| --- | --- |
+| Les 20 gros nœuds | Les neurones du réseau. Leur couleur repère leur zone ; leur luminosité traduit l’activité. |
+| Les points à la surface | Des particules de dessin qui suivent l’activité de leur zone. Ce ne sont pas 420 neurones supplémentaires. |
+| Les points qui glissent sur les liens | Une représentation de la propagation. En simulation locale, leur départ suit une impulsion du nœud source. |
+| Le noyau qui change de couleur | Sa couleur suit le plus actif des cinq nœuds centraux suivis par l’orbe. |
+| Le noyau qui change de forme | L’activité des nœuds le déforme. La synchronie et l’incertitude du mode modulent sa forme. |
+
+## Principe du réseau
+
+À chaque pas, un neurone additionne le signal du mode et les impulsions reçues de ses voisins. Son potentiel baisse naturellement avec le temps. S’il dépasse ou atteint son seuil, il émet une impulsion, se remet à zéro, et son seuil monte temporairement. Le neurone doit alors accumuler davantage d’activité pour émettre de nouveau. La simulation utilise un pas fixe de 1/24 s ; Canvas dessine indépendamment.
+
+Utilise **Repos**, **Écoute**, **Analyse**, **Raisonnement**, **Génération**, **Mémoire**, **Incertitude** ou **Outils** pour changer les entrées du réseau. Le curseur change l’intensité du dessin, pas la taille du réseau. Tu peux faire tourner l’orbe au doigt. Pour sortir d’**Orbe seul** sans clavier, recharge la page.
+
+## Simulation, télémétrie et calcul
+
+- Par défaut, les boutons simulent des états. Aucun LLM n’est connecté, et l’orbe ne mesure ni pensée, ni conscience, ni mémoire réelle.
+- Une intégration peut fournir ses mesures à `window.updateLLMState({...})` : mode, activité des 20 nœuds, énergie, synchronie, incertitude et débit de tokens. Les champs absents restent simulés.
+- **SNN local · WebGPU** indique que l’autotest numérique du navigateur a accepté le calcul GPU. Si le GPU échoue ou n’est pas disponible, la simulation utilise JavaScript. Le rendu reste en Canvas dans les deux cas.
+
+La démo web est autonome dans [index.html](index.html). [SNN Brain v8](snn_brain_v8.py) est une expérience PyTorch séparée : le navigateur ne l’exécute pas.
+
+[Notes sur le SNN web](docs/SNN_ADAPTATIF.md) · [Correction et vérification de la v8 Python](docs/ALIF_V8.md)

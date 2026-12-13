@@ -557,11 +557,13 @@ class ALIFLayer(nn.Module):
             st["b"]     = kappa * st["b"] + st["S"]
             theta_adapt = self.threshold + a * st["b"]
 
-            # Spike
+            # Center the surrogate on the effective threshold. Subtracting
+            # outside autograd.Function also lets gradients reach a and kappa.
+            margin = st["V"] - theta_adapt
             if training and sf_fn is not None:
-                S = sf_fn(st["V"], self.threshold)
+                S = sf_fn(margin, 0.0)
             else:
-                S = (st["V"] >= self.threshold).float()
+                S = (margin >= 0.0).float()
 
             # Soft reset
             st["V"] = st["V"] - theta_adapt * S
