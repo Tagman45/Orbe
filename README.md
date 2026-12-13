@@ -42,4 +42,4 @@ Rien n’est enregistré sans ton choix. Jusqu’à 40 expériences restent dans
 
 La démo web est autonome dans [index.html](index.html). [SNN Brain v8](snn_brain_v8.py) est une expérience PyTorch séparée : le navigateur ne l’exécute pas.
 
-[Notes sur le SNN web](docs/SNN_ADAPTATIF.md) · [Correction et vérification de la v8 Python](docs/ALIF_V8.md)
+[Notes sur le SNN web](docs/SNN_ADAPTATIF.md) · [Correction et vérification de la v8 Python](docs/ALIF_V8.md) · [Apprentissage e-prop Python (ALIF)](docs/EPROP_V8.md)

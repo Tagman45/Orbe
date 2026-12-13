@@ -12,7 +12,7 @@ Base auditée : [`007720872b130e21eb340dce48f7b9ec018285d4`](https://github.com/
 | P8 : particules | Les 420 points sont des éléments de rendu, pas des neurones. L’orbe web reste intact. |
 | P9 : expériences | Le rappel en navigateur compare des mots. Il ne modifie aucun poids ni le contour. |
 | P10 : WebGPU | L’autotest compare huit pas du calcul navigateur et prévoit un repli. Aucun GPU mobile testé ici. |
-| P11 : e-prop | Le traceur isolé passe des tests de produit extérieur et de remise à zéro. Malgré son nom, `learn_eprop()` fait encore du backprop standard : il n’applique ni trace ni récompense. Limite désormais explicite. |
+| P11 : e-prop | L’ancien chemin réutilisait le backprop standard. Le chemin actuel apprend les poids ALIF et le readout via des traces locales, dans un périmètre supervisé. Voir [rapport e-prop](docs/EPROP_V8.md). Le traceur historique reste testé séparément. |
 | P12 : énergie | Les chiffres ABN sont ceux de l’article, pas des mesures de ce dépôt ; commentaire ambigu retiré. |
 
 ## Deux autres défauts reproduits en déroulant la suite

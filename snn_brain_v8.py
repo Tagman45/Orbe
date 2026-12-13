@@ -410,6 +410,16 @@ class SlopedSurrogate:
             return FastSigmoidSurrogate.apply(V, threshold, s * 12.5)
         return ATanSurrogate.apply(V, threshold, self.alpha)
 
+    def derivative_at_margin(self, margin: torch.Tensor) -> torch.Tensor:
+        """Same local pseudo-derivative as the three autograd surrogates."""
+        slope = self.current_slope
+        if self.mode == "a2sg":
+            slope = torch.where(margin < 0, slope, slope * 0.4)
+            return (1.0 - slope * margin.abs()).clamp(min=0.0)
+        if self.mode == "fast_sigmoid":
+            return (1.0 + slope * 12.5 * margin.abs()).pow(-2)
+        return self.alpha / (1.0 + (self.alpha * math.pi * margin).square())
+
     def infer(self, V: torch.Tensor, threshold: float = 1.0) -> torch.Tensor:
         return (V >= threshold).float()
 
@@ -581,6 +591,52 @@ class ALIFLayer(nn.Module):
             "V": st["V"].clone(), "S": st["S"].clone(),
             "e_V": st["e_V"].clone(), "e_b": st["e_b"].clone(),
         }
+
+    @torch.no_grad()
+    def eprop_features(self, x_seq: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Mean spike rates and local eligibility, keeping no temporal graph."""
+        batch, width, steps = x_seq.shape
+        if width != self.n_in or not batch or not steps:
+            raise ValueError("e-prop requires a nonempty sequence at the ALIF input width")
+        dev = self.W_in.device
+        if self.W_in.dtype != torch.float32:
+            raise RuntimeError("le chemin e-prop nécessite des paramètres float32")
+        x_seq = x_seq.to(device=dev, dtype=torch.float32)
+        beta, kappa, a = self.beta, self.kappa, self.a_adapt
+        ones = x_seq.new_ones((batch, 1))
+        v = x_seq.new_zeros((batch, self.n))
+        s, adaptation, count = torch.zeros_like(v), torch.zeros_like(v), torch.zeros_like(v)
+        pre_width = width + 1 + (self.n if self.W_rec is not None else 0)
+        ev = x_seq.new_zeros((batch, pre_width, self.n))
+        ea, last, accum = torch.zeros_like(ev), torch.zeros_like(ev), torch.zeros_like(ev)
+
+        for t in range(steps):
+            x = x_seq[:, :, t]
+            if self.W_rec is None:
+                pre = torch.cat((x, ones), dim=1)
+                recurrent = 0.0
+            else:
+                pre = torch.cat((x, ones, s), dim=1)
+                recurrent = s @ self.W_rec.t()
+
+            leak = beta * (1.0 - s)
+            v = leak * v + (x @ self.W_in + self.bias) + recurrent
+            adaptation = kappa * adaptation + s
+            threshold = self.threshold + a * adaptation
+            margin = v - threshold
+            s = (margin >= 0.0).float()
+            v = v - threshold * s
+            count += s
+
+            # Local ALIF trace. Stop gradients through recurrent spike inputs
+            # and the binary reset gate; keep the adaptive reset magnitude.
+            ea = kappa * ea + last
+            ev = leak.unsqueeze(1) * ev + pre.unsqueeze(2)
+            last = self.surrogate_fn.derivative_at_margin(margin).unsqueeze(1) * (ev - a * ea)
+            accum += last
+            ev = ev - (a * s).unsqueeze(1) * ea
+
+        return count / steps, accum / steps
 
     def get_sparsity(self) -> float:
         if self._state is not None:
@@ -2031,30 +2087,62 @@ class SNNBrainV8(nn.Module):
         self.history["losses"].append(loss.item())
         return loss.item()
 
+    @torch.no_grad()
     def learn_eprop(self, inputs: Any, target: torch.Tensor,
-                     reward_signal: float = 0.0) -> float:
-        """
-        API historique : optimisation supervisée par rétropropagation.
-        Le traceur et reward_signal ne participent pas encore à la mise à jour.
-        """
-        if not self.cfg.use_eprop or self.eprop_tracer is None:
-            raise RuntimeError("use_eprop=False — configurez NetworkConfig(use_eprop=True)")
+                    reward_signal: float = 0.0) -> float:
+        """Sequence-level symmetric e-prop for ALIF + linear classification."""
+        if not self.cfg.use_eprop:
+            raise RuntimeError("configurez NetworkConfig(use_eprop=True)")
+        layer = self.hidden_layer
+        if not isinstance(layer, ALIFLayer):
+            raise RuntimeError("e-prop nécessite neuron_type='alif'")
+        if "classification" not in self.decoders_dict:
+            raise RuntimeError("e-prop nécessite un décodeur de classification")
+        dec = self.decoders_dict["classification"]
+        head = dec.readout
+        if not isinstance(head, nn.Linear):
+            raise RuntimeError("e-prop nécessite un readout linéaire non compilé")
+        reward = float(reward_signal)
+        if not math.isfinite(reward) or not -1.0 <= reward <= 1.0:
+            raise ValueError("reward_signal doit être compris entre -1 et 1")
         if not isinstance(inputs, dict):
             inputs = {"scalar": inputs}
-        spikes = self._encode_all(inputs)
-        hidden = self._feel(spikes, training=True)
-        if "classification" not in self.decoders_dict:
-            raise RuntimeError("classification decoder requis")
-        dec    = self.decoders_dict["classification"]
-        logits = dec(hidden)
-        target = target.to(self.cfg.torch_device)
-        loss   = F.cross_entropy(logits, target)
+        encoded = self._encode_all(inputs)
+        rates, elig = layer.eprop_features(encoded)
+        target = torch.as_tensor(target, device=rates.device)
+        if target.dtype != torch.long or target.shape != (rates.shape[0],):
+            raise ValueError("target doit contenir un indice int64 par séquence")
+        if bool(((target < 0) | (target >= head.out_features)).any()):
+            raise ValueError("indice de classe hors limites")
 
-        # Backpropagation standard ; ni trace d’éligibilité ni modulation de récompense.
-        loss.backward(retain_graph=False)
-        self.optimizer.step()
-        self.optimizer.zero_grad()
-        self.surrogate.step()
+        temperature = dec.temperature.abs().clamp(min=0.1)
+        logits = head(rates) / temperature
+        loss = F.cross_entropy(logits, target)
+        residual = (logits.softmax(dim=-1) -
+                    F.one_hot(target, head.out_features).to(logits.dtype)) / temperature
+        feedback = residual @ head.weight  # symmetric local learning signal
+        hidden_grad = (elig * feedback.unsqueeze(1)).mean(dim=0)
+        width = layer.n_in
+        updates = [(layer.W_in, hidden_grad[:width]),
+                   (layer.bias, hidden_grad[width]),
+                   (head.weight, residual.t() @ rates / rates.shape[0]),
+                   (head.bias, residual.mean(dim=0))]
+        if layer.W_rec is not None:
+            recurrent_grad = hidden_grad[width + 1:].t().contiguous()
+            recurrent_grad.fill_diagonal_(0)
+            updates.append((layer.W_rec, recurrent_grad))
+        if not bool(torch.isfinite(loss)) or not all(
+                bool(torch.isfinite(grad).all()) for _, grad in updates):
+            raise FloatingPointError("mise à jour e-prop non finie")
+        # A reward of -1 suppresses the entire update, including optimizer momentum.
+        norm = torch.stack([grad.norm() for _, grad in updates]).norm()
+        scale = self.cfg.lr * (1.0 + reward) / max(1.0, float(norm))
+        if scale:
+            for param, grad in updates:
+                param.add_(grad, alpha=-scale)
+            self.surrogate.step()
+            self._train_step += 1
+        self.history["losses"].append(loss.item())
         return loss.item()
 
     # ── DIAGNOSTICS ───────────────────────────────────────────────────────
