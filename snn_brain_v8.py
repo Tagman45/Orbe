@@ -15,12 +15,12 @@
 ║                                                                              ║
 ║  [N2] ALIF — Adaptive LIF avec threshold learnable (PLIF-style)             ║
 ║       τ_mem et β (decay) sont des paramètres appris par neurone             ║
-║       Ref : PLIF ICCV 2021 · A²SG ICLR 2025 · arXiv:2406.00177 (FGI)      ║
+║       Ref : PLIF ICCV 2021 · A²SG arXiv:2606.11236 · arXiv:2406.00177 (FGI)      ║
 ║       + Adaptive Surrogate Gradient slope schedule (arXiv:2510.24461)       ║
 ║                                                                              ║
 ║  [N3] Surrogate Gradient amélioré : A²SG (Adaptive Asymmetric)             ║
 ║       Pente asymétrique + schedulée selon la profondeur et l'epoch          ║
-║       Ref : A²SG ICLR 2025 (openreview:158aa6...)                          ║
+║       Ref : A²SG arXiv:2606.11236 (openreview:158aa6...)                          ║
 ║       + Forward Gradient Injection (FGI) pour torch.compile compatibility  ║
 ║       Ref : arXiv:2406.00177                                                ║
 ║                                                                              ║
@@ -223,6 +223,7 @@ class NetworkConfig:
     device:     str = "auto"
     batch_size: int = 8
     dtype:      str = "float32"
+    n_input:     int   = 16   # scalar encoder input width
 
     def __post_init__(self) -> None:
         """Applique le profil, valide et résout le device."""
@@ -244,6 +245,8 @@ class NetworkConfig:
         self._validate()
 
     def _validate(self) -> None:
+        if type(self.n_input) is not int or self.n_input < 1:
+            raise ValueError("n_input must be a positive integer")
         assert self.n_hidden > 0
         assert self.n_steps > 0
         assert self.tau_mem > 0
@@ -339,9 +342,9 @@ class A2SGSurrogate(torch.autograd.Function):
     slope_right < threshold → gradient faible (pénalise peu le silence)
 
     "A²SG shows lower weight distribution variance than BOX, improving
-     generalization and robustness to noise." — A²SG ICLR 2025
+     generalization and robustness to noise." — A²SG arXiv:2606.11236
 
-    Ref : A²SG openreview.net/pdf/158aa6... ICLR 2025
+    Référence thématique : A²SG (arXiv:2606.11236), sans reproduction.
     """
 
     @staticmethod
@@ -489,7 +492,6 @@ class ALIFLayer(nn.Module):
 
         # Buffers état
         self._state: Optional[Dict[str, torch.Tensor]] = None
-        self._batch_T: Tuple[int, int] = (0, 0)
 
     @property
     def beta(self) -> torch.Tensor:
@@ -501,17 +503,16 @@ class ALIFLayer(nn.Module):
         """Decay adaptation ∈ (0,1), par neurone."""
         return torch.sigmoid(self.log_kappa)
 
-    def _ensure(self, batch: int, T: int) -> None:
-        if (batch, T) != self._batch_T:
-            dev = self.device
-            z = lambda: torch.zeros(batch, self.n, device=dev)
-            self._state = {
-                "V":   z(), "S": z(), "b": z(),
-                "buf": torch.zeros(batch, self.n, T, device=dev),
-                # [L1] eligibility traces
-                "e_V": z(), "e_b": z(),
-            }
-            self._batch_T = (batch, T)
+    def _new_state(self, batch: int, T: int) -> None:
+        # Never reuse state across inference or independent autograd graphs.
+        dev = self.device
+        z = lambda: torch.zeros(batch, self.n, device=dev)
+        self._state = {
+            "V":   z(), "S": z(), "b": z(),
+            "buf": torch.zeros(batch, self.n, T, device=dev),
+            # [L1] eligibility traces
+            "e_V": z(), "e_b": z(),
+        }
 
     def reset(self) -> None:
         if self._state:
@@ -525,8 +526,7 @@ class ALIFLayer(nn.Module):
         Retourne : (spikes (batch, n_neurons, T), state_dict)
         """
         batch, n_in, T = x_seq.shape
-        self._ensure(batch, T)
-        self.reset()
+        self._new_state(batch, T)
         st = self._state
         dev = x_seq.device
 
@@ -598,7 +598,8 @@ class ABNLayer(nn.Module):
 
     Seuil dynamique MG + TRG + SE.
     v8 : intègre SlopedSurrogate pour A²SG.
-    0.038W vs 0.541W CNN sur DVS128 (Table 1, ABN ECCV 2024)
+    Adaptation locale inspirée des trois termes ; pas une reproduction d’ABN.
+    Les résultats énergétiques de l’article ne sont pas mesurés ici.
     """
 
     def __init__(self, n_neurons: int, tau_mem: float = 20.0,
@@ -625,17 +626,16 @@ class ABNLayer(nn.Module):
         self._TRG:    Optional[torch.Tensor] = None
         self._rate:   Optional[torch.Tensor] = None
         self._buf:    Optional[torch.Tensor] = None
-        self._bt:     Tuple[int, int] = (0, 0)
 
-    def _ensure(self, batch: int, T: int) -> None:
-        if (batch, T) != self._bt:
-            d = self.device
-            self._V     = torch.zeros(batch, self.n, device=d)
-            self._V_prev = torch.zeros(batch, self.n, device=d)
-            self._TRG   = torch.zeros(batch, self.n, device=d)
-            self._rate  = torch.full((batch, self.n), self.target_rate, device=d)
-            self._buf   = torch.zeros(batch, self.n, T, device=d)
-            self._bt    = (batch, T)
+    def _new_state(self, batch: int, T: int) -> None:
+        # Never reuse state across inference or independent autograd graphs.
+        d = self.device
+        self._V     = torch.zeros(batch, self.n, device=d)
+        self._V_prev = torch.zeros(batch, self.n, device=d)
+        self._TRG   = torch.zeros(batch, self.n, device=d)
+        self._rate  = torch.full((batch, self.n), self.target_rate, device=d)
+        self._buf   = torch.zeros(batch, self.n, T, device=d)
+        self._bt    = (batch, T)
 
     def reset(self) -> None:
         if self._V is not None:
@@ -649,8 +649,7 @@ class ABNLayer(nn.Module):
                 training: bool = False) -> torch.Tensor:
         """I_seq : (batch, n, T) → spikes (batch, n, T)"""
         batch, n, T = I_seq.shape
-        self._ensure(batch, T)
-        self.reset()
+        self._new_state(batch, T)
         S_prev = torch.zeros(batch, n, device=self.device)
 
         for t in range(T):
@@ -663,13 +662,14 @@ class ABNLayer(nn.Module):
             theta_se  = self.w_se * (self._rate - self.target_rate)
             theta_eff = self.threshold + theta_mg + theta_trg + theta_se
 
-            self._V_prev.copy_(self._V)
+            self._V_prev = self._V
             self._V = self.alpha * self._V * (1.0 - S_prev) + I_t
 
+            margin = self._V - theta_eff
             if training:
-                S = self.surrogate_fn(self._V, self.threshold)
+                S = self.surrogate_fn(margin, 0.0)
             else:
-                S = (self._V >= self.threshold).float()
+                S = (margin >= 0.0).float()
 
             self._V = self._V - theta_eff * S
             self._buf[:, :, t] = S
@@ -683,7 +683,7 @@ class ABNLayer(nn.Module):
 # ════════════════════════════════════════════════════════════════════════════
 
 class RSNNLayer(nn.Module):
-    """RSNN standard LIF avec SlopedSurrogate v8."""
+    """LIF récurrent à seuil adaptatif, avec SlopedSurrogate v8."""
 
     def __init__(self, n_input: int, n_neurons: int,
                  cfg: "NetworkConfig", recurrent: bool = True):
@@ -742,11 +742,13 @@ class RSNNLayer(nn.Module):
             if isinstance(I_rec, torch.Tensor):
                 st["V"] = st["V"] + I_rec
             st["th"] = self.rho * st["th"] + self.cfg.theta_inc * st["S"]
+            theta_eff = self.threshold + st["th"]
+            margin = st["V"] - theta_eff
             if training:
-                S = self.surrogate_fn(st["V"], self.threshold)
+                S = self.surrogate_fn(margin, 0.0)
             else:
-                S = (st["V"] >= self.threshold).float()
-            st["V"] = st["V"] - (self.threshold + st["th"]) * S
+                S = (margin >= 0.0).float()
+            st["V"] = st["V"] - theta_eff * S
             st["buf"][:, :, t] = S
             st["S"] = S
 
@@ -1003,7 +1005,10 @@ class ScalarEncoder(nn.Module):
             x = x.unsqueeze(0)
         batch, n = x.shape
         x = x.to(self.device)
-        if self._buf is None or self._buf.shape[:2] != (batch, 2 * n):
+        if n != self.n_input:
+            raise ValueError(f"expected {self.n_input} scalar inputs, got {n}")
+        if (self._buf is None or self._buf.shape[:2] != (batch, 2 * n)
+                or self._buf.is_inference() != torch.is_inference_mode_enabled()):
             self._buf = torch.zeros(batch, 2 * n, self.n_steps, device=self.device)
         self._buf.zero_()
         x_prev = torch.zeros_like(x)
@@ -1721,8 +1726,7 @@ class SNNBrainV8(nn.Module):
 
         for enc_name in config.encoders:
             if enc_name == "scalar":
-                n_in = kwargs.get("n_input", 16)
-                enc  = ScalarEncoder(n_in, config.n_steps, device=dev)
+                enc = ScalarEncoder(config.n_input, config.n_steps, device=dev)
                 self.encoders_dict["scalar"] = enc
                 self._enc_n_out["scalar"]    = enc.n_out
 
@@ -1760,6 +1764,7 @@ class SNNBrainV8(nn.Module):
         else:
             self.fusion_layer = None
             n_total_in = sum(self._enc_n_out.values())
+        self._fused_width = n_total_in
 
         # ── RÉSEAU RSNN ───────────────────────────────────────────────
         if config.neuron_type == "alif":    # [N2]
@@ -1846,7 +1851,7 @@ class SNNBrainV8(nn.Module):
     def _encode_all(self, inputs: Dict[str, Any]) -> torch.Tensor:
         """
         Encode toutes les modalités présentes et applique la fusion [F1].
-        Ignore silencieusement les modalités absentes (no zero-padding).
+        Préserve la largeur attendue : projection TAAF ou canaux zéro en concat.
         Retourne : (batch, n_fused, T)
         """
         T   = self.cfg.n_steps
@@ -1879,11 +1884,10 @@ class SNNBrainV8(nn.Module):
 
         # Si aucune modalité encodée → fallback zéro
         if not modal_feats:
-            n_in = sum(self._enc_n_out.values())
-            return torch.zeros(1, n_in, T, device=dev)
+            return torch.zeros(1, self._fused_width, T, device=dev)
 
         # [F1] Fusion
-        if self.fusion_layer is not None and len(modal_feats) > 1:
+        if self.fusion_layer is not None:
             fused = self.fusion_layer(modal_feats)  # (batch, d_shared, T)
             # Log les poids de fusion
             try:
@@ -1893,15 +1897,18 @@ class SNNBrainV8(nn.Module):
                 pass
             return fused
         else:
-            # Concaténation fallback (si 1 seule modalité ou mode concat)
-            parts = list(modal_feats.values())
-            if len(parts) == 1:
-                return parts[0]
-            # Resample au même T et concatène
-            T_common = max(p.shape[-1] for p in parts)
-            aligned = [F.interpolate(p.float(), size=T_common, mode="nearest")
-                       if p.shape[-1] != T_common else p.float()
-                       for p in parts]
+            # Fixed channel slots, even if an earlier modality is missing.
+            first = next(iter(modal_feats.values()))
+            T_common = max(p.shape[-1] for p in modal_feats.values())
+            aligned = []
+            for name, width in self._enc_n_out.items():
+                feat = modal_feats.get(name)
+                if feat is None:
+                    aligned.append(first.new_zeros(first.shape[0], width, T_common))
+                elif feat.shape[-1] != T_common:
+                    aligned.append(F.interpolate(feat.float(), size=T_common, mode="nearest"))
+                else:
+                    aligned.append(feat.float())
             return torch.cat(aligned, dim=1)
 
     # ── FEEL ─────────────────────────────────────────────────────────────
@@ -2027,8 +2034,8 @@ class SNNBrainV8(nn.Module):
     def learn_eprop(self, inputs: Any, target: torch.Tensor,
                      reward_signal: float = 0.0) -> float:
         """
-        [L1] Apprentissage e-prop (trois facteurs locaux).
-        Approx : learning_signal broadcast depuis l'erreur de sortie.
+        API historique : optimisation supervisée par rétropropagation.
+        Le traceur et reward_signal ne participent pas encore à la mise à jour.
         """
         if not self.cfg.use_eprop or self.eprop_tracer is None:
             raise RuntimeError("use_eprop=False — configurez NetworkConfig(use_eprop=True)")
@@ -2043,7 +2050,7 @@ class SNNBrainV8(nn.Module):
         target = target.to(self.cfg.torch_device)
         loss   = F.cross_entropy(logits, target)
 
-        # Learning signal = -gradient de la loss + reward modulation
+        # Backpropagation standard ; ni trace d’éligibilité ni modulation de récompense.
         loss.backward(retain_graph=False)
         self.optimizer.step()
         self.optimizer.zero_grad()
@@ -2172,7 +2179,7 @@ def run_tests() -> None:
     assert sp.shape == (2, 32, 20)
     assert "e_V" in state  # traces e-prop
     beta_var = alif.beta.var().item()
-    print(f"   ✅ shape={sp.shape}, beta_var={beta_var:.6f} (devrait être non-nul après init)")
+    print(f"   ✅ shape={sp.shape}, beta_var={beta_var:.6f} (initialisation identique entre neurones)")
 
     # [N1] ABN avec A²SG
     print("\n🧪 [N1] ABNLayer + A²SG...")
@@ -2434,7 +2441,7 @@ SUMMARY = """
 ║  [N3] A²SG + Schedule Surrogate asymétrique + slope cosine annealing       ║
 ║       FGI-compatible (torch.compile sans override backward)                 ║
 ║       "2.1× improvement in RL with scheduled slopes"                        ║
-║       Ref : A²SG ICLR 2025, arXiv:2510.24461 Oct 2025                     ║
+║       Ref : A²SG arXiv:2606.11236, arXiv:2510.24461 Oct 2025                     ║
 ║             FGI arXiv:2406.00177 ICML 2024                                 ║
 ║                                                                              ║
 ║  [L1] E-prop          Eligibility Propagation three-factor                  ║
