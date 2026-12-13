@@ -37,7 +37,52 @@ async function test(scripts,assert){
   assert.ok(Number.isFinite(receipt.diagnostics.spike_window.m1));
   assert.ok(receipt.diagnostics.spike_window.avalanches.length>5);
   assert.equal(Object.hasOwn(receipt,'question'),false);
-  if(process.env.ORBE_RECEIPT)fs.writeFileSync(process.env.ORBE_RECEIPT,JSON.stringify(receipt));
+  const expanded=D.expand(graph,4);
+  assert.equal(expanded.length,6400);
+  assert.equal(expanded.filter(Boolean).length,392);
+  assert.ok(Math.abs(D.radius(expanded)-rho)<1e-8);
+  const low=D.comparePrecision(expanded,s);
+  assert.equal(low.bits,4);
+  assert.equal(low.checks[0].pass,false);
+  assert.equal(low.checks[1].pass,true);
+  const tuned80=D.retune(expanded,1.04);
+  const auto80=D.comparePrecision(tuned80.weights,s);
+  assert.equal(auto80.bits,8);
+  assert.ok(Math.abs(D.radius(auto80.weights)-1.04)<.005);
+  const fresh=D.loadLearning(null);
+  const witness=s.state0(),recipient=s.state0();
+  witness[2]=1;recipient[13*4+2]=1;
+  const learned=D.learnLinks(graph,fresh,[witness,recipient],1);
+  assert.equal(learned.changed,1);
+  assert.equal(learned.model.revision,1);
+  assert.ok(D.trainedBase(graph,learned.model)[13*20]>graph[13*20]);
+  assert.equal(D.learnLinks(graph,fresh,[recipient,witness],1).model.gains[13*20],1);
+  assert.ok(D.trainedBase(graph,D.learnLinks(graph,fresh,[witness,recipient],-1).model)[13*20]<graph[13*20]);
+  const expandedQ=exp.simulateQuestion('Pourquoi une étoile brille ?',auto80.weights,s);
+  assert.equal(expandedQ.levels.length,11);
+  assert.equal(expandedQ.frames[0].length,320);
+  const sparse=new Uint32Array(400);
+  sparse[20]=190;
+  const state=s.state0(), impulse=new Uint32Array(20);
+  state[2]=1;state[2*4+2]=1;impulse[1]=900;
+  const decisive=D.impact(sparse,state,impulse,s.step(sparse,state,impulse));
+  assert.equal(decisive.events,2);assert.equal(decisive.decisive,1);assert.equal(decisive.orphans,1);
+  if(process.env.ORBE_RECEIPT){
+    let state=s.state0(80);const drives=[],frames=[];
+    const w=auto80.weights,init=Array.from(state);
+    const effects={events:0,decisive:0,orphans:0};
+    for(let i=0;i<240;i++){
+      const drive=Uint32Array.from({length:80},(_,j)=>j%13===0?(i%10<4?410:120):150);
+      drives.push(Array.from(drive));const before=state;state=s.step(w,state,drive);
+      const impact=D.impact(w,before,drive,state);
+      for(const key of Object.keys(effects))effects[key]+=impact[key];
+      frames.push(Array.from({length:80},(_,j)=>state[4*j+2]));
+    }
+    const out=D.receipt(w,frames,1.04,'test',s.STEP,auto80.bits);
+    out.replay={initial_state_q10:init,drive_q10:drives};
+    out.diagnostics.one_step_impact={...effects,no_individual_effect:effects.events-effects.decisive};
+    fs.writeFileSync(process.env.ORBE_RECEIPT,JSON.stringify(out));
+  }
   const questionA='Pourquoi une étoile brille ?';
   const a=exp.simulateQuestion(questionA,graph,s);
   const b=exp.simulateQuestion('Comparer une étoile et une planète',graph,s);
@@ -114,7 +159,7 @@ async function test(scripts,assert){
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','learn-local','learning-status','reset-learning'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
@@ -128,14 +173,22 @@ async function test(scripts,assert){
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);
   assert.match(els['alpha-badge'].textContent,/2,50/);
   els['rho-target'].value='1.04';
+  els['weight-format'].value='q10';
+  els['neuron-count'].value='20';
   els['apply-rho'].onclick();
   assert.match(els['matrix-info'].textContent,/1,040/);
   els['capture-spikes'].onclick();
   for(let i=0;i<320;i++)pending(1450+i*50);
   assert.equal(els['export-spikes'].disabled,false);
-  assert.match(els['trace-status'].textContent,/Relevé de 240 pas/);
+  assert.match(els['trace-status'].textContent,/Relevé de 240 pas.*neurones silencieux.*effet décisif/);
   els['reset-rho'].onclick();
   assert.match(els['matrix-info'].textContent,/0,412/);
+  els['neuron-count'].value='80';els['weight-format'].value='auto';
+  els['apply-architecture'].onclick();
+  assert.match(els['matrix-info'].textContent,/\/80 valeurs/);
+  assert.match(els['precision-info'].textContent,/INT4 sélectionné/);
+  els['neuron-count'].value='20';els['weight-format'].value='q10';
+  els['apply-architecture'].onclick();
   els.question.value='Comparer une étoile et une planète';
   els['question-form'].onsubmit({preventDefault(){}});
   assert.match(els['question-info'].textContent,/77 impulsions.*11 faces/);
@@ -146,6 +199,17 @@ async function test(scripts,assert){
   assert.match(els['experience-status'].textContent,/1 expérience/);
   els['forget-memory'].onclick();
   assert.equal(store.size,0);
+  els.question.value='Pourquoi une étoile brille ?';
+  els['question-form'].onsubmit({preventDefault(){}});
+  els['learn-local'].checked=true;els['learn-local'].onchange();
+  els['remember-good'].onclick();
+  assert.match(els['learning-status'].textContent,/Révision locale 1/);
+  assert.ok(D.loadLearning(storage).gains.some(v=>v!==1));
+  assert.equal(store.size,2);
+  els['remember-good'].onclick();
+  assert.equal(D.loadLearning(storage).revision,1);
+  els['reset-learning'].onclick();
+  assert.equal(D.loadLearning(storage).revision,0);assert.equal(store.size,1);
   const beforeQuestionFrame=frames;
   pending(18000);
   assert.equal(frames,beforeQuestionFrame+1);
@@ -155,7 +219,7 @@ async function test(scripts,assert){
   assert.throws(()=>window.updateLLMState({mode:'toString'}),/Unknown mode/);
   els.controls.children[0].onclick();
   assert.match(els.status.textContent,/SNN local/);
-  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes, télémétrie, 11 faces, ablation de la récurrence, mémoire opt-in et effacement.';
+  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes, télémétrie, 11 faces, ablation de la récurrence, mémoire, 80 neurones, quantification, capture, apprentissage local et causalité à un pas.';
 }
 function runScripts(xs,scope){vm.createContext(scope);for(const x of xs)vm.runInContext(x,scope)}
 test(scripts,assert).then(console.log,err=>{console.error(err);process.exitCode=1});

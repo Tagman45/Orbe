@@ -49,3 +49,11 @@ La démo web est autonome dans [index.html](index.html). [SNN Brain v8](snn_brai
 Ouvre **Poids et spikes**. Le badge α_w utilise une SVD de la matrice réelle, pas un chiffre importé. Le curseur règle le rayon spectral ρ(W) : touche **Appliquer**, puis **Capturer 240 pas** sans question ni télémétrie externe. L’export JSON contient la matrice, les spikes et les mesures, sans aucune question ni note personnelle.
 
 Le script `python tools/orbe_d2_report.py orbe-d2-trace.json` (NumPy) recalcule les mesures hors ligne. [Méthode et contrôles](docs/DIAGNOSTIC_D2.md).
+
+### 80 neurones, précision et apprentissage
+
+Dans **Poids et spikes**, choisis **80 neurones** et **Auto** puis applique. Les 20 capacités et les 11 faces restent les mêmes ; chaque capacité est animée par quatre neurones internes. Le mode Auto essaie les poids INT2, INT4 et INT8 sur trois sondes locales et revient à Q10 si le désaccord est trop grand. Cette version ne simule que la quantification des poids : elle ne promet ni stockage compact ni accélération matériel.
+
+Le relevé montre les neurones silencieux et les spikes sans effet décisif au pas suivant. Le JSON contient aussi les entrées de rejeu afin que le script hors ligne puisse reproduire les événements.
+
+Dans **Mémoire d’expérience**, coche **Apprendre de mes retours** pour que les boutons modifient les liens qui ont participé à l’activité. Les poids appris restent locaux et peuvent être réinitialisés indépendamment des souvenirs. La question et la révision des poids déterminent le contour ; le halo de mémoire n’entre pas dans le calcul.
