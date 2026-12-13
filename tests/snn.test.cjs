@@ -13,6 +13,27 @@ async function test(scripts,assert){
   const alpha=JSON.parse(sourceGraph[2].replace(/(^|\[|,)\./g,(_match,sep)=>sep+"0."));
   const graph=s.matrix(links.flatMap((dst,i)=>dst.map(j=>[i,j-1])),alpha);
   const D=scope.GenesisDiagnostics;
+  const M=scope.GenesisWorld;
+  const rawModes=scripts[1].match(/const modes=(\{[^\n]+\});/);
+  const modes=new Function("return "+rawModes[1])();
+  const trained=await M.calibrate(graph,s,modes);
+  assert.equal(trained.valid,true);
+  assert.equal(trained.trainRows,216);
+  assert.equal(trained.testRows,108);
+  assert.ok(trained.metrics.model<.005);
+  assert.ok(trained.metrics.model<trained.metrics.blind*.95);
+  assert.ok(trained.metrics.model<trained.metrics.persist*.95);
+  const halted=await M.calibrate(graph,s,modes,()=>true);
+  assert.equal(halted,null);
+  const world=M.blank(20,s);
+  const before=Array.from(world.raw);
+  const predicted=M.predict(trained.weights,world.faces,world.mode,3);
+  assert.notDeepEqual(predicted,M.predict(trained.weights,world.faces,world.mode,0));
+  const observed=M.observe(graph,world,3,s,modes);
+  assert.equal(observed.round,1);
+  assert.equal(observed.faces.length,11);
+  assert.deepEqual(Array.from(world.raw),before);
+  assert.match(M.explain(predicted,observed.faces),/prédit.*observé/);
   const values=D.spectrum(graph), rho=D.radius(graph);
   assert.ok(Math.abs(rho-.411657575)<1e-7);
   assert.ok(Math.abs(D.fit(values).alpha-2.5000432)<1e-6);
@@ -152,14 +173,14 @@ async function test(scripts,assert){
   await noAdapter.ready;assert.equal(noAdapter.backend,'JavaScript');
 
   const make=()=>({dataset:{},children:[],classList:{toggle(){},remove(){}},
-    append(node){this.children.push(node)}});
+    append(node){this.children.push(node)},setAttribute(){}});
   let frames=0,dots=0,pending;
   const ctx=new Proxy({}, {get(o,k){
     if(k==='createRadialGradient')return()=>({addColorStop(){}});
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','learn-local','learning-status','reset-learning'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
@@ -168,6 +189,16 @@ async function test(scripts,assert){
     requestAnimationFrame(fn){pending=fn;frames++}});
   assert.equal(els.controls.children.length,8);
   assert.match(els.status.textContent,/SNN local.*JavaScript/);
+  els['jump-world'].onclick();assert.equal(els['world-lab'].open,true);
+  await els['world-train'].onclick();
+  assert.match(els['world-score'].textContent,/validé sur ce banc/);
+  els['world-predict'].onclick();
+  assert.match(els['world-explanation'].textContent,/n’a pas encore exécuté/);
+  assert.match(els['world-state'].textContent,/0 action/);
+  els['world-observe'].onclick();
+  assert.match(els['world-state'].textContent,/1 action/);
+  assert.match(els['world-explanation'].textContent,/Erreur moyenne/);
+  assert.equal(els['world-observe'].disabled,true);
   for(let i=0;i<80;i++)pending(100+i*16.66);
   assert.ok(dots>80*420);assert.equal(frames,81);
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);
@@ -176,6 +207,8 @@ async function test(scripts,assert){
   els['weight-format'].value='q10';
   els['neuron-count'].value='20';
   els['apply-rho'].onclick();
+  assert.equal(els['world-predict'].disabled,true);
+  assert.match(els['world-score'].textContent,/Réentraîne/);
   assert.match(els['matrix-info'].textContent,/1,040/);
   els['capture-spikes'].onclick();
   for(let i=0;i<320;i++)pending(1450+i*50);

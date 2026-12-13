@@ -57,3 +57,7 @@ Dans **Poids et spikes**, choisis **80 neurones** et **Auto** puis applique. Les
 Le relevé montre les neurones silencieux et les spikes sans effet décisif au pas suivant. Le JSON contient aussi les entrées de rejeu afin que le script hors ligne puisse reproduire les événements.
 
 Dans **Mémoire d’expérience**, coche **Apprendre de mes retours** pour que les boutons modifient les liens qui ont participé à l’activité. Les poids appris restent locaux et peuvent être réinitialisés indépendamment des souvenirs. La question et la révision des poids déterminent le contour ; le halo de mémoire n’entre pas dans le calcul.
+
+## Modèle prédictif local
+
+Dans **Modèle prédictif · laboratoire**, touche **Entraîner le prédicteur**. Choisis ensuite une action, lance **Prédire**, puis **Observer le SNN**. Les barres et le texte distinguent ce que le modèle attendait de ce que le SNN a réellement produit. Ce banc répond sur ses 11 faces à une demi-seconde simulé, pas sur le sens des questions. Il n’appelle aucun LLM ni service externe. [Protocole et résultats](docs/WORLD_MODEL_ORBE.md).
