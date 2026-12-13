@@ -33,3 +33,5 @@ Commands: node tests/orbe-self-expression.mjs && node tests/orbe-drive.mjs
 │ 8       │ 2560 │ 559  │ 246      │ 1536   │
 │ 9       │ 5120 │ 559  │ 246      │ 3072   │
 └─────────┴──────┴──────┴──────────┴────────┘
+
+DOM shim runtime smoke: FAIL before correction (removed jump-world anchor still referenced); PASS after removal. Live text F7 with four zones, replay snapshot 11 levels, return to live, external telemetry doesn't speak, 'a' agent applies 100 neurons; active packed profile FP16=1, FP8=1, INT4=18 and 310 bytes weight payload. DOM shim is not a browser or layout test.
