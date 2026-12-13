@@ -156,6 +156,8 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   const hubs=[2,5,12,13,19];
   const colors=['#ff4040','#ff8800','#ffd000','#80ff00','#00ffa0',
     '#00e8ff','#0060ff','#8000ff','#d000ff','#ff00a0','#ff6060'];
+  // Keep the original offsets through 15 replicas; scale larger populations to the same range.
+  const replicaSlot=(slot,copies)=>Math.floor(slot*Math.min(copies-1,14)/Math.max(1,copies-1));
   const CYCLE=5;
   function encodeQuestion(raw){
     let text=canonical(raw);
@@ -184,7 +186,7 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
       drive.fill(event?110:0);
       if(event){
         for(let slot=0;slot<copies;slot++){
-          const bump=copies>1?slot*11:0;
+          const bump=replicaSlot(slot,copies)*11;
           drive[event.a*copies+slot]+=phase<4?410-bump:0;
           drive[event.b*copies+slot]+=phase>0?295+bump:0;
         }
@@ -260,7 +262,7 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     return {save,find,forget,get count(){return list.length},get persisted(){return persisted}};
   }
-  host.GenesisExperience=Object.freeze({encodeQuestion,simulateQuestion,outline,colors:Object.freeze(colors),similar,makeMemory});
+  host.GenesisExperience=Object.freeze({encodeQuestion,replicaSlot,simulateQuestion,outline,colors:Object.freeze(colors),similar,makeMemory});
 })(globalThis);
 /* Orbe diagnostics: static matrix, observed spikes, and local receipt. */
 ((host)=>{
@@ -599,7 +601,7 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   function observe(weights,env,action,snn,modes){
     if(!Number.isInteger(action)||action<0||action>=actions.length)throw Error('action inconnue');
     const n=snn.size(weights),copies=n/20,m=modes[actions[action]],hot=new Set(m[3]);
-    const drive=Uint32Array.from({length:n},(_,i)=>(hot.has(Math.floor(i/copies))?Math.round(155+m[0]*213):45)+(copies>1?(i%copies)*5:0));
+    const drive=Uint32Array.from({length:n},(_,i)=>(hot.has(Math.floor(i/copies))?Math.round(155+m[0]*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5);
     const counts=new Uint32Array(20),ages=env.ages.slice();
     let raw=env.raw,cofires=0;
     for(let i=0;i<T;i++){
@@ -884,7 +886,7 @@ maxButton.onclick=async()=>{
   maxButton.disabled=true;
   const epoch=configEpoch,report=[];
   const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
-  let best=20;
+  let best=null;
   try{
     for(const size of [20,80,160,320,640,1280,2560,5120]){
       capacityInfo.textContent='Mesure de '+size+' neurones…';
@@ -906,9 +908,11 @@ maxButton.onclick=async()=>{
       if(p90<=4)best=size;
     }
     if(epoch!==configEpoch)return;
-    nSelect.value=String(best??20);
-    configure(best??20,selectedFormat(),target);
-    capacityInfo.textContent=(best!==null?'Max retenu : '+best:'Budget dépassé partout ; repli sur 20')+' · budget 4 ms/pas, CPU hors dessin · '+report.join(' · ')+'.';
+    if(best!==null){
+      nSelect.value=String(best);
+      configure(best,selectedFormat(),target);
+    }
+    capacityInfo.textContent=(best!==null?'Max retenu : '+best:'Budget dépassé partout ; réglages conservés')+' · budget 4 ms/pas, CPU hors dessin · '+report.join(' · ')+'.';
   }catch{capacityInfo.textContent='La mesure locale a échoué. Les réglages précédents sont conservés.'}
   finally{maxButton.disabled=false}
 };
@@ -1068,7 +1072,7 @@ function draw(ms){let dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;let W=c.clie
 let m=modes[mode],s=1-Math.exp(-dt*3);energy+=((external?.energy??m[0])-energy)*s;sync+=((external?.sync??m[1])-sync)*s;entropy+=((external?.entropy??m[2])-entropy)*s;
 const copies=n/20;
 if(drive.length!==n)drive=new Uint32Array(n);
-for(let i=0;i<n;i++)drive[i]=(m[3].includes(Math.floor(i/copies))?Math.round(155+energy*213):45)+(copies>1?(i%copies)*5:0);
+for(let i=0;i<n;i++)drive[i]=(m[3].includes(Math.floor(i/copies))?Math.round(155+energy*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5;
 if(!shape)activeSnn.advance(dt,drive,capture?.epoch);
 else questionTime+=dt;
 const rawState=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:activeSnn.state;

@@ -69,3 +69,7 @@ Dans **Modèle prédictif · laboratoire**, touche **Entraîner le prédicteur**
 Ouvre **Agent piloté par le SNN** puis **Demander une décision au SNN**. Les impulsions choisissent une action : concentrer (100 neurones), équilibrer (200) ou étendre (300). Elles répartissent aussi la précision entre les capacités les plus ou les moins actives. L’agent applique le réglage local seulement si les contrôles de spikes, de rayon et de temps passent. Les décisions automatiques s’activent séparément après une question ou une capture.
 
 FP16, FP8 et INT4 peuvent cohabiter dans les poids. C’est une quantification simulée avant le calcul fixe Q10, pas un noyau GPU mixte. **Max mesuré** reste un réglage manuel distinct, jusqu’à 5 120 neurones. [Contrat de décision et cas testés](docs/AGENT_SNN.md).
+
+## Audit 3D et LLM WebGPU
+
+[Plan 3D, comparatif des moteurs et banc d’essai mobile](reports/ORBE_3D_WEBGPU_2026-12-14.md). Le rendu actuel reste Canvas 2D avec projection, et le LLM WebGPU reste à valider.
