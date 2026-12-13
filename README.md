@@ -63,3 +63,9 @@ Dans **Mémoire d’expérience**, coche **Apprendre de mes retours** pour que l
 Dans **Modèle prédictif · laboratoire**, touche **Entraîner le prédicteur**. Choisis ensuite une action, lance **Prédire**, puis **Observer le SNN**. Les barres et le texte distinguent ce que le modèle attendait de ce que le SNN a réellement produit. Ce banc répond sur ses 11 faces à une demi-seconde simulé, pas sur le sens des questions. Il n’appelle aucun LLM ni service externe. [Protocole et résultats](docs/WORLD_MODEL_ORBE.md).
 
 À partir de 160 neurones, le calcul et le reçu utilisent la liste des liens existants, pas une matrice pleine. ρ(W) est calculé sur un quotient dont les sommes de poids sont vérifiées sur toutes les répliques ; le badge α_w de la matrice entière reste indisponible sur ces grandes tailles. [Mode creux et banc de capacité](docs/ORB_CAPACITE.md).
+
+## Agent piloté par les neurones
+
+Ouvre **Agent piloté par le SNN** puis **Demander une décision au SNN**. Les impulsions choisissent une action : concentrer (100 neurones), équilibrer (200) ou étendre (300). Elles répartissent aussi la précision entre les capacités les plus ou les moins actives. L’agent applique le réglage local seulement si les contrôles de spikes, de rayon et de temps passent. Les décisions automatiques s’activent séparément après une question ou une capture.
+
+FP16, FP8 et INT4 peuvent cohabiter dans les poids. C’est une quantification simulée avant le calcul fixe Q10, pas un noyau GPU mixte. **Max mesuré** reste un réglage manuel distinct, jusqu’à 5 120 neurones. [Contrat de décision et cas testés](docs/AGENT_SNN.md).

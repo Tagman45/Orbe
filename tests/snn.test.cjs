@@ -33,6 +33,22 @@ async function test(scripts,assert){
   const high=exp.simulateQuestion('Pourquoi une étoile brille ?',largestTuned(),s);
   assert.equal(high.frames[0].length,80);
   assert.equal(high.levels.length,11);
+  const signal=count=>{
+    const f=s.state0();
+    for(let i=0;i<count;i++)f[4*i+2]=1;
+    return [f];
+  };
+  assert.equal(D.routeAgent(signal(0)),null);
+  assert.equal(D.routeAgent(signal(2)).size,100);
+  assert.equal(D.routeAgent(signal(8)).size,200);
+  assert.equal(D.routeAgent(signal(15)).size,300);
+  const aShape=exp.simulateQuestion('a',graph,s);
+  const vote=D.routeAgent(aShape.frames);
+  const voted=D.assessMixed(D.expand(graph,vote.size/20),vote.bands,s);
+  assert.equal(vote.size,100);
+  assert.equal(voted.ok,true);
+  assert.equal(vote.bands.filter(x=>x==='FP16').length,1);
+  assert.ok(Math.abs(voted.dis-.0467836)<1e-5);
   function largestTuned(){return D.retune(biggest,1.04).weights}
   const M=scope.GenesisWorld;
   const rawModes=scripts[1].match(/const modes=(\{[^\n]+\});/);
@@ -211,13 +227,13 @@ async function test(scripts,assert){
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','max-neurons','capacity-info','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','max-neurons','capacity-info','snn-decision','snn-decide','snn-auto','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
   const window={addEventListener(){},localStorage:storage,confirm:()=>true};
   runScripts(scripts,{window,document,navigator:{},devicePixelRatio:2,setTimeout,clearTimeout,
-    requestAnimationFrame(fn){pending=fn;frames++}});
+    performance:{now:()=>0},requestAnimationFrame(fn){pending=fn;frames++}});
   assert.equal(els.controls.children.length,8);
   assert.match(els.status.textContent,/SNN local.*JavaScript/);
   els['jump-world'].onclick();assert.equal(els['world-lab'].open,true);
@@ -230,6 +246,16 @@ async function test(scripts,assert){
   assert.match(els['world-state'].textContent,/1 action/);
   assert.match(els['world-explanation'].textContent,/Erreur moyenne/);
   assert.equal(els['world-observe'].disabled,true);
+  els.question.value='a';
+  els['question-form'].onsubmit({preventDefault(){}});
+  await els['snn-decide'].onclick();
+  for(let i=0;i<30&&els['snn-decide'].disabled;i++)await new Promise(r=>setTimeout(r,0));
+  assert.match(els['snn-decision'].textContent,/100 neurones appliqués/);
+  assert.match(els['precision-info'].textContent,/FP16.*FP8.*INT4/);
+  els.question.value='';
+  els['question-form'].onsubmit({preventDefault(){}});
+  els['neuron-count'].value='20';els['weight-format'].value='q10';
+  els['apply-architecture'].onclick();
   for(let i=0;i<80;i++)pending(100+i*16.66);
   assert.ok(dots>80*420);assert.equal(frames,81);
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);

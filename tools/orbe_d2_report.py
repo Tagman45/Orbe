@@ -74,7 +74,7 @@ def replay_impact(data, w, spikes):
 def analyze(data):
     n = data.get("n")
     sparse = data.get("schema") == "orbe-d2-csr-v2"
-    if (sparse and n not in (160,320,640,1280,2560,5120)) or (
+    if (sparse and n not in (100,160,200,300,320,640,1280,2560,5120)) or (
             not sparse and (data.get("schema") != "orbe-d2-trace-v1" or n not in (20,80))):
         raise ValueError("Format Orbe dense v1 ou CSR v2 attendu")
     if data.get("orientation") != "W[postsynaptic][presynaptic]":
