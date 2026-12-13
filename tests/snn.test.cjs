@@ -12,6 +12,32 @@ async function test(scripts,assert){
   const links=JSON.parse(sourceGraph[1]);
   const alpha=JSON.parse(sourceGraph[2].replace(/(^|\[|,)\./g,(_match,sep)=>sep+"0."));
   const graph=s.matrix(links.flatMap((dst,i)=>dst.map(j=>[i,j-1])),alpha);
+  const D=scope.GenesisDiagnostics;
+  const values=D.spectrum(graph), rho=D.radius(graph);
+  assert.ok(Math.abs(rho-.411657575)<1e-7);
+  assert.ok(Math.abs(D.fit(values).alpha-2.5000432)<1e-6);
+  assert.equal(D.fit(values).n,17);
+  assert.ok(Math.abs(D.fit(values,10).alpha-2.2411264)<1e-6);
+  assert.equal(D.fit(D.spectrum(new Uint32Array(400))).alpha,null);
+  assert.equal(D.radius(new Uint32Array(400)),0);
+  assert.equal(D.retune(new Uint32Array(400),1.04),null);
+  for(const target of [.60,1.04,1.5]){
+    const tuned=D.retune(graph,target);
+    assert.ok(tuned&&Math.abs(D.radius(tuned.weights)-target)<.005);
+    assert.equal(tuned.weights.filter(Boolean).length,graph.filter(Boolean).length);
+  }
+  assert.equal(D.retune(graph,NaN),null);
+  const silence=Array.from({length:240},()=>Array(20).fill(0));
+  assert.equal(D.stats(silence).m1,null);
+  assert.deepEqual(Array.from(D.stats(silence).avalanches),[]);
+  const fixtureFrames=Array.from({length:240},(_,i)=>Array.from({length:20},(_,j)=>+(j<(i%7))));
+  const receipt=D.receipt(graph,fixtureFrames,null,'test',s.STEP);
+  assert.equal(receipt.spikes.length,240);
+  assert.equal(receipt.matrix.length,20);
+  assert.ok(Number.isFinite(receipt.diagnostics.spike_window.m1));
+  assert.ok(receipt.diagnostics.spike_window.avalanches.length>5);
+  assert.equal(Object.hasOwn(receipt,'question'),false);
+  if(process.env.ORBE_RECEIPT)fs.writeFileSync(process.env.ORBE_RECEIPT,JSON.stringify(receipt));
   const questionA='Pourquoi une étoile brille ?';
   const a=exp.simulateQuestion(questionA,graph,s);
   const b=exp.simulateQuestion('Comparer une étoile et une planète',graph,s);
@@ -88,7 +114,7 @@ async function test(scripts,assert){
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
@@ -100,6 +126,16 @@ async function test(scripts,assert){
   for(let i=0;i<80;i++)pending(100+i*16.66);
   assert.ok(dots>80*420);assert.equal(frames,81);
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);
+  assert.match(els['alpha-badge'].textContent,/2,50/);
+  els['rho-target'].value='1.04';
+  els['apply-rho'].onclick();
+  assert.match(els['matrix-info'].textContent,/1,040/);
+  els['capture-spikes'].onclick();
+  for(let i=0;i<320;i++)pending(1450+i*50);
+  assert.equal(els['export-spikes'].disabled,false);
+  assert.match(els['trace-status'].textContent,/Relevé de 240 pas/);
+  els['reset-rho'].onclick();
+  assert.match(els['matrix-info'].textContent,/0,412/);
   els.question.value='Comparer une étoile et une planète';
   els['question-form'].onsubmit({preventDefault(){}});
   assert.match(els['question-info'].textContent,/77 impulsions.*11 faces/);
@@ -111,7 +147,7 @@ async function test(scripts,assert){
   els['forget-memory'].onclick();
   assert.equal(store.size,0);
   const beforeQuestionFrame=frames;
-  pending(1450);
+  pending(18000);
   assert.equal(frames,beforeQuestionFrame+1);
   els.controls.children.find(x=>x.dataset.mode==='think').onclick();
   window.updateLLMState({mode:'think',activities:Array(20).fill(.25)});

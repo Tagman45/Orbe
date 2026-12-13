@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS — Orbe neuronal</title><style> *{box-sizing:border-box}body{margin:0;background:#010309;color:#c5d8e6;font:14px system-ui;display:grid;min-height:100vh;min-height:100dvh;place-items:center}main{width:min(100%,850px);padding:12px}canvas{width:100%;height:min(75vh,650px);height:min(75dvh,650px);display:block;touch-action:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}button{background:#101b28;color:#bcd3e9;border:1px solid #293d50;border-radius:7px;padding:8px 12px;cursor:pointer}button.active{background:#22475a;border-color:#00b5d8}label,footer{display:block;text-align:center;margin:12px;color:#8da6b8}input{vertical-align:middle}body.clean main{width:100%;padding:0}body.clean canvas{height:100vh;height:100dvh}body.clean nav,body.clean label,body.clean footer{display:none}.question-box{display:grid;grid-template-columns:1fr auto;gap:6px;margin:6px 0}.question-box label{grid-column:1/-1;text-align:left;margin:0;font-weight:600}.question-box input,.experience-box input{min-width:0;background:#111b26;border:1px solid #293d50;border-radius:7px;padding:8px;color:#e5f5ff;font:16px system-ui}.question-info{grid-column:1/-1;color:#9eb9cc;min-height:1.2em}.experience-box{margin:8px 0;color:#9eb9cc}.experience-box summary{cursor:pointer}.experience-box p{margin:6px 0}.experience-box input{width:100%;margin-bottom:5px}.experience-box li{margin:5px 0;overflow-wrap:anywhere}.experience-box ul{padding-left:22px}.save-row{display:flex;flex-wrap:wrap;gap:5px}#leave-clean{display:none;position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));top:12px;top:max(12px,env(safe-area-inset-top));z-index:2}body.clean .question-box,body.clean .experience-box{display:none}body.clean #leave-clean{display:block}</style></head><body><main><form id="question-form" class="question-box"><label for="question">Quelle question façonne le noyau ?</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Représenter</button><div id="question-info" class="question-info" role="status">Sans question, le noyau suit le réseau.</div></form><canvas id="cv" aria-label="Orbe neuronal anime"></canvas><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output> &nbsp; <button id="clean">Orbe seul</button></label><footer id="status">Simulation locale — aucune connexion au LLM</footer><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><ul id="memory-matches" aria-label="Expériences liées"></ul></details><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS — Orbe neuronal</title><style> *{box-sizing:border-box}body{margin:0;background:#010309;color:#c5d8e6;font:14px system-ui;display:grid;min-height:100vh;min-height:100dvh;place-items:center}main{width:min(100%,850px);padding:12px}canvas{width:100%;height:min(75vh,650px);height:min(75dvh,650px);display:block;touch-action:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}button{background:#101b28;color:#bcd3e9;border:1px solid #293d50;border-radius:7px;padding:8px 12px;cursor:pointer}button.active{background:#22475a;border-color:#00b5d8}label,footer{display:block;text-align:center;margin:12px;color:#8da6b8}input{vertical-align:middle}body.clean main{width:100%;padding:0}body.clean canvas{height:100vh;height:100dvh}body.clean nav,body.clean label,body.clean footer{display:none}.question-box{display:grid;grid-template-columns:1fr auto;gap:6px;margin:6px 0}.question-box label{grid-column:1/-1;text-align:left;margin:0;font-weight:600}.question-box input,.experience-box input{min-width:0;background:#111b26;border:1px solid #293d50;border-radius:7px;padding:8px;color:#e5f5ff;font:16px system-ui}.question-info{grid-column:1/-1;color:#9eb9cc;min-height:1.2em}.experience-box{margin:8px 0;color:#9eb9cc}.experience-box summary{cursor:pointer}.experience-box p{margin:6px 0}.experience-box input{width:100%;margin-bottom:5px}.experience-box li{margin:5px 0;overflow-wrap:anywhere}.experience-box ul{padding-left:22px}.save-row{display:flex;flex-wrap:wrap;gap:5px}#leave-clean{display:none;position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));top:12px;top:max(12px,env(safe-area-inset-top));z-index:2}body.clean .question-box,body.clean .experience-box{display:none}body.clean #leave-clean{display:block}.diag{margin:8px 0;color:#9eb9cc}.diag summary{cursor:pointer}.diag-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.diag-row label{display:inline;margin:0}body.clean .diag{display:none}</style></head><body><main><form id="question-form" class="question-box"><label for="question">Quelle question façonne le noyau ?</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Représenter</button><div id="question-info" class="question-info" role="status">Sans question, le noyau suit le réseau.</div></form><canvas id="cv" aria-label="Orbe neuronal anime"></canvas><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output> &nbsp; <button id="clean">Orbe seul</button></label><footer id="status">Simulation locale — aucune connexion au LLM</footer><details class="diag" id="diagnostics"><summary>Poids et spikes · <span id="alpha-badge">α_w —</span></summary><div class="diag-row"><label for="rho-target">Rayon spectral cible ρ(W)</label><input id="rho-target" type="range" min="0.60" max="1.50" step="0.01" value="1.04"><output id="rho-value" for="rho-target">1,04</output><button type="button" id="apply-rho">Appliquer</button><button type="button" id="reset-rho">Poids d’origine</button></div><p id="matrix-info"></p><div class="diag-row"><button type="button" id="capture-spikes">Capturer 240 pas</button><button type="button" id="export-spikes" disabled>Exporter JSON</button></div><p id="trace-status" role="status">Mesure sur le SNN en direct, sans question ni télémétrie externe.</p></details><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><ul id="memory-matches" aria-label="Expériences liées"></ul></details><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
 /* GENESIS: fixed-point adaptive LIF. JS is the reference; WebGPU is optional. */
 ((host) => {
   'use strict';
@@ -103,6 +103,8 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
     let state=state0(), clock=0, inflight=false, backend=null;
     let name='JavaScript', count=0;
     const publish=options.onBackend||(()=>{});
+    const onTick=options.onTick||(()=>{});
+    function commit(next,tag){state=next;count++;onTick(state,tag)}
     let abandoned=false;
     const pending=options.gpu?Promise.resolve().then(()=>backendFactory(weights,options.gpu)).then(result=>{
       if(abandoned){result.close();throw Error('WebGPU : préparation expirée')}
@@ -111,18 +113,18 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
     const ready=pending?deadline(pending,5000).then(result=>{
       backend=result;name='WebGPU';publish(name);
     },()=>{abandoned=true}):Promise.resolve();
-    function advance(dt,drive){
+    function advance(dt,drive,tag){
       clock=Math.min(2*STEP, clock+Math.max(0,Math.min(dt,.1)));
       if(clock+1e-9<STEP||inflight)return;
       clock=Math.max(0,clock-STEP);
-      if(!backend){state=step(weights,state,drive);count++;return}
+      if(!backend){commit(step(weights,state,drive),tag);return}
       inflight=true;
       const current=backend, held=drive.slice();
       deadline(Promise.resolve().then(()=>current.run(state,held)),700).then(result=>{
-        state=result;count++;
+        commit(result,tag);
       }).catch(()=>{
         current.close();backend=null;name='JavaScript';
-        state=step(weights,state,held);count++;publish(name);
+        commit(step(weights,state,held),tag);publish(name);
       }).finally(()=>{inflight=false});
     }
     return {advance,ready, get state(){return state}, get backend(){return name},get ticks(){return count}};
@@ -246,6 +248,107 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   }
   host.GenesisExperience=Object.freeze({encodeQuestion,simulateQuestion,outline,colors:Object.freeze(colors),similar,makeMemory});
 })(globalThis);
+/* Orbe diagnostics: static matrix, observed spikes, and local receipt. */
+((host)=>{
+  'use strict';
+  const N=20,Q=1024,EPS=1e-5,CAPTURE=240;
+  const normalized=w=>Array.from({length:N},(_,i)=>Array.from(w.slice(i*N,(i+1)*N),x=>x/Q));
+  function spectrum(w){
+    const W=normalized(w), a=W.map((_,i)=>W.map((_,j)=>W.reduce((s,row)=>s+row[i]*row[j],0)));
+    for(let sweep=0;sweep<80;sweep++){
+      let residual=0;
+      for(let p=0;p<N;p++)for(let q=p+1;q<N;q++){
+        const apq=a[p][q];
+        residual=Math.max(residual,Math.abs(apq));
+        if(Math.abs(apq)<1e-13)continue;
+        const ratio=(a[q][q]-a[p][p])/(2*apq);
+        const t=(ratio>=0?1:-1)/(Math.abs(ratio)+Math.hypot(1,ratio));
+        const c=1/Math.hypot(1,t),s=t*c;
+        for(let i=0;i<N;i++)if(i!==p&&i!==q){
+          const a0=a[i][p],b0=a[i][q];
+          a[i][p]=a[p][i]=c*a0-s*b0;
+          a[i][q]=a[q][i]=s*a0+c*b0;
+        }
+        a[p][p]-=t*apq;a[q][q]+=t*apq;a[p][q]=a[q][p]=0;
+      }
+      if(residual<1e-12)return a.map((row,i)=>Math.sqrt(Math.max(0,row[i]))).sort((a,b)=>b-a);
+    }
+    throw Error('SVD : pas de convergence');
+  }
+  function fit(sorted,limit=sorted.length){
+    const y=sorted.filter(x=>x>EPS).slice(0,limit).map(Math.log);
+    const n=y.length;
+    if(n<2)return {alpha:null,raw:null,n,r2:null};
+    const x=y.map((_,i)=>Math.log(i+1));
+    const mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;
+    let xx=0,yy=0,xy=0;
+    for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy}
+    const raw=-2*xy/xx;
+    return {alpha:Math.max(1,raw),raw,n,r2:yy>1e-24?Math.min(1,xy*xy/(xx*yy)):null};
+  }
+  function radius(w){
+    const W=normalized(w),reach=W.map((row,i)=>row.map((v,j)=>i===j||v>0));
+    // Decompose reducible nonnegative W into strongly connected blocks.
+    for(let k=0;k<N;k++)for(let i=0;i<N;i++)if(reach[i][k])
+      for(let j=0;j<N;j++)reach[i][j]=reach[i][j]||reach[k][j];
+    const seen=new Set();let rho=0;
+    for(let i=0;i<N;i++)if(!seen.has(i)){
+      const ids=Array.from({length:N},(_,j)=>j).filter(j=>reach[i][j]&&reach[j][i]);
+      ids.forEach(j=>seen.add(j));
+      if(ids.length===1){rho=Math.max(rho,W[i][i]);continue}
+      const shift=Math.max(...ids.map(j=>ids.reduce((s,k)=>s+W[j][k],0)));
+      let v=ids.map(()=>1), found=false;
+      for(let n=0;n<2500;n++){
+        const next=ids.map((j,l)=>ids.reduce((s,k,m)=>s+W[j][k]*v[m],shift*v[l]));
+        const ratios=next.map((x,j)=>x/v[j]-shift);
+        const lo=Math.min(...ratios),hi=Math.max(...ratios);
+        if(hi-lo<1e-8){rho=Math.max(rho,(lo+hi)/2);found=true;break}
+        const scale=Math.max(...next);
+        v=next.map(x=>x/scale);
+      }
+      if(!found)return null;
+    }
+    return rho;
+  }
+  function retune(base,target){
+    const before=radius(base);
+    if(before===null||before<=0||target<.6||target>1.5||!Number.isFinite(target))return null;
+    let weights=base.slice(), actual=before, gain=target/before;
+    for(let i=0;i<3;i++){
+      weights=Uint32Array.from(base,v=>Math.round(v*gain));actual=radius(weights);
+      if(actual===null||actual<=0)return null;
+      if(Math.abs(actual-target)<=.002)break;
+      gain*=target/actual;
+    }
+    return Math.abs(actual-target)<=.005?{weights,actual,gain}:null;
+  }
+  function stats(frames){
+    const counts=frames.map(row=>row.reduce((s,v)=>s+v,0)), n=counts.length;
+    if(n<2)return {n,activity:null,coincidence:null,m1:null,reason:'fenêtre trop courte',avalanches:[]};
+    const x=counts.slice(0,-1), y=counts.slice(1),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    const mx=mean(x),my=mean(y);
+    let varX=0,cov=0;
+    for(let i=0;i<x.length;i++){varX+=(x[i]-mx)**2;cov+=(x[i]-mx)*(y[i]-my)}
+    const reason=n<32?'fenêtre trop courte':counts.filter(v=>v>0).length<12?'trop peu de pas actifs':varX<1e-12?'activité constante':null;
+    const avalanches=[];let duration=0,size=0,start=0;
+    counts.forEach((v,i)=>{
+      if(v){if(!duration)start=i;duration++;size+=v}
+      else if(duration){avalanches.push({size,duration,censored:start===0});duration=size=0}
+    });
+    if(duration)avalanches.push({size,duration,censored:true});
+    return {n,activity:mean(counts)/N,coincidence:mean(counts.map(v=>v*(v-1)))/(N*(N-1)),
+      m1:reason?null:cov/varX,reason,avalanches};
+  }
+  function receipt(w,frames,target,mode,seconds){
+    const S=spectrum(w);
+    return {schema:'orbe-d2-trace-v1',n:N,step_seconds:seconds,
+      weight_scale:Q,orientation:'W[postsynaptic][presynaptic]',matrix:normalized(w),
+      target_spectral_radius:target,actual_spectral_radius:radius(w),simulation_mode:mode,
+      drive:'externally_driven_demo_mode',warmup_steps:48,spikes:frames,
+      diagnostics:{rank_fit:fit(S),rank_fit_top10:fit(S,10),spike_window:stats(frames)}};
+  }
+  host.GenesisDiagnostics=Object.freeze({CAPTURE,spectrum,fit,radius,retune,stats,receipt});
+})(globalThis);
 </script><script>
 'use strict';
 const c=document.getElementById('cv'),g=c.getContext('2d');
@@ -255,15 +358,15 @@ const modes={idle:[.1,.9,.05,[2,19]],listen:[.65,.55,.2,[0,6,10]],prefill:[.95,.
 const labels={idle:'Repos',listen:'Ecoute',prefill:'Analyse',think:'Raisonnement',generate:'Generation',memory:'Memoire',uncertain:'Incertitude',tool:'Outils'};
 let mode='uncertain',intensity=1.3,energy=.3,sync=.5,entropy=.3,rot=0,tilt=.35,t=0,last=0,drag=false,lx=0,ly=0,external=null;
 const clamp=x=>Math.max(0,Math.min(1,x));
-let snnBackend='JavaScript',shape=null;
+let snnBackend='JavaScript',nativeBackend='JavaScript',shape=null,capture=null;
 function showEngine(){if(!external)document.getElementById('status').textContent='SNN local · '+(shape?'rejeu de la question (JavaScript)':snnBackend)+' · aucun LLM connecté'}
-function setMode(m){mode=m;external=null;showEngine();for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.mode===m)}
+function setMode(m){if(m!==mode)interruptCapture('mode changé');mode=m;external=null;showEngine();for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.mode===m)}
 for(const [m,label] of Object.entries(labels)){let b=document.createElement('button');b.textContent=label;b.dataset.mode=m;b.onclick=()=>setMode(m);document.getElementById('controls').append(b)}setMode(mode);
 document.getElementById('intensity').oninput=e=>{intensity=+e.target.value;document.getElementById('val').value=intensity.toFixed(1)};
 document.getElementById('clean').onclick=()=>document.body.classList.toggle('clean');
 document.getElementById('leave-clean').onclick=()=>document.body.classList.remove('clean');window.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('clean')});
 // All numeric fields are normalized [0,1], except tokensPerSecond.
-window.updateLLMState=function(data){if(!data||typeof data!=='object')throw new TypeError('Expected object');if(data.mode!==undefined&&!Object.prototype.hasOwnProperty.call(modes,data.mode))throw new RangeError('Unknown mode');for(const k of ['energy','sync','entropy'])if(data[k]!==undefined&&(!Number.isFinite(data[k])||data[k]<0||data[k]>1))throw new RangeError(k);if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length!==20||data.activities.some(x=>!Number.isFinite(x)||x<0||x>1)))throw new RangeError('activities: 20 normalized values required');if(data.tokensPerSecond!==undefined&&(!Number.isFinite(data.tokensPerSecond)||data.tokensPerSecond<0))throw new RangeError('tokensPerSecond');if(data.mode)setMode(data.mode);external={...data,activities:data.activities?.slice()};document.getElementById('status').textContent='Telemetrie externe fournie — champs manquants simules';};
+window.updateLLMState=function(data){if(!data||typeof data!=='object')throw new TypeError('Expected object');if(data.mode!==undefined&&!Object.prototype.hasOwnProperty.call(modes,data.mode))throw new RangeError('Unknown mode');for(const k of ['energy','sync','entropy'])if(data[k]!==undefined&&(!Number.isFinite(data[k])||data[k]<0||data[k]>1))throw new RangeError(k);if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length!==20||data.activities.some(x=>!Number.isFinite(x)||x<0||x>1)))throw new RangeError('activities: 20 normalized values required');if(data.tokensPerSecond!==undefined&&(!Number.isFinite(data.tokensPerSecond)||data.tokensPerSecond<0))throw new RangeError('tokensPerSecond');interruptCapture('télémétrie externe activée');if(data.mode)setMode(data.mode);external={...data,activities:data.activities?.slice()};document.getElementById('status').textContent='Telemetrie externe fournie — champs manquants simules';};
 const experience=globalThis.GenesisExperience;
 let storage=null;
 try{storage=window.localStorage}catch{}
@@ -289,9 +392,8 @@ function refreshMemory(){
 document.getElementById('question-form').onsubmit=e=>{
   e.preventDefault();
   question=questionField.value.trim();
-  shape=experience.simulateQuestion(question,questionWeights,SNN);
-  questionTime=0;
-  questionInfo.textContent=shape?'SNN : '+shape.spikes+' impulsions · '+shape.levels.filter(x=>x>0).length+'/11 faces actives · calcul JavaScript':'Sans question reconnue, le noyau suit les modes du réseau.';
+  if(question)interruptCapture('question représentée');
+  refreshQuestionShape();
   external=null;
   showEngine();
   noteField.value='';
@@ -323,15 +425,88 @@ const links=[[2,3,14],[1,3,13],[1,4,5,6,9,10,11,12,13,15,18,19,20],[3,6],[3,9],[
 const alpha=[.1,.1,.5,.5,.1,.5,.1,.1,.1,.1,.5,.1,.5,.1,.1,.01,.01,.1,.01,.01];let edges=[];links.forEach((ls,i)=>ls.forEach(j=>edges.push([i,j-1])));let act=Array(20).fill(.1);
 const SNN=globalThis.GenesisSNN;
 const drive=new Uint32Array(SNN.N);
-const questionWeights=SNN.matrix(edges,alpha);
-const snn=SNN.create(questionWeights,{gpu:navigator.gpu,onBackend:name=>{snnBackend=name;showEngine()}});
+const defaultWeights=SNN.matrix(edges,alpha),G=globalThis.GenesisDiagnostics;
+const targetField=document.getElementById('rho-target'),targetValue=document.getElementById('rho-value');
+const alphaBadge=document.getElementById('alpha-badge'),matrixInfo=document.getElementById('matrix-info');
+const traceStatus=document.getElementById('trace-status'),exportBtn=document.getElementById('export-spikes');
+let W=defaultWeights,target=null,trace=null,captureEpoch=0;
+const fmt=(n,d=2)=>n===null?'—':n.toFixed(d).replace('.',',');
+function refreshQuestionShape(){
+  shape=experience.simulateQuestion(question,W,SNN);
+  questionTime=0;
+  questionInfo.textContent=shape?'SNN : '+shape.spikes+' impulsions · '+shape.levels.filter(x=>x>0).length+
+    '/11 faces actives · calcul JavaScript':'Sans question reconnue, le noyau suit les modes du réseau.';
+}
+function refreshMatrix(){
+  const sv=G.spectrum(W),a=G.fit(sv),top=G.fit(sv,10),r=G.radius(W);
+  alphaBadge.textContent='α_w '+fmt(a.alpha);
+  matrixInfo.textContent='ρ(W) mesuré '+fmt(r,3)+' · '+a.n+'/20 valeurs singulières retenues'+
+    ' · α_w sur les 10 premières '+fmt(top.alpha)+
+    (a.raw!==null&&a.raw<1?' · valeur principale bornée à 1 (D2)':'')+
+    '. Rayon spectral ≠ mesure de criticité.';
+}
+function interruptCapture(reason){
+  if(!capture)return;
+  capture=null;
+  traceStatus.textContent='Capture annulée : '+reason+'.';
+}
+function recordSpike(state,tag){
+  if(!capture||tag!==capture.epoch)return;
+  if(capture.warmup){capture.warmup--;if(!capture.warmup)traceStatus.textContent='Capture : 0/'+G.CAPTURE+' pas.';return}
+  capture.frames.push(Array.from({length:20},(_,i)=>state[4*i+2]));
+  const n=capture.frames.length;
+  if(n%24===0)traceStatus.textContent='Capture : '+n+'/'+G.CAPTURE+' pas.';
+  if(n!==G.CAPTURE)return;
+  trace=G.receipt(capture.weights,capture.frames,capture.target,capture.mode,SNN.STEP);
+  capture=null;
+  const z=trace.diagnostics.spike_window;
+  const complete=z.avalanches.filter(a=>!a.censored).length;
+  traceStatus.textContent='Relevé de '+z.n+' pas · spikes '+fmt(100*z.activity)+' % · coïncidences '+fmt(100*z.coincidence)+
+    ' % · m₁ '+fmt(z.m1)+(z.reason?' ('+z.reason+')':' (pente à un pas)')+
+    ' · '+complete+' avalanches complètes. Réseau stimulé : ce relevé ne prouve pas une transition critique.';
+  exportBtn.disabled=false;
+}
+const defaultSNN=SNN.create(defaultWeights,{gpu:navigator.gpu,onBackend:name=>{
+  nativeBackend=name;
+  if(W===defaultWeights){snnBackend=name;showEngine()}
+},onTick:recordSpike});
+let activeSnn=defaultSNN;
+targetField.oninput=()=>{targetValue.textContent=fmt(Number(targetField.value))};
+document.getElementById('apply-rho').onclick=()=>{
+  const desired=Number(targetField.value),scaled=G.retune(defaultWeights,desired);
+  if(!scaled){traceStatus.textContent='Impossible de normaliser ce rayon.';return}
+  interruptCapture('poids changés');
+  W=scaled.weights;
+  target=desired;
+  activeSnn=SNN.create(W,{onTick:recordSpike});
+  snnBackend='JavaScript (poids ajustés)';
+  refreshQuestionShape();refreshMatrix();showEngine();
+};
+document.getElementById('reset-rho').onclick=()=>{
+  interruptCapture('poids restaurés');
+  W=defaultWeights;target=null;activeSnn=defaultSNN;snnBackend=nativeBackend;
+  refreshQuestionShape();refreshMatrix();showEngine();
+};
+document.getElementById('capture-spikes').onclick=()=>{
+  if(shape||external){traceStatus.textContent='Efface la question ou quitte la télémétrie externe pour mesurer le SNN en direct.';return}
+  capture={weights:W.slice(),target,mode,frames:[],epoch:++captureEpoch,warmup:48};
+  traceStatus.textContent='Stabilisation : 48 pas, puis capture.';
+};
+document.getElementById('export-spikes').onclick=()=>{
+  if(!trace)return;
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(trace,null,2)],{type:'application/json'}));
+  link.href=url;link.download='orbe-d2-trace.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+refreshMatrix();
 
 function draw(ms){let dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;let W=c.clientWidth,H=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#010309';g.fillRect(0,0,W,H);
 let m=modes[mode],s=1-Math.exp(-dt*3);energy+=((external?.energy??m[0])-energy)*s;sync+=((external?.sync??m[1])-sync)*s;entropy+=((external?.entropy??m[2])-entropy)*s;
 for(let i=0;i<SNN.N;i++)drive[i]=m[3].includes(i)?Math.round(155+energy*213):45;
-if(!shape)snn.advance(dt,drive);
+if(!shape)activeSnn.advance(dt,drive,capture?.epoch);
 else questionTime+=dt;
-const spikes=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:snn.state;
+const spikes=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:activeSnn.state;
 const live=!!shape||!external?.activities;
 act=act.map((v,i)=>{
   const trace=spikes[i*4+3]/SNN.Q;

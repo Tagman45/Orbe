@@ -43,3 +43,9 @@ Rien n’est enregistré sans ton choix. Jusqu’à 40 expériences restent dans
 La démo web est autonome dans [index.html](index.html). [SNN Brain v8](snn_brain_v8.py) est une expérience PyTorch séparée : le navigateur ne l’exécute pas.
 
 [Notes sur le SNN web](docs/SNN_ADAPTATIF.md) · [Correction et vérification de la v8 Python](docs/ALIF_V8.md) · [Apprentissage e-prop Python (ALIF)](docs/EPROP_V8.md)
+
+## Diagnostic D2 sur l’orbe web
+
+Ouvre **Poids et spikes**. Le badge α_w utilise une SVD de la matrice réelle, pas un chiffre importé. Le curseur règle le rayon spectral ρ(W) : touche **Appliquer**, puis **Capturer 240 pas** sans question ni télémétrie externe. L’export JSON contient la matrice, les spikes et les mesures, sans aucune question ni note personnelle.
+
+Le script `python tools/orbe_d2_report.py orbe-d2-trace.json` (NumPy) recalcule les mesures hors ligne. [Méthode et contrôles](docs/DIAGNOSTIC_D2.md).
