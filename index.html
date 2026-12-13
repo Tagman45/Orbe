@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS — Orbe neuronal</title><style> *{box-sizing:border-box}body{margin:0;background:#010309;color:#c5d8e6;font:14px system-ui;display:grid;min-height:100vh;min-height:100dvh;place-items:center}main{width:min(100%,850px);padding:12px}canvas{width:100%;height:min(75vh,650px);height:min(75dvh,650px);display:block;touch-action:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}button{background:#101b28;color:#bcd3e9;border:1px solid #293d50;border-radius:7px;padding:8px 12px;cursor:pointer}button.active{background:#22475a;border-color:#00b5d8}label,footer{display:block;text-align:center;margin:12px;color:#8da6b8}input{vertical-align:middle}body.clean main{width:100%;padding:0}body.clean canvas{height:100vh;height:100dvh}body.clean nav,body.clean label,body.clean footer{display:none}</style></head><body><main><canvas id="cv" aria-label="Orbe neuronal anime"></canvas><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output> &nbsp; <button id="clean">Orbe seul</button></label><footer id="status">Simulation locale — aucune connexion au LLM</footer></main><script id="snn-runtime">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GENESIS — Orbe neuronal</title><style> *{box-sizing:border-box}body{margin:0;background:#010309;color:#c5d8e6;font:14px system-ui;display:grid;min-height:100vh;min-height:100dvh;place-items:center}main{width:min(100%,850px);padding:12px}canvas{width:100%;height:min(75vh,650px);height:min(75dvh,650px);display:block;touch-action:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}button{background:#101b28;color:#bcd3e9;border:1px solid #293d50;border-radius:7px;padding:8px 12px;cursor:pointer}button.active{background:#22475a;border-color:#00b5d8}label,footer{display:block;text-align:center;margin:12px;color:#8da6b8}input{vertical-align:middle}body.clean main{width:100%;padding:0}body.clean canvas{height:100vh;height:100dvh}body.clean nav,body.clean label,body.clean footer{display:none}.question-box{display:grid;grid-template-columns:1fr auto;gap:6px;margin:6px 0}.question-box label{grid-column:1/-1;text-align:left;margin:0;font-weight:600}.question-box input,.experience-box input{min-width:0;background:#111b26;border:1px solid #293d50;border-radius:7px;padding:8px;color:#e5f5ff;font:16px system-ui}.question-info{grid-column:1/-1;color:#9eb9cc;min-height:1.2em}.experience-box{margin:8px 0;color:#9eb9cc}.experience-box summary{cursor:pointer}.experience-box p{margin:6px 0}.experience-box input{width:100%;margin-bottom:5px}.experience-box li{margin:5px 0;overflow-wrap:anywhere}.experience-box ul{padding-left:22px}.save-row{display:flex;flex-wrap:wrap;gap:5px}#leave-clean{display:none;position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));top:12px;top:max(12px,env(safe-area-inset-top));z-index:2}body.clean .question-box,body.clean .experience-box{display:none}body.clean #leave-clean{display:block}</style></head><body><main><form id="question-form" class="question-box"><label for="question">Quelle question façonne le noyau ?</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Représenter</button><div id="question-info" class="question-info" role="status">Sans question, le noyau suit le réseau.</div></form><canvas id="cv" aria-label="Orbe neuronal anime"></canvas><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output> &nbsp; <button id="clean">Orbe seul</button></label><footer id="status">Simulation locale — aucune connexion au LLM</footer><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><ul id="memory-matches" aria-label="Expériences liées"></ul></details><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
 /* GENESIS: fixed-point adaptive LIF. JS is the reference; WebGPU is optional. */
 ((host) => {
   'use strict';
@@ -129,6 +129,91 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   }
   host.GenesisSNN=Object.freeze({N,Q,STEP,state0,matrix,step,create,wgsl});
 })(globalThis);
+/* Question geometry and opt-in experience memory. No remote calls. */
+((host)=>{
+  'use strict';
+  const KEY='genesis.orbe.experiences.v1', LIMIT=40;
+  const TYPES={cause:'Cause · un lobe principal',compare:'Comparaison · deux pôles',
+    steps:'Démarche · une suite de crêtes',define:'Définition · une forme compacte',
+    explore:'Question ouverte · des lobes répartis'};
+  const STOP=new Set('a au aux avec c ce ces cette comment dans de des du elle en est et eux il je la le les leur lui l ma mais me mes mon ne nos notre nous on ou par pas pour pourquoi puis qu que quel quelle quels quelles qui sa se ses si son sur ta te tes ton tu un une vos votre vous y how what why the a an is are to of in and or for can i'.split(' '));
+  const canonical=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,' ').trim();
+  const terms=text=>[...new Set(canonical(text).split(' ').filter(t=>t.length>=2&&!STOP.has(t)))];
+  function hash(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+    return h>>>0;
+  }
+  function geometry(raw){
+    const original=String(raw).trim();
+    if(!original)return null;
+    const text=canonical(original),words=terms(text);
+    const type=/\b(comparer|comparaison|difference|differences|versus|vs|compare|difference between)\b|\bquoi choisir\b/.test(text)?'compare':
+      /\b(pourquoi|cause|causes|why|raison|raisons)\b/.test(text)?'cause':
+      /\b(comment|etape|etapes|procedure|how|methode)\b/.test(text)?'steps':
+      /^(qu est ce|c est quoi|que signifie|definition|definis|what is|define)\b/.test(text)?'define':'explore';
+    const seed=hash(text||original);
+    const peaks=(words.length?words:[text||original]).slice(0,8).map((w,i)=>{
+      const h=hash(w+':'+i);
+      return {angle:(h%1009)*Math.PI*2/1009,amp:.024+(h%37)/1800};
+    });
+    return {type,label:TYPES[type],angle:(seed%721)*Math.PI/360,
+      detail:3+(seed%5),steps:Math.max(3,Math.min(7,words.length+1)),peaks};
+  }
+  function radius(form, angle){
+    const a=angle-form.angle;
+    let r=1;
+    if(form.type==='compare')r+=.31*Math.cos(2*a)-.06*Math.cos(4*a);
+    else if(form.type==='cause')r+=.21*Math.cos(a)+.11*Math.cos(2*a)-.045*Math.sin(3*a);
+    else if(form.type==='steps')r+=.16*Math.cos(form.steps*a)+.055*Math.cos(a);
+    else if(form.type==='define')r+=.08*Math.cos(3*a);
+    else r+=.13*Math.cos(form.detail*a)+.07*Math.sin(2*a);
+    for(const peak of form.peaks)r+=peak.amp*Math.pow(Math.max(0,Math.cos(angle-peak.angle)),12);
+    return r;
+  }
+  function similar(a,b){
+    const x=canonical(a),y=canonical(b);
+    if(!x||!y)return 0;
+    if(x===y)return 1;
+    const aa=terms(a),bb=new Set(terms(b));
+    const common=aa.filter(t=>bb.has(t)).length;
+    return common<2?0:common/(aa.length+bb.size-common);
+  }
+  function makeMemory(storage){
+    let list=[],persisted=!!storage;
+    try{
+      const data=storage?JSON.parse(storage.getItem(KEY)||'[]'):[];
+      if(Array.isArray(data))list=data.filter(x=>x&&typeof x.q==='string'&&
+        x.q.length<=240&&typeof x.note==='string'&&x.note.length<=240&&
+        ['useful','review'].includes(x.result)).slice(0,LIMIT);
+    }catch{persisted=false}
+    function write(next){
+      list=next;
+      if(!storage)return false;
+      try{storage.setItem(KEY,JSON.stringify(next));persisted=true;return true}
+      catch{persisted=false;return false}
+    }
+    function save(question,result,note=''){
+      const q=String(question).trim().slice(0,240);
+      if(!q||!['useful','review'].includes(result))return false;
+      return write([{q,result,note:String(note).trim().slice(0,240)},
+        ...list.filter(x=>canonical(x.q)!==canonical(q))].slice(0,LIMIT));
+    }
+    function find(question){
+      return list.map((x,i)=>({...x,i,score:similar(question,x.q)}))
+        .filter(x=>x.score>=.30).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3);
+    }
+    function forget(){
+      list=[];
+      if(!storage)return true;
+      try{storage.removeItem(KEY);persisted=true;return true}
+      catch{persisted=false;return false}
+    }
+    return {save,find,forget,get count(){return list.length},get persisted(){return persisted}};
+  }
+  host.GenesisExperience=Object.freeze({geometry,radius,similar,makeMemory});
+})(globalThis);
 </script><script>
 'use strict';
 const c=document.getElementById('cv'),g=c.getContext('2d');
@@ -143,9 +228,58 @@ function showEngine(){if(!external)document.getElementById('status').textContent
 function setMode(m){mode=m;external=null;showEngine();for(const b of document.querySelectorAll('nav button'))b.classList.toggle('active',b.dataset.mode===m)}
 for(const [m,label] of Object.entries(labels)){let b=document.createElement('button');b.textContent=label;b.dataset.mode=m;b.onclick=()=>setMode(m);document.getElementById('controls').append(b)}setMode(mode);
 document.getElementById('intensity').oninput=e=>{intensity=+e.target.value;document.getElementById('val').value=intensity.toFixed(1)};
-document.getElementById('clean').onclick=()=>document.body.classList.toggle('clean');window.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('clean')});
+document.getElementById('clean').onclick=()=>document.body.classList.toggle('clean');
+document.getElementById('leave-clean').onclick=()=>document.body.classList.remove('clean');window.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('clean')});
 // All numeric fields are normalized [0,1], except tokensPerSecond.
 window.updateLLMState=function(data){if(!data||typeof data!=='object')throw new TypeError('Expected object');if(data.mode!==undefined&&!Object.prototype.hasOwnProperty.call(modes,data.mode))throw new RangeError('Unknown mode');for(const k of ['energy','sync','entropy'])if(data[k]!==undefined&&(!Number.isFinite(data[k])||data[k]<0||data[k]>1))throw new RangeError(k);if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length!==20||data.activities.some(x=>!Number.isFinite(x)||x<0||x>1)))throw new RangeError('activities: 20 normalized values required');if(data.tokensPerSecond!==undefined&&(!Number.isFinite(data.tokensPerSecond)||data.tokensPerSecond<0))throw new RangeError('tokensPerSecond');if(data.mode)setMode(data.mode);external={...data,activities:data.activities?.slice()};document.getElementById('status').textContent='Telemetrie externe fournie — champs manquants simules';};
+const experience=globalThis.GenesisExperience;
+let storage=null;
+try{storage=window.localStorage}catch{}
+const memory=experience.makeMemory(storage);
+const questionField=document.getElementById('question');
+const questionInfo=document.getElementById('question-info');
+const noteField=document.getElementById('experience-note');
+const memoryStatus=document.getElementById('experience-status');
+const memoryMatches=document.getElementById('memory-matches');
+let question='',shape=null,echo=null;
+function refreshMemory(){
+  const hits=question?memory.find(question):[];
+  echo=hits[0]||null;
+  memoryMatches.textContent='';
+  for(const entry of hits){
+    const row=document.createElement('li');
+    row.textContent=(entry.result==='useful'?'Utile : ':'À revoir : ')+entry.q+(entry.note?' — '+entry.note:'');
+    memoryMatches.append(row);
+  }
+  memoryStatus.textContent=memory.count+' expérience(s)'+(memory.persisted?' dans ce navigateur.':' en mémoire de session uniquement.')+
+    (question&&!hits.length?' Aucun souvenir proche.':'');
+}
+document.getElementById('question-form').onsubmit=e=>{
+  e.preventDefault();
+  question=questionField.value.trim();
+  shape=experience.geometry(question);
+  questionInfo.textContent=shape?'Noyau : '+shape.label+' (indices dans les mots).':'Sans question, le noyau suit le réseau.';
+  noteField.value='';
+  refreshMemory();
+};
+function remember(result){
+  if(!question||questionField.value.trim()!==question){
+    memoryStatus.textContent='Représente d’abord cette question.';
+    return;
+  }
+  const ok=memory.save(question,result,noteField.value);
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Le navigateur n’a pas autorisé la sauvegarde persistante.';
+}
+document.getElementById('remember-good').onclick=()=>remember('useful');
+document.getElementById('remember-review').onclick=()=>remember('review');
+document.getElementById('forget-memory').onclick=()=>{
+  if(!memory.count||!window.confirm('Effacer les expériences de ce navigateur ?'))return;
+  const ok=memory.forget();
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Impossible d’effacer le stockage du navigateur.';
+};
+refreshMemory();
 const phi=(1+Math.sqrt(5))/2;
 let anchors=[[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],[phi,0,1],[phi,0,-1],[-phi,0,1],[-phi,0,-1]];
 for(let x of [-1,1])for(let y of [-1,1])for(let z of [-1,1])anchors.push([x,y,z]);anchors=anchors.map(p=>p.map(x=>x/Math.hypot(...p)));
@@ -175,6 +309,10 @@ edges.forEach(([i,j],k)=>{let a=P[i],b=P[j],v=act[i],col=colors[i],wave=.5+.5*Ma
 P.forEach((p,i)=>{let a=act[i],col=colors[i];g.strokeStyle=col;g.globalAlpha=.03+a*.18;g.lineWidth=.8;g.beginPath();g.moveTo(X,Y);g.lineTo(p[0],p[1]);g.stroke();g.globalAlpha=1;if(live?spikes[i*4+3]>35:a>.2){let f=live?clamp(1-spikes[i*4+3]/560):(t*.4+i*.13)%1;if(mode==='listen'||mode==='prefill')f=1-f;glow(X+(p[0]-X)*f,Y+(p[1]-Y)*f,9*intensity,col,a)}});
 nodes.map(n=>{let a=act[n.k],wave=Math.sin(t*3+n.phase),breath=Math.sin(t*1.6+n.p[1]*6);return {...n,q:proj(n.p.map(v=>v*(1+intensity*(.025+a*.12)*wave+energy*.035*breath)))}}).sort((a,b)=>b.q[2]-a.q[2]).forEach(n=>{let a=act[n.k],p=n.q,f=Math.pow(.5+.5*Math.sin(t*3.7+n.phase),4),r=(1.15+n.size*.6+a*1.1+f*(.65+a*2.4))*p[3]*intensity,col=colors[n.k];glow(p[0],p[1],r*4.5,col,.16+a*.22+f*.42);g.fillStyle=col;g.globalAlpha=.42+a*.35+f*.23;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();if(f>.75){g.globalAlpha=f*.8;g.fillStyle='#efffff';g.beginPath();g.arc(p[0],p[1],r*.36,0,Math.PI*2);g.fill()}});g.globalAlpha=1;
 P.forEach((p,i)=>{let a=act[i],f=.5+.5*Math.sin(t*3+i),r=(3+a*4+f*2*a)*p[3]*intensity;glow(p[0],p[1],r*(hubs.includes(i)?5.5:3.8),colors[i],.35+a*.6);g.fillStyle=colors[i];g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();glow(p[0],p[1],r*1.3,'#ffffff',.3+f*a*.65)});
-let cr=R*(.13+energy*.09);glow(X,Y,cr*3,core,.3+energy*.3);let dirs=P.map(p=>Math.atan2(p[1]-Y,p[0]-X));for(let layer=0;layer<9;layer++){g.beginPath();for(let j=0;j<=150;j++){let a=j/150*Math.PI*2,deform=0;dirs.forEach((dir,i)=>{deform+=act[i]*Math.pow(Math.max(0,Math.cos(a-dir)),9)*.13});let r=cr*(1+deform+entropy*.22*Math.sin(7*a+t*3)+entropy*.12*Math.cos(11*a-t*2))*(1-layer*.075);let x=X+Math.cos(a)*r*(1+.16*(1-sync))+layer*entropy*Math.sin(t+layer)*.8,y=Y+Math.sin(a)*r*(.85+.15*sync);j===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.strokeStyle=layer%3===0?'#d8ffff':core;g.globalAlpha=.2+(1-layer/9)*.45;g.lineWidth=layer===0?1.8:.7;g.stroke()}g.globalAlpha=1;glow(X,Y,cr*.6,core,.5);g.globalCompositeOperation='source-over';requestAnimationFrame(draw)}
+const memoryTint=echo?(echo.result==='useful'?'#38f0bc':'#ffb554'):null;
+let cr=shape?R*.235:R*(.13+energy*.09);
+glow(X,Y,cr*3,core,.3+energy*.3);
+if(memoryTint)glow(X,Y,cr*4.1,memoryTint,.24*echo.score);
+let dirs=P.map(p=>Math.atan2(p[1]-Y,p[0]-X));for(let layer=0;layer<9;layer++){g.beginPath();for(let j=0;j<=150;j++){let a=j/150*Math.PI*2,deform=0;dirs.forEach((dir,i)=>{deform+=act[i]*Math.pow(Math.max(0,Math.cos(a-dir)),9)*.13});let r=cr*(shape?experience.radius(shape,a):1+deform+entropy*.22*Math.sin(7*a+t*3)+entropy*.12*Math.cos(11*a-t*2))*(1-layer*.075);let x=X+Math.cos(a)*r*(shape?1:1+.16*(1-sync))+(shape?0:layer*entropy*Math.sin(t+layer)*.8),y=Y+Math.sin(a)*r*(shape?1:.85+.15*sync);j===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.strokeStyle=layer%3===0?'#d8ffff':core;g.globalAlpha=.2+(1-layer/9)*.45;g.lineWidth=layer===0?1.8:.7;g.stroke()}g.globalAlpha=1;glow(X,Y,cr*.6,core,.5);g.globalCompositeOperation='source-over';requestAnimationFrame(draw)}
 c.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){rot+=(e.clientX-lx)*.008;tilt+=(e.clientY-ly)*.008;lx=e.clientX;ly=e.clientY}};c.onpointerup=c.onpointercancel=()=>drag=false;requestAnimationFrame(draw);
 </script></body></html>

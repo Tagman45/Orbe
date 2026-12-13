@@ -6,7 +6,30 @@ async function test(scripts,assert){
   assert.equal(scripts.length,2);
   const scope={setTimeout,clearTimeout};
   runScripts([scripts[0]],scope);
-  const s=scope.GenesisSNN, drive=new Uint32Array(20);
+  const s=scope.GenesisSNN, exp=scope.GenesisExperience, drive=new Uint32Array(20);
+  const a=exp.geometry('Pourquoi une étoile brille ?');
+  const b=exp.geometry('Comparer une étoile et une planète');
+  const c=exp.geometry('Pourquoi la batterie chauffe ?');
+  const radial=form=>Array.from({length:24},(_,i)=>exp.radius(form,i*Math.PI/12));
+  assert.equal(a.type,'cause');assert.equal(b.type,'compare');
+  assert.notDeepEqual(radial(a),radial(b));
+  assert.notDeepEqual(radial(a),radial(c));
+  assert.deepEqual(radial(a),radial(exp.geometry('Pourquoi une étoile brille ?')));
+  const store=new Map();
+  const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+  const mem=exp.makeMemory(storage);
+  assert.equal(mem.find('Pourquoi une étoile brille ?').length,0);
+  assert.equal(mem.save('Pourquoi une étoile brille ?','useful','Une image a aidé'),true);
+  assert.equal(exp.makeMemory(storage).find('Comment une étoile brille ?')[0].note,'Une image a aidé');
+  assert.equal(mem.find('Réparer la batterie').length,0);
+  assert.equal(mem.save('Pourquoi une étoile brille ?','review'),true);
+  assert.equal(mem.count,1);
+  assert.equal(mem.forget(),true);
+  assert.equal(exp.makeMemory(storage).count,0);
+  const blocked=exp.makeMemory({getItem(){throw Error()},setItem(){throw Error()}});
+  assert.equal(blocked.save('Pourquoi une étoile brille ?','useful'),false);
+  assert.equal(blocked.count,1);
+  assert.equal(blocked.persisted,false);
   let prev=s.state0(), weights=s.matrix([[0,1]],[.5]);
   prev[0]=800;drive[0]=400;
   const normal=s.step(weights,prev,drive);
@@ -42,11 +65,11 @@ async function test(scripts,assert){
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean'].map(k=>[k,make()]));
+  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory'].map(k=>[k,make()]));
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
-  const window={addEventListener(){}};
+  const window={addEventListener(){},localStorage:storage,confirm:()=>true};
   runScripts(scripts,{window,document,navigator:{},devicePixelRatio:2,setTimeout,clearTimeout,
     requestAnimationFrame(fn){pending=fn;frames++}});
   assert.equal(els.controls.children.length,8);
@@ -54,13 +77,26 @@ async function test(scripts,assert){
   for(let i=0;i<80;i++)pending(100+i*16.66);
   assert.ok(dots>80*420);assert.equal(frames,81);
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);
+  els.question.value='Comparer une étoile et une planète';
+  els['question-form'].onsubmit({preventDefault(){}});
+  assert.match(els['question-info'].textContent,/Comparaison/);
+  assert.equal(store.size,0);
+  els['experience-note'].value='Un exemple m’a aidé';
+  els['remember-good'].onclick();
+  assert.equal(store.size,1);
+  assert.match(els['experience-status'].textContent,/1 expérience/);
+  els['forget-memory'].onclick();
+  assert.equal(store.size,0);
+  const beforeQuestionFrame=frames;
+  pending(1450);
+  assert.equal(frames,beforeQuestionFrame+1);
   els.controls.children.find(x=>x.dataset.mode==='think').onclick();
   window.updateLLMState({mode:'think',activities:Array(20).fill(.25)});
   assert.match(els.status.textContent,/Telemetrie externe/);
   assert.throws(()=>window.updateLLMState({mode:'toString'}),/Unknown mode/);
   els.controls.children[0].onclick();
   assert.match(els.status.textContent,/SNN local/);
-  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes et télémétrie.';
+  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes, télémétrie, géométrie des questions, mémoire opt-in et effacement.';
 }
 function runScripts(xs,scope){vm.createContext(scope);for(const x of xs)vm.runInContext(x,scope)}
 test(scripts,assert).then(console.log,err=>{console.error(err);process.exitCode=1});

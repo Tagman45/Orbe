@@ -12,13 +12,25 @@ GENESIS rend visible l’activité d’un petit réseau de 20 neurones à impuls
 | Les points à la surface | Des particules de dessin qui suivent l’activité de leur zone. Ce ne sont pas 420 neurones supplémentaires. |
 | Les points qui glissent sur les liens | Une représentation de la propagation. En simulation locale, leur départ suit une impulsion du nœud source. |
 | Le noyau qui change de couleur | Sa couleur suit le plus actif des cinq nœuds centraux suivis par l’orbe. |
-| Le noyau qui change de forme | L’activité des nœuds le déforme. La synchronie et l’incertitude du mode modulent sa forme. |
+| Le noyau qui change de forme | Une question saisie fixe sa silhouette. Sans question, le noyau suit l’activité des nœuds. |
 
 ## Principe du réseau
 
 À chaque pas, un neurone additionne le signal du mode et les impulsions reçues de ses voisins. Son potentiel baisse naturellement avec le temps. S’il dépasse ou atteint son seuil, il émet une impulsion, se remet à zéro, et son seuil monte temporairement. Le neurone doit alors accumuler davantage d’activité pour émettre de nouveau. La simulation utilise un pas fixe de 1/24 s ; Canvas dessine indépendamment.
 
-Utilise **Repos**, **Écoute**, **Analyse**, **Raisonnement**, **Génération**, **Mémoire**, **Incertitude** ou **Outils** pour changer les entrées du réseau. Le curseur change l’intensité du dessin, pas la taille du réseau. Tu peux faire tourner l’orbe au doigt. Pour sortir d’**Orbe seul** sans clavier, recharge la page.
+Utilise **Repos**, **Écoute**, **Analyse**, **Raisonnement**, **Génération**, **Mémoire**, **Incertitude** ou **Outils** pour changer les entrées du réseau. Le curseur change l’intensité du dessin, pas la taille du réseau. Tu peux faire tourner l’orbe au doigt. Pour revenir, touche **Afficher les contrôles**.
+
+## La question dessine le noyau
+
+Saisis une question puis touche **Représenter**. Une comparaison donne deux pôles. Une question de cause donne un lobe principal. Une démarche forme plusieurs crêtes. Les mots de la question modulent la silhouette, même au sein d’une catégorie.
+
+La même question donne le même contour. Le réseau anime la lumière, pas la géométrie de la question. Ces règles locales ne produisent pas une réponse et ne prétendent pas comprendre le sens complet d’une phrase.
+
+## Mémoire d’expérience
+
+Une fois la question représentée, ouvre **Mémoire d’expérience**. Inscris éventuellement ce qui t’a aidé, puis choisis **Ça m’a aidé** ou **À revoir**. Une nouvelle question peut retrouver des expériences par mots communs. Un halo vert d’eau signale un souvenir utile ; un halo orange, une expérience à revoir. Le halo ne change pas la forme.
+
+Rien n’est enregistré sans ton choix. Jusqu’à 40 expériences restent dans le navigateur, sans synchronisation ni envoi. **Effacer les expériences** vide cette mémoire après confirmation.
 
 ## Simulation, télémétrie et calcul
 
