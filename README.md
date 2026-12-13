@@ -12,7 +12,7 @@ GENESIS rend visible l’activité d’un petit réseau de 20 neurones à impuls
 | Les points à la surface | Des particules de dessin qui suivent l’activité de leur zone. Ce ne sont pas 420 neurones supplémentaires. |
 | Les points qui glissent sur les liens | Une représentation de la propagation. En simulation locale, leur départ suit une impulsion du nœud source. |
 | Le noyau qui change de couleur | Sa couleur suit le plus actif des cinq nœuds centraux suivis par l’orbe. |
-| Le noyau qui change de forme | Une question saisie fixe sa silhouette. Sans question, le noyau suit l’activité des nœuds. |
+| Le noyau à 11 faces | Les impulsions du SNN déforment le contour quand une question est saisie. Sans question, le noyau suit les modes de démonstration. |
 
 ## Principe du réseau
 
@@ -20,11 +20,13 @@ GENESIS rend visible l’activité d’un petit réseau de 20 neurones à impuls
 
 Utilise **Repos**, **Écoute**, **Analyse**, **Raisonnement**, **Génération**, **Mémoire**, **Incertitude** ou **Outils** pour changer les entrées du réseau. Le curseur change l’intensité du dessin, pas la taille du réseau. Tu peux faire tourner l’orbe au doigt. Pour revenir, touche **Afficher les contrôles**.
 
-## La question dessine le noyau
+## La question fait travailler le SNN
 
-Saisis une question puis touche **Représenter**. Une comparaison donne deux pôles. Une question de cause donne un lobe principal. Une démarche forme plusieurs crêtes. Les mots de la question modulent la silhouette, même au sein d’une catégorie.
+Tape une question puis touche **Représenter**. L’orbe encode dans l’ordre les groupes de trois caractères en entrées électriques simulées. Les 20 neurones traitent ces entrées, et leurs impulsions dessinent le contour. Aucune règle du type « pourquoi = tel dessin » ne choisit la forme.
 
-La même question donne le même contour. Le réseau anime la lumière, pas la géométrie de la question. Ces règles locales ne produisent pas une réponse et ne prétendent pas comprendre le sens complet d’une phrase.
+Les faces F0 à F9 regroupent les neurones selon les familles de couleurs GENESIS. F10 est une nouvelle lecture : elle s’allume quand des impulsions de deux hubs distincts arrivent à quelques pas d’intervalle. Les particules rejouent les impulsions qui ont produit le contour. La question seule fixe le contour ; les expériences restent un halo séparé.
+
+À entrée identique, la géométrie est reproductible. Retirer les connexions récurrentes change les impulsions et les faces dans les contrôles du [rapport](docs/GENESIS_11_FACES_SNN.md). Le réseau n’est pas entraîné à comprendre ou répondre aux questions.
 
 ## Mémoire d’expérience
 
@@ -36,7 +38,7 @@ Rien n’est enregistré sans ton choix. Jusqu’à 40 expériences restent dans
 
 - Par défaut, les boutons simulent des états. Aucun LLM n’est connecté, et l’orbe ne mesure ni pensée, ni conscience, ni mémoire réelle.
 - Une intégration peut fournir ses mesures à `window.updateLLMState({...})` : mode, activité des 20 nœuds, énergie, synchronie, incertitude et débit de tokens. Les champs absents restent simulés.
-- **SNN local · WebGPU** indique que l’autotest numérique du navigateur a accepté le calcul GPU. Si le GPU échoue ou n’est pas disponible, la simulation utilise JavaScript. Le rendu reste en Canvas dans les deux cas.
+- **SNN local · WebGPU** concerne le mode de simulation sans question, si l’autotest numérique accepte le GPU. L’analyse d’une question est calculée en JavaScript avec le même pas neuronal. Canvas dessine le résultat dans les deux cas.
 
 La démo web est autonome dans [index.html](index.html). [SNN Brain v8](snn_brain_v8.py) est une expérience PyTorch séparée : le navigateur ne l’exécute pas.
 

@@ -1,5 +1,7 @@
 # Question et mémoire d’expérience
 
+> Cette note décrit la première version à géométrie lexicale. Le [noyau à 11 faces calculé par le SNN](GENESIS_11_FACES_SNN.md) la remplace ; la mémoire locale est conservée.
+
 ## Ce qui manquait
 
 Le centre réagissait aux modes et aux spikes, mais l’interface ne recevait aucune question. Il n’existait ni contour propre à une question, ni retour d’expérience conservé.

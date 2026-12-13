@@ -7,14 +7,37 @@ async function test(scripts,assert){
   const scope={setTimeout,clearTimeout};
   runScripts([scripts[0]],scope);
   const s=scope.GenesisSNN, exp=scope.GenesisExperience, drive=new Uint32Array(20);
-  const a=exp.geometry('Pourquoi une étoile brille ?');
-  const b=exp.geometry('Comparer une étoile et une planète');
-  const c=exp.geometry('Pourquoi la batterie chauffe ?');
-  const radial=form=>Array.from({length:24},(_,i)=>exp.radius(form,i*Math.PI/12));
-  assert.equal(a.type,'cause');assert.equal(b.type,'compare');
-  assert.notDeepEqual(radial(a),radial(b));
-  assert.notDeepEqual(radial(a),radial(c));
-  assert.deepEqual(radial(a),radial(exp.geometry('Pourquoi une étoile brille ?')));
+  const sourceGraph=scripts[1].match(/const links=(\[\[.*?\]\]);\nconst alpha=(\[.*?\]);/);
+  assert.ok(sourceGraph);
+  const links=JSON.parse(sourceGraph[1]);
+  const alpha=JSON.parse(sourceGraph[2].replace(/(^|\[|,)\./g,(_match,sep)=>sep+"0."));
+  const graph=s.matrix(links.flatMap((dst,i)=>dst.map(j=>[i,j-1])),alpha);
+  const questionA='Pourquoi une étoile brille ?';
+  const a=exp.simulateQuestion(questionA,graph,s);
+  const b=exp.simulateQuestion('Comparer une étoile et une planète',graph,s);
+  const c=exp.simulateQuestion('Pourquoi la batterie chauffe ?',graph,s);
+  assert.equal(a.levels.length,11);
+  assert.equal(exp.colors.length,11);
+  assert.ok(a.levels.every(x=>Number.isFinite(x)&&x>=0&&x<=1));
+  assert.equal(a.spikes,58);
+  assert.equal(b.spikes,77);
+  assert.equal(c.spikes,62);
+  assert.equal(c.levels.filter(x=>x>0).length,11);
+  assert.ok(a.cofires>0&&b.cofires>0);
+  assert.notDeepEqual(a.levels,b.levels);
+  assert.notDeepEqual(a.levels,c.levels);
+  assert.deepEqual(a.levels,exp.simulateQuestion(questionA,graph,s).levels);
+  assert.deepEqual(a.levels,exp.simulateQuestion(' POURQUOI UNE ÉTOILE BRILLE ! ',graph,s).levels);
+  assert.equal(exp.simulateQuestion('???',graph,s),null);
+  const cut=exp.simulateQuestion(questionA,new Uint32Array(400),s);
+  assert.equal(cut.spikes,53);
+  assert.notDeepEqual(a.levels,cut.levels);
+  const wedges=exp.outline(a.levels);
+  assert.equal(wedges.length,11);
+  for(let i=0;i<11;i++){
+    const right=wedges[i][2],left=wedges[(i+1)%11][0];
+    assert.ok(Math.hypot(right[0]-left[0],right[1]-left[1])<1e-12);
+  }
   const store=new Map();
   const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
   const mem=exp.makeMemory(storage);
@@ -79,7 +102,7 @@ async function test(scripts,assert){
   assert.equal(els.cv.width,750);assert.equal(els.cv.height,1070);
   els.question.value='Comparer une étoile et une planète';
   els['question-form'].onsubmit({preventDefault(){}});
-  assert.match(els['question-info'].textContent,/Comparaison/);
+  assert.match(els['question-info'].textContent,/77 impulsions.*11 faces/);
   assert.equal(store.size,0);
   els['experience-note'].value='Un exemple m’a aidé';
   els['remember-good'].onclick();
@@ -96,7 +119,7 @@ async function test(scripts,assert){
   assert.throws(()=>window.updateLLMState({mode:'toString'}),/Unknown mode/);
   els.controls.children[0].onclick();
   assert.match(els.status.textContent,/SNN local/);
-  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes, télémétrie, géométrie des questions, mémoire opt-in et effacement.';
+  return 'OK: seuil adaptatif, reset, propagation, 30 ticks, repli GPU, 80 images simulées, modes, télémétrie, 11 faces, ablation de la récurrence, mémoire opt-in et effacement.';
 }
 function runScripts(xs,scope){vm.createContext(scope);for(const x of xs)vm.runInContext(x,scope)}
 test(scripts,assert).then(console.log,err=>{console.error(err);process.exitCode=1});
