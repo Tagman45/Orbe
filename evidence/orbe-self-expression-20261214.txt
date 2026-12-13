@@ -1,0 +1,35 @@
+Node.js CPU, no browser/GPU.
+Commands: node tests/orbe-self-expression.mjs && node tests/orbe-drive.mjs
+
+{
+  "referenceBytes": 1960,
+  "packedBytes": 565,
+  "questionSpikes": 60,
+  "realVote": 100,
+  "agentProbeDisagreement": 0.04678362573099415,
+  "packedStepsExact": 96,
+  "cases": [
+    "silent network",
+    "single face",
+    "F10 coincidence",
+    "speech cooldown",
+    "phase-space and impact parity",
+    "warm state preserved",
+    "mixed profile accepted for a",
+    "same question trace"
+  ]
+}
+┌─────────┬──────┬──────┬──────────┬────────┐
+│ (index) │ n    │ qMax │ worldMax │ spikes │
+├─────────┼──────┼──────┼──────────┼────────┤
+│ 0       │ 20   │ 520  │ 176      │ 12     │
+│ 1       │ 80   │ 520  │ 191      │ 48     │
+│ 2       │ 100  │ 520  │ 196      │ 60     │
+│ 3       │ 200  │ 520  │ 221      │ 120    │
+│ 4       │ 300  │ 559  │ 246      │ 180    │
+│ 5       │ 320  │ 559  │ 246      │ 192    │
+│ 6       │ 640  │ 559  │ 246      │ 384    │
+│ 7       │ 1280 │ 559  │ 246      │ 768    │
+│ 8       │ 2560 │ 559  │ 246      │ 1536   │
+│ 9       │ 5120 │ 559  │ 246      │ 3072   │
+└─────────┴──────┴──────┴──────────┴────────┘

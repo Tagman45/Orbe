@@ -1,0 +1,28 @@
+# Orbe : autoportrait et précision réellement mixte
+
+Périmètre : `Tagman45/Orbe` (public, ID 1495538483), base `14aa1a8044a9f1a17e803484b574e0183b14d906`. 14 décembre 2026, heure française.
+
+## Intégré et vérifié
+
+- **Autoportrait** : une seule scène principale, avec noyau dérivé des 11 signaux SNN en direct et en rejeu. L'ancien contour sinusoïdal hors question est supprimé. La forme reste le rendu Canvas actuel, pas un vrai maillage 3D.
+- **Communication** : la zone doit dominer deux fenêtres distinctes de 12 pas, au-dessus du seuil 0,025. On garde le silence si aucun spike. Après publication, pas de répétition immédiate du même signal ; refroidissement de 144 pas avant un autre message. Une question présente un compte rendu de l'état réel du rejeu, pas une réponse sémantique ou un « désir » conscient. La télémétrie externe n'initie aucun message SNN.
+- **Stockage** : trois formats cohabitent par groupe de capacité : FP16 binaire positif, FP8 E4M3 positif et INT4 non signé (deux valeurs par octet, échelle locale). CSR conservé. Pas de tableau de poids Q10 permanent dans le profil compact. Le pas JavaScript lit le bloc compact à la volée lorsque le neurone source a émis. Potentiels et accumulation Q10. Le diagnostic peut matérialiser temporairement un tableau Q10 ; export et replay restent compatibles.
+- **Mesure de charge utile** : matrice réelle de 100 neurones, 490 arêtes et profil de test réparti sur les 20 groupes, 565 octets de poids contre 1 960 en u32 (**−71,2 %**). Hors indices CSR, tables, allocations, en-têtes et état neuronal. Pas une mesure RAM ou vitesse.
+- **Adaptation** : en mode direct optionnel, deux votes de taille concordants sur des fenêtres de 48 pas avant recherche. L'agent ne décide jamais de la taille à la place du SNN. Il essaie trois profils bornés, du plus compact au plus prudent, et conserve le premier qui passe. Le classement des groupes actifs tient compte d'une moyenne glissante de leurs taux ; les contrôles portent sur événements, taux par groupe, rayon effectif et banc 4 ms/pas. Une capture interrompt ou bloque l'auto en direct. Même taille : reprise de l'état courant ; même profil : pas de redémarrage. Changer de taille réinitialise le réseau.
+- **Preuves** : `node tests/orbe-self-expression.mjs`, 96 pas strictement identiques entre lecture compacte et référence décompactée, mêmes impacts et rayon, encodeurs/rendu compilés, scénario muet / zone seule / F10 / cadence, état chaud préservé. Sur « a » : vote réel 100 et profil d'origine accepté, 4,68 % de désaccord avec Q10 sur les sondes. La parité 96 pas compare deux accès aux **mêmes poids quantifiés**, pas la parité avec Q10 non quantifié.
+
+## Les axes à ne pas confondre
+
+| Axe | Situation | Portée et contrôle suivant |
+|---|---|---|
+| Poids et arithmétique | Vrai stockage compact, calcul CPU Q10 | Garder la référence de parité. Pour WebGPU, garder CSR et blocs compacts sur le GPU ; dépaqueter en WGSL près du calcul. Lire seulement les compteurs ou 11 zones par fenêtre ; refaire une preuve pas à pas. |
+| FP16 natif | Pas livré | WGSL expose `f16` via la feature `shader-f16` ; demander et compiler une vraie sonde de calcul, puis chronométrer. Disponibilité API ne garantit pas débit. [Spécification WGSL](https://www.w3.org/TR/WGSL/), [spec WebGPU](https://www.w3.org/TR/webgpu/). |
+| FP8/INT4 natif | Pas de types natifs scalaires WGSL à supposer | WGSL donne des primitives de mots empaquetés, pas un Tensor Core FP8/INT4 portable. FP8 E4M3 est un encodage réel, même si les opérations décodent d'abord. Une version GPU compacte n'est pas forcément plus rapide pour peu d'arêtes actives. [WGSL](https://www.w3.org/TR/WGSL/), [Micikevicius et al., FP8, 2022](https://arxiv.org/abs/2209.05433). |
+| Choix du profil | Moyenne glissante et tests locaux, pas RL | De HAQ, reprendre le retour du vrai matériel : comparer u32, compact seul, et adaptatif, à tâche et poids comparables. Mesurer aussi compilation, transferts, coût de changement et temps de frame. [Wang et al., HAQ, CVPR 2019](https://openaccess.thecvf.com/content_CVPR_2019/html/Wang_HAQ_Hardware-Aware_Automated_Quantization_With_Mixed_Precision_CVPR_2019_paper.html). |
+| Apprentissage des poids | Les retours explicites changent les gains ; ce travail n'ajoute pas une nouvelle règle synaptique | Tenir le profil fixe et comparer feedback actif/inactif sur questions réservées. Ensuite seulement, prototyper des traces d'éligibilité et un vrai signal d'erreur issu de prédictions tenues à part. Ce n'est pas e-prop. [Bellec et al., 2020](https://www.nature.com/articles/s41467-020-17236-y). |
+| Apprendre **et** optimiser | Aucun gain de tâche prouvé | Faire le plan factoriel 2×2 : poids fixes/appris × profil fixe/adaptatif. À seeds et demandes identiques, mesurer fidélité de la forme, désaccord des votes, erreur du modèle prédictif hors entraînement, état récupéré, p95 du pas/frame, bytes et oscillations. Plafonner les changements et promouvoir la précision si l'erreur augmente. |
+| Interface et langage | État du SNN formulé en texte, sans LLM | La tête LLM locale peut reformuler le message déclenché par le réseau. Elle n'obtient aucun accès à la forme, à W ou à la politique. [Audit 3D/LLM précédent](ORBE_3D_WEBGPU_2026-12-14.md). |
+
+## Limites
+
+Pas de mesure Safari physique, de kernel WebGPU mixte, de changement de précision par synapse à chaque tick, de gain d'apprentissage hors entraînement, ni de débit supérieur démontré. Les formats du profil sont recalculés aux points de contrôle, pas 24 fois par seconde. Verdict : stockage compact et logique fonctionnelle vérifiés ; optimisation soutenue et calcul GPU **à réviser** après mesures.

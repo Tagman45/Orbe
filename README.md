@@ -73,3 +73,11 @@ FP16, FP8 et INT4 peuvent cohabiter dans les poids. C’est une quantification s
 ## Audit 3D et LLM WebGPU
 
 [Plan 3D, comparatif des moteurs et banc d’essai mobile](reports/ORBE_3D_WEBGPU_2026-12-14.md). Le rendu actuel reste Canvas 2D avec projection, et le LLM WebGPU reste à valider.
+
+## Autoportrait, expression et précision en direct
+
+L’Orbe montre d’abord ses 11 zones et ce que ses propres spikes lui font signaler. Le laboratoire, les modes et les diagnostics sont derrière **Laboratoire et réglages**. Une question présente un rejeu, et **Revenir au direct** reprend l’observation autonome. En direct, la même zone doit dominer deux fenêtres avant une prise de parole littérale. Aucun LLM ni synthèse vocale n’est utilisé.
+
+Dans le laboratoire, **Adapter en direct après un vote stable** active l’adaptation sur les observations du SNN. Le banc local refuse les candidats qui dégradent trop les spikes, le rayon ou le temps par pas. Le poids est stocké sous forme de véritable bloc FP16/FP8/INT4 ; le pas CPU décompresse seulement les poids des spikes entrants et accumule en Q10. Détails et limites : [audit](reports/ORBE_AUTOPORTRAIT_PRECISION_2026-12-14.md).
+
+[Widgets iOS/Android : données et intégration native](reports/ORBE_WIDGETS_MOBILE_2026-12-14.md). Le site expose un instantané en lecture seule ; les widgets natifs ne sont pas inclus.
