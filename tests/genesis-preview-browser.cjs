@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+const engine = process.env.GENESIS_BROWSER || 'chromium';
+assert(['chromium','webkit'].includes(engine));
 const root = path.join(__dirname, '../versions/genesis-adaptive-20261214');
 const prefix = 'genesis.preview.20261214.';
 const queueKey = prefix + 'genesis-adaptive-v1';
@@ -19,7 +21,7 @@ const server = http.createServer(async(req,res)=>{
   try{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const base='http://127.0.0.1:'+server.address().port;
-    browser=await chromium.launch({headless:true});
+    browser=await playwright[engine].launch({headless:true});
     await fs.mkdir('test-results/genesis',{recursive:true});
     for(const expectAccepted of [false,true]){
       const context=await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:3,isMobile:true,hasTouch:true});
