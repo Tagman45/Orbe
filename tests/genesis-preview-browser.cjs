@@ -42,6 +42,17 @@ const server = http.createServer(async(req,res)=>{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
       await page.waitForFunction(()=>Number(document.getElementById('stat-fired').textContent)>0);
       assert.equal(await by('cycle-badge').textContent(),'Cycle inactif');
+      const shell=await page.evaluate(()=>readOrbeVisualShell());
+      assert.equal(shell.view,'equal');assert.equal(shell.audit.F,11);assert(shell.audit.relativeSpread<1e-12);
+      await page.waitForFunction(()=>readOrbeInternalSnapshot().nodes?.length===20);
+      assert.equal(await page.evaluate(()=>readOrbeInternalSnapshot().graph.synapses),49);
+      await page.screenshot({path:'test-results/genesis/equal-shell-'+expectAccepted+'.png',fullPage:true});
+      await by('orbe-functions').click();
+      await by('shell-view').selectOption('deform');assert.equal(await page.evaluate(()=>readOrbeVisualShell().view),'deform');
+      await by('shell-view').selectOption('equal');assert.deepEqual(await page.evaluate(()=>readOrbeVisualShell().vertices),shell.vertices);
+      await by('shell-opacity').evaluate(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));});
+      await by('shell-opacity').evaluate(e=>{e.value='10';e.dispatchEvent(new Event('input',{bubbles:true}));});
+      await by('drawer-close').click();
       await by('orbe-functions').click();
       await by('zoom-in').click();assert.equal(await by('zoom-value').textContent(),'125 %');
       await by('zoom-reset').click();assert.equal(await by('zoom-value').textContent(),'100 %');

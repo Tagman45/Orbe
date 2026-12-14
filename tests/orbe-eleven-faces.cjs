@@ -37,6 +37,21 @@ function tests(preview,expected){
  test('raw and projected replicas agree',()=>{for(const copies of [1,4,16,256]){const raw=new Uint32Array(80*copies);for(let i=0;i<20;i++)for(let j=0;j<copies;j++)raw[4*(i*copies+j)+2]=+(j%3===0);const projected=ctx.GenesisDiagnostics.projectState(raw,copies);assert.deepEqual(F.measure([raw],copies),F.measure([projected],copies));}});
  test('F10 denominator and 100-window empirical variance',()=>{x.reset();for(let w=0;w<100;w++)for(let i=0;i<12;i++){const f=new Uint32Array(80);f[19*4+2]=w%2;x.record(f);}const q=ctx.readOrbeFaceStatistics();eq(q.windows,100);eq(q.spikes[10],12);eq(q.opportunities[10],12);eq(q.rates[10],1);assert(Math.abs(q.variance[10]-25/99)<1e-12);eq(q.coact_hubs,0);eq(ctx.readOrbeReadoutContract(1).slots[10],'coact_hubs');eq(ctx.readOrbeReadoutContract(2).slots[10],'F10');x.reset();eq(ctx.readOrbeFaceStatistics(),null);});
  test('geometry cached across animation frames',()=>{const before=x.geometryFor();advance(2);eq(x.geometryFor(),before);});
+ test('equal shell fixed, graph measured, no invented internal activity',()=>{
+  const E=ctx.GenesisEqualShell,base=ctx.readOrbeVisualShell(),stats=base.audit;
+  eq(base.view,'equal');eq(stats.F,11);eq(stats.euler,2);eq(stats.V,16);eq(stats.E,25);assert(stats.relativeSpread<1e-12);assert(E.positions.every(p=>E.inside(p)));
+  x.reset();eq(ctx.readOrbeInternalSnapshot().position,null);
+  for(let i=0;i<12;i++)x.record(new Uint32Array(80));
+  const quiet=ctx.readOrbeInternalSnapshot();eq(quiet.position,null);eq(quiet.spiking,0);eq(quiet.graph.n,20);eq(quiet.graph.synapses,49);
+  const a=new Uint32Array(80);a[19*4+2]=1;a[19*4+3]=1024;x.record(a);
+  const q=ctx.readOrbeInternalSnapshot();eq(q.nodes[19].spike,1);eq(q.nodes[19].trace,1);assert.deepEqual(q.position,E.positions[19]);assert(E.inside(q.position));
+  assert.deepEqual(ctx.readOrbeVisualShell().vertices,base.vertices);
+  q.nodes[19].trace=0;eq(ctx.readOrbeInternalSnapshot().nodes[19].trace,1);
+  const w=x.weights(),G=ctx.GenesisDiagnostics;
+  for(const copies of [1,4,16,256]){const ww=copies===1?w:G.expand(w,copies),vals=G.values(ww),g=E.graph(ww,vals);eq(g.synapses,Array.from(vals).filter(Boolean).length);eq(g.n,copies*20);}
+  e('shell-view').value='deform';e('shell-view').onchange();eq(ctx.readOrbeVisualShell().view,'deform');eq(ctx.readOrbeVisualShell().faces.length,11);
+  e('shell-view').value='equal';e('shell-view').onchange();assert.deepEqual(ctx.readOrbeVisualShell().vertices,base.vertices);x.reset();
+ });
  test('all eleven faces directly orientable and selectable',()=>{e('orbe-activity').click();eq(e('edu-face-picker').children.length,11);for(let i=0;i<11;i++){e('edu-face-picker').children[i].click();advance(1);eq(tap(i),i);eq(x.read().inspectedFace,i);assert(!e('edu-inspector').hidden);}e('drawer-close').click();});
  test('normal and clean-mode touch',()=>{advance(1);const i=tap();eq(x.read().inspectedFace,i);e('drawer-close').click();e('orbe-full').click();assert(document.body.classList.contains('clean'));advance(1);const j=tap();eq(x.read().inspectedFace,j);assert(!e('orbe-drawer').hidden);assert(document.body.classList.contains('clean'));e('drawer-close').click();assert(e('orbe-drawer').hidden);e('leave-clean').click();assert(!document.body.classList.contains('clean'));});
  test('rotation gesture not a selection',()=>{advance(1);const ev={clientX:180,clientY:280,pointerId:1};e('cv').onpointerdown(ev);e('cv').onpointermove({...ev,clientX:220});e('cv').onpointerup({...ev,clientX:220});assert(e('orbe-drawer').hidden);});
@@ -44,6 +59,12 @@ function tests(preview,expected){
  test('question replay matches old measured trace and v2 group counts',()=>{e('question').value=expected===1?"Comment une batterie stocke-t-elle l'énergie ?":"Pourquoi une étoile brille ?";e('question-form').onsubmit({preventDefault(){}});assert(x.read().shape);const shape=x.shape(),s=snap();eq(s.source,'replay');assert.deepEqual(s.rates,F.measure(shape.frames,x.read().n/20));assert.deepEqual(ctx.readOrbeWidgetSnapshot().levels,shape.levels);eq(s.coactivity,shape.rates[10]);assert(ref().faces.length===11);const copy=ctx.readOrbeFaceSnapshot();copy.rates[10]=123;assert(snap().rates[10]<=1);});
  test('memory halo is not a spike or geometry input',()=>{e('learn-local').checked=false;const before=JSON.stringify(x.shape().frames),rates=JSON.stringify(snap().rates),mesh=JSON.stringify(ref().vertices);e('remember-good').click();advance(2);eq(JSON.stringify(x.shape().frames),before);eq(JSON.stringify(snap().rates),rates);eq(JSON.stringify(ref().vertices),mesh);e('forget-memory').click();eq(JSON.stringify(x.shape().frames),before);eq(JSON.stringify(ref().vertices),mesh);});
  test('zoom and repeated question preserve replay bytes',()=>{const before=JSON.stringify(x.shape().frames),rates=JSON.stringify(snap().rates),mesh=JSON.stringify(ref().vertices);e('orbe-functions').click();for(let i=0;i<20;i++)e('zoom-in').click();e('zoom-reset').click();e('drawer-close').click();advance(2);eq(JSON.stringify(x.shape().frames),before);eq(JSON.stringify(snap().rates),rates);eq(JSON.stringify(ref().vertices),mesh);for(let i=0;i<2;i++){e('question-form').onsubmit({preventDefault(){}});eq(JSON.stringify(x.shape().frames),before);eq(JSON.stringify(ref().vertices),mesh);}});
+ test('opacity and shell selection do not alter measured replay',()=>{
+  const before=JSON.stringify(x.shape().frames),rates=JSON.stringify(snap().rates),w=JSON.stringify(x.weights()),shell=JSON.stringify(ctx.readOrbeVisualShell().vertices);
+  for(const v of ['0','30','10']){e('shell-opacity').value=v;advance(2);eq(JSON.stringify(x.shape().frames),before);eq(JSON.stringify(snap().rates),rates);eq(JSON.stringify(ctx.readOrbeVisualShell().vertices),shell);}
+  e('shell-view').value='deform';e('shell-view').onchange();advance(1);eq(JSON.stringify(snap().rates),rates);
+  e('shell-view').value='equal';e('shell-view').onchange();advance(1);eq(JSON.stringify(x.weights()),w);eq(JSON.stringify(ctx.readOrbeVisualShell().vertices),shell);
+ });
  if(preview){
  test('adaptive sleep and both consolidation outcomes preserved',()=>{e('cycle-enable').checked=true;e('cycle-enable').onchange();e('learn-local').checked=true;e('remember-good').click();e('remember-good').click();const key='genesis.preview.20261214.genesis-adaptive-v1';eq(JSON.parse(storageMap.get(key)).queue.length,1);e('back-live').click();e('cycle-mode').value='nrem';e('cycle-mode').onchange();advance(550);const q=JSON.parse(storageMap.get(key)).queue[0];eq(q.status,expected?'accepted':'rejected');eq(x.read().rev,expected?1:0);});
  test('LLM without GPU keeps SNN',()=>{e('llm-load').click();assert(/WebGPU\/Worker absent/.test(e('llm-status').textContent));});
