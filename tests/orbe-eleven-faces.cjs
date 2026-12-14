@@ -11,7 +11,7 @@ function boot(html,extra){
  document={getElementById:id=>{if(!ids.has(id))throw Error('missing '+id);return ids.get(id)},querySelectorAll:()=>[],createElement:()=>new E(),body:new E(),activeElement:null};
  const e=id=>document.getElementById(id);
  const storage={getItem:k=>storageMap.get(k)??null,setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)};
- const ctx={document,navigator:{},devicePixelRatio:1,requestAnimationFrame:f=>{next=f},performance:{now:()=>Date.now()},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},setInterval:f=>{intervals.push(f);return intervals.length},console:{log(){},warn(){},error(){}},localStorage:storage,addEventListener(k,f){(listeners[k]??=[]).push(f)},isSecureContext:true};
+ const ctx={document,confirm:()=>true,navigator:{},devicePixelRatio:1,requestAnimationFrame:f=>{next=f},performance:{now:()=>Date.now()},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},setInterval:f=>{intervals.push(f);return intervals.length},console:{log(){},warn(){},error(){}},localStorage:storage,addEventListener(k,f){(listeners[k]??=[]).push(f)},isSecureContext:true};
  const args={window:ctx,globalThis:ctx,document,navigator:ctx.navigator,devicePixelRatio:1,requestAnimationFrame:ctx.requestAnimationFrame,performance:ctx.performance,setTimeout:ctx.setTimeout,clearTimeout:ctx.clearTimeout,setInterval:ctx.setInterval,confirm:()=>true,console:ctx.console};
  const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).join('\n');
  // Function scope stands in for browser global lexical environment.
