@@ -25,6 +25,7 @@ jobs:
           node-version: '22'
       - run: node scripts/build-orbe.cjs --check
       - run: node tests/config-contract.cjs
+      - run: node tests/world-v2-and-io.cjs
       - run: node tests/orbe-eleven-faces.cjs
       - run: node tests/hendecahedron.cjs
       - run: node tests/orbe-drive.mjs

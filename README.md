@@ -13,6 +13,20 @@
 
 ## Architecture
 
+![Chaîne modulaire](assets/genesis-modular.svg)
+
+Les sources sont séparées par domaine dans `src/`. Les fichiers JSON de `config/` centralisent les groupes, hubs, couleurs, modes, topologie, coefficients et tailles prises en charge. La validation v1 limite volontairement le contrat à vingt capacités et onze faces. Les deux HTML restent générés localement, sans bundler ni dépendance npm pour la compilation.
+
+```bash
+node scripts/build-orbe.cjs
+node scripts/build-orbe.cjs --check
+node tests/config-contract.cjs
+node tests/world-v2-and-io.cjs
+```
+
+Dans le tiroir : Observer, Configurer, Expérimenter, Exporter. Le canvas est accessible au clavier. L'export JSON concerne les observations, pas les souvenirs ; l'import est en lecture seule et ne pilote pas le réseau.
+
+
 ![Architecture GENESIS : SNN, interface, mémoire, contrôle adaptatif et LLM facultatif](assets/genesis-architecture.svg)
 
 [Source SVG modifiable](assets/genesis-architecture.svg). Schéma du pilote publié le 14 décembre 2026 ; les flèches représentent des flux logiques, pas des performances mesurées.
@@ -37,7 +51,7 @@ F0–F9 gardent leurs groupes. F10 lit maintenant C20 (indice 19), auparavant ab
 
 Dans l'inspecteur, sélectionne F0–F10 pour orienter le polyèdre. En plein écran, un toucher ouvre le même inspecteur compact sans quitter le mode « Orbe seul ». La rotation masque naturellement les faces arrière. Le halo et ses scintillements restent distincts des onze faces.
 
-Compatibilité : le prédicteur et le widget historique (schéma 1) gardent dix groupes et la coactivité comme onzième signal. Le widget schéma 2, `readOrbeFaceSnapshot()` et `readOrbeGeometrySnapshot()` exposent les nouvelles mesures et les polygones. Aucun changement de poids ou de moteur SNN.
+Compatibilité : le laboratoire propose v2 (onze groupes, C20) et v1 (dix groupes et coactivité). Le widget historique (schéma 1) garde son contrat. Le changement de contrat invalide le modèle ajusté. Le widget schéma 2, `readOrbeFaceSnapshot()` et `readOrbeGeometrySnapshot()` exposent les nouvelles mesures et les polygones. Aucun changement de poids ou de moteur SNN.
 
 [Rapport d'intégration et tests](reports/ORBE_11_FACES_INTEGRATION_2026-12-14.md) · [Sauvegarde avant modification](versions/before-hendecahedron-20261214/)
 
@@ -80,7 +94,7 @@ Le pilote consolide les poids uniquement avec 20 neurones, Q10 et le rayon d’o
 | Banc déterministe, 2 400 pas | Activité moyenne 6,4604 % → 7,6979 % ; pic 40 % inchangé |
 | Bursts et motivation sur ce banc | 96 franchissements observés et 96 stimulations programmées par configuration |
 | WebLLM | Syntaxe et repli sans GPU contrôlés ; aucune génération réelle validée |
-| Chromium CI | Échec d’installation de Chromium et de ses dépendances ; test navigateur non exécuté |
+| CI navigateurs, base ba562af | Chromium et WebKit réussis ; tests du nouveau candidat à relancer |
 | GitHub Pages | Déploiement du pilote confirmé |
 
 Les configurations 20, 80 et 320 du banc utilisent des répliques identiques. Elles ne constituent pas trois preuves indépendantes. La criticité, la réduction de l’oubli catastrophique et une amélioration cognitive ne sont pas démontrées.
@@ -107,7 +121,7 @@ node tests/adaptive-integration.cjs
 GENESIS_ACCEPTED=1 node tests/adaptive-integration.cjs
 ```
 
-Le test Chromium est distinct. Il nécessite Playwright et Chromium ; sa CI n’a pas encore exécuté le test.
+La CI exécute les contrats, Chromium et WebKit sur Ubuntu 24.04. Aucun test sur iPhone physique n'est revendiqué.
 
 ## Fondements et références
 

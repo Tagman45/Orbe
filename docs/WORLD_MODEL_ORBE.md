@@ -2,7 +2,16 @@
 
 ## Compatibilité du nouveau rendu
 
-Le prédicteur décrit ici le contrat historique v1 : F0–F9 et la coactivité des hubs (ancien F10). Il ne prédit pas encore le nouveau groupe F10=C20. Les résultats d'évaluation ci-dessous restent associés à ce contrat ; aucune performance v2 n'est revendiquée.
+Le laboratoire propose v1 historique et v2 (F0–F10 dont C20). Le changement de contrat invalide l'ajustement. Les deux utilisent les mêmes séquences et le même estimateur. Les états du SNN concordent sur 48 transitions contrôlées.
+
+| Neurones | Contrat | MAE modèle (pp) | Sans action (pp) | Persistance (pp) |
+|---:|---|---:|---:|---:|
+|20|v1|0,3042|4,3083|4,8564|
+|20|v2|0,1263|3,4744|3,8604|
+|80|v1|0,5822|5,3559|5,7368|
+|80|v2|0,1358|3,5775|3,9551|
+
+Résultats V8, 216 transitions d'entraînement et 108 réservées par cas. Les quatre passent le seuil de 5 % d'amélioration sur leurs propres références. Les erreurs v1/v2 ne sont pas directement comparables : la cible F10 diffère. Pas de preuve de gain cognitif. Reproduction : `node tests/world-v2-and-io.cjs`.
 
 ## Contrat historique
 
