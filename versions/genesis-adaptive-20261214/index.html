@@ -993,7 +993,7 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.Genesis
 (function(host){
  'use strict';
  const groups=Object.freeze([[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14],[19]].map(a=>Object.freeze(a)));
- function measure(frames,copies){
+ function measureDetailed(frames,copies){
    if(!Number.isSafeInteger(copies)||copies<1||!frames.length)throw Error('invalid spike window');
    const count=Array(20).fill(0);
    for(const frame of frames){
@@ -1001,9 +1001,11 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.Genesis
      else if(frame.length===80*copies){for(let i=0;i<20;i++)for(let j=0;j<copies;j++){const x=frame[4*(i*copies+j)+2];if(x!==0&&x!==1)throw Error('invalid spike');count[i]+=x;}}
      else throw Error('invalid spike frame size');
    }
-   return groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)/(ids.length*frames.length*copies));
+   const spikes=groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)), opportunities=groups.map(ids=>ids.length*frames.length*copies);
+   return {spikes,opportunities,rates:spikes.map((v,i)=>v/opportunities[i]),steps:frames.length,copies};
  }
- host.GenesisFaceReadout=Object.freeze({groups,measure});
+ function measure(frames,copies){return measureDetailed(frames,copies).rates;}
+ host.GenesisFaceReadout=Object.freeze({groups,measure,measureDetailed});
 })(globalThis);
 
 /* Readout v2: same simulator and estimator as v1; C20 replaces coactivity as target. */
@@ -1114,9 +1116,13 @@ const voice=document.getElementById('orbe-voice'),voiceTitle=document.getElement
 const windowFrames=[];
 let widgetFrame=null, liveSeen=null, liveFired=null;
 let eduRates=null,eduEpoch=-1,eduHistory=[],eduLast=0;
+let faceWindowHistory=[];
 function eduObserve(rates,source,frames){
- const faceRates=GenesisFaceReadout.measure(frames,n/20);
- eduRates={rates:Array.from(rates),faceRates,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
+ const detail=GenesisFaceReadout.measureDetailed(frames,n/20),faceRates=detail.rates;
+ if(eduEpoch!==configEpoch||eduRates?.source!==source)faceWindowHistory=[];
+ if(source==='Direct'){faceWindowHistory.push(faceRates.slice());if(faceWindowHistory.length>100)faceWindowHistory.shift();}
+ else faceWindowHistory=[];
+ eduRates={rates:Array.from(rates),faceRates,detail,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
  if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+faceRates.filter(x=>x>0).length+' groupes actifs');if(eduHistory.length>12)eduHistory.shift();}
  return eduRates;
 }
@@ -1138,6 +1144,14 @@ window.readOrbeFaceSnapshot=()=>{
  const obs=currentFaceMeasurement();if(!obs)return null;
  return {schema:2,source:obs.source==='Direct'?'live':'replay',observedAt:obs.time,rates:obs.faceRates.slice(),levels:obs.faceRates.map(Math.sqrt),coactivity:obs.coactivity,groups:GenesisFaceReadout.groups.map(a=>a.slice()),face:experience.selfSignal(obs.faceRates)?.face??null,active:obs.faceRates.filter(x=>x>0).length};
 };
+// Additive API: the v1 and v2 widget envelopes are unchanged.
+window.readOrbeFaceStatistics=()=>{
+ const obs=currentFaceMeasurement();if(!obs)return null;
+ const history=obs.source==='Direct'?faceWindowHistory:[],windows=history.length;
+ const variance=GenesisFaceReadout.groups.map((_,i)=>{if(windows<2)return null;const avg=history.reduce((s,x)=>s+x[i],0)/windows;return history.reduce((s,x)=>s+(x[i]-avg)**2,0)/(windows-1);});
+ return {schema:1,contract:'groups-v2',source:obs.source,steps:obs.detail.steps,copies:obs.detail.copies,spikes:obs.detail.spikes.slice(),opportunities:obs.detail.opportunities.slice(),rates:obs.faceRates.slice(),coact_hubs:obs.coactivity,windows,variance};
+};
+window.readOrbeReadoutContract=(version=2)=>version===1?{schema:1,slots:[...Array.from({length:10},(_,i)=>'F'+i),'coact_hubs'],legacyNumericSlot:10}:version===2?{schema:2,slots:Array.from({length:11},(_,i)=>'F'+i),separate:['coactivity'],F10:'C20'}:null;
 window.readOrbeGeometrySnapshot=()=>{
  const x=geometryFor();
  return {schema:1,status:x.status,source:x.obs?.source??null,observedAt:x.obs?.time??null,rates:x.obs?.faceRates.slice()??null,coactivity:x.obs?.coactivity??null,vertices:x.mesh?.vertices.map(p=>p.slice())??[],faces:x.mesh?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h}))??[],audit:x.audit?{...x.audit}:null};
@@ -1163,7 +1177,7 @@ function say(title,text,signal){
   if(voiceText.textContent!==text)voiceText.textContent=text;
 }
 function resetVoiceWindow(){
-  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;faceWindowHistory=[];
   showCounters();
   say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
 }
@@ -1618,7 +1632,7 @@ worldUI=mountWorldUI();
  const r=obs?.faceRates;if(!r){line('Géométrie de référence : aucune fenêtre de spikes exploitable.');if(selectedFace!==null)line('Face F'+selectedFace+' · activité inconnue');method.textContent='La géométrie de référence ne prétend pas mesurer un silence.';return;}
  const sum=r.reduce((a,b)=>a+b,0),h=sum? -r.reduce((a,x)=>a+(x>0?x/sum*Math.log(x/sum):0),0)/Math.log(11):null;
  line('Groupes actifs : '+r.filter(x=>x>0).length+'/11 · 11 faces présentes');
- if(selectedFace!==null){line('Face sélectionnée F'+selectedFace+' · '+pc(r[selectedFace]));line('Capacités : '+GenesisFaceReadout.groups[selectedFace].map(i=>'C'+(i+1)).join(', '));const support=geometryFor().mesh?.h[selectedFace];if(support!==undefined)line('Distance du plan : '+support.toFixed(5)+' (unité géométrique).');}
+ if(selectedFace!==null){line('Face sélectionnée F'+selectedFace+' · '+pc(r[selectedFace]));line('Capacités : '+GenesisFaceReadout.groups[selectedFace].map(i=>'C'+(i+1)).join(', '));const stats=window.readOrbeFaceStatistics();line('Spikes : '+stats.spikes[selectedFace]+' / '+stats.opportunities[selectedFace]+' possibilités ('+stats.steps+' pas × '+(stats.opportunities[selectedFace]/stats.steps)+' neurones).');if(stats.variance[selectedFace]!==null)line('Variance empirique du taux brut : '+stats.variance[selectedFace].toExponential(3)+' · '+stats.windows+' fenêtres directes.');else line('Variance : non estimée (au moins deux fenêtres directes).');line('L’aire projetée dépend des voisins et de la caméra ; ce n’est pas un vote.');const support=geometryFor().mesh?.h[selectedFace];if(support!==undefined)line('Distance du plan : '+support.toFixed(5)+' (unité géométrique).');}
  line('Coactivité historique des hubs (hors des 11 groupes) : '+pc(obs.coactivity));
   if(tab==='Activité'&&!shape)line('Neurones actifs sur 12 pas : '+(liveFired??'indisponible')+' / '+n);
  line('Concentration des zones : '+(h===null?'indéfinie (silence)':(1-h).toFixed(3)));
@@ -1634,7 +1648,7 @@ worldUI=mountWorldUI();
  if(tab==='Vue'){line('11 faces planes : intersection de 11 demi-espaces ; aucune face supprimée à activité nulle.');line('Backend : '+snnBackend);}
  for(const id of ids||[]){const t=el(id)?.textContent;if(t)line(t);}
  if(tab==='Mémoire')line('Expériences : '+memory.count+' · révision des poids : '+model.revision);
- method.textContent={Vue:'Distance du plan h = 1 + 0,6 × racine(taux brut), quantifiée explicitement. Les couleurs identifient les groupes. Les scintillements du halo restent décoratifs.',Réseau:'Le rayon spectral décrit la matrice des poids. Les essais de précision comparent les événements du simulateur, pas la qualité d’un LLM.',Prédiction:'Le laboratoire historique compare dix taux et la coactivité des hubs ; il ne prédit pas encore C20. L’erreur moyenne est une MAE ; elle ne mesure pas la vérité d’une réponse textuelle.',Mémoire:'Les expériences et les poids appris sont distincts. La persistance dépend du navigateur ; une association ne prouve pas une compréhension.',Criticité:'La pente à un pas et les avalanches nécessitent une capture. Un rayon spectral seul ne prouve pas la criticité. Le réseau est stimulé.'}[tab];
+ method.textContent={Vue:'Distance du plan h = 1 + 0,6 × racine(taux brut), quantifiée explicitement. L’aire projetée dépend aussi des plans voisins et de la caméra : elle ne mesure pas un taux. Les couleurs identifient les groupes. Les scintillements du halo restent décoratifs.',Réseau:'Le rayon spectral décrit la matrice des poids. Les essais de précision comparent les événements du simulateur, pas la qualité d’un LLM.',Prédiction:'Le contrat v2 prédit les onze groupes, dont C20. Le contrat historique v1 prédit dix groupes et la coactivité. L’erreur moyenne est une MAE ; elle ne mesure pas la vérité d’une réponse textuelle.',Mémoire:'Les expériences et les poids appris sont distincts. La persistance dépend du navigateur ; une association ne prouve pas une compréhension.',Criticité:'La pente à un pas et les avalanches nécessitent une capture. Un rayon spectral seul ne prouve pas la criticité. Le réseau est stimulé.'}[tab];
  }
  }
  window.GenesisInspect={group(i){selected=Math.min(n-1,i*(n/20));selectedFace=inspectedFace=null;choose('Neurones');},face(i){if(!Number.isInteger(i)||i<0||i>10)return;selectedFace=inspectedFace=i;choose('Activité');}};

@@ -54,9 +54,13 @@ const voice=document.getElementById('orbe-voice'),voiceTitle=document.getElement
 const windowFrames=[];
 let widgetFrame=null, liveSeen=null, liveFired=null;
 let eduRates=null,eduEpoch=-1,eduHistory=[],eduLast=0;
+let faceWindowHistory=[];
 function eduObserve(rates,source,frames){
- const faceRates=GenesisFaceReadout.measure(frames,n/20);
- eduRates={rates:Array.from(rates),faceRates,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
+ const detail=GenesisFaceReadout.measureDetailed(frames,n/20),faceRates=detail.rates;
+ if(eduEpoch!==configEpoch||eduRates?.source!==source)faceWindowHistory=[];
+ if(source==='Direct'){faceWindowHistory.push(faceRates.slice());if(faceWindowHistory.length>100)faceWindowHistory.shift();}
+ else faceWindowHistory=[];
+ eduRates={rates:Array.from(rates),faceRates,detail,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
  if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+faceRates.filter(x=>x>0).length+' groupes actifs');if(eduHistory.length>12)eduHistory.shift();}
  return eduRates;
 }
@@ -78,6 +82,14 @@ window.readOrbeFaceSnapshot=()=>{
  const obs=currentFaceMeasurement();if(!obs)return null;
  return {schema:2,source:obs.source==='Direct'?'live':'replay',observedAt:obs.time,rates:obs.faceRates.slice(),levels:obs.faceRates.map(Math.sqrt),coactivity:obs.coactivity,groups:GenesisFaceReadout.groups.map(a=>a.slice()),face:experience.selfSignal(obs.faceRates)?.face??null,active:obs.faceRates.filter(x=>x>0).length};
 };
+// Additive API: the v1 and v2 widget envelopes are unchanged.
+window.readOrbeFaceStatistics=()=>{
+ const obs=currentFaceMeasurement();if(!obs)return null;
+ const history=obs.source==='Direct'?faceWindowHistory:[],windows=history.length;
+ const variance=GenesisFaceReadout.groups.map((_,i)=>{if(windows<2)return null;const avg=history.reduce((s,x)=>s+x[i],0)/windows;return history.reduce((s,x)=>s+(x[i]-avg)**2,0)/(windows-1);});
+ return {schema:1,contract:'groups-v2',source:obs.source,steps:obs.detail.steps,copies:obs.detail.copies,spikes:obs.detail.spikes.slice(),opportunities:obs.detail.opportunities.slice(),rates:obs.faceRates.slice(),coact_hubs:obs.coactivity,windows,variance};
+};
+window.readOrbeReadoutContract=(version=2)=>version===1?{schema:1,slots:[...Array.from({length:10},(_,i)=>'F'+i),'coact_hubs'],legacyNumericSlot:10}:version===2?{schema:2,slots:Array.from({length:11},(_,i)=>'F'+i),separate:['coactivity'],F10:'C20'}:null;
 window.readOrbeGeometrySnapshot=()=>{
  const x=geometryFor();
  return {schema:1,status:x.status,source:x.obs?.source??null,observedAt:x.obs?.time??null,rates:x.obs?.faceRates.slice()??null,coactivity:x.obs?.coactivity??null,vertices:x.mesh?.vertices.map(p=>p.slice())??[],faces:x.mesh?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h}))??[],audit:x.audit?{...x.audit}:null};
@@ -103,7 +115,7 @@ function say(title,text,signal){
   if(voiceText.textContent!==text)voiceText.textContent=text;
 }
 function resetVoiceWindow(){
-  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;faceWindowHistory=[];
   showCounters();
   say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
 }

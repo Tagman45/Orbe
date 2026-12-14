@@ -5,7 +5,7 @@
 (function(host){
  'use strict';
  const groups=Object.freeze(@@faces.groups@@.map(a=>Object.freeze(a)));
- function measure(frames,copies){
+ function measureDetailed(frames,copies){
    if(!Number.isSafeInteger(copies)||copies<1||!frames.length)throw Error('invalid spike window');
    const count=Array(20).fill(0);
    for(const frame of frames){
@@ -13,7 +13,9 @@
      else if(frame.length===80*copies){for(let i=0;i<20;i++)for(let j=0;j<copies;j++){const x=frame[4*(i*copies+j)+2];if(x!==0&&x!==1)throw Error('invalid spike');count[i]+=x;}}
      else throw Error('invalid spike frame size');
    }
-   return groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)/(ids.length*frames.length*copies));
+   const spikes=groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)), opportunities=groups.map(ids=>ids.length*frames.length*copies);
+   return {spikes,opportunities,rates:spikes.map((v,i)=>v/opportunities[i]),steps:frames.length,copies};
  }
- host.GenesisFaceReadout=Object.freeze({groups,measure});
+ function measure(frames,copies){return measureDetailed(frames,copies).rates;}
+ host.GenesisFaceReadout=Object.freeze({groups,measure,measureDetailed});
 })(globalThis);
