@@ -87,3 +87,65 @@ Dans le laboratoire, **Adapter en direct après un vote stable** active l’adap
 ## Barre de menus, zoom et autoportrait
 
 La vue principale garde le compteur, le zoom et la question avec son résultat mesuré. Les menus **Vue · Réseau · Prédiction · Mémoire** regroupent les autres réglages. Le zoom de 75 à 300 % ne change ni les spikes, ni le choix du SNN. Le noyau est un volume de 11 zones, construit en 3D puis projeté dans Canvas ; il ne s’agit pas d’un moteur WebGL. Dans **Prédiction**, entraîne le modèle puis sélectionne **Prédire et mesurer** pour obtenir les deux colonnes en une fois. Le texte de question stimule le réseau, qui montre sa réaction mais ne répond pas encore au sens comme un LLM.
+
+
+## GENESIS Charm — EGO (architecture cible ESP32-S3)
+
+[Plan technique et critères de validation](docs/GENESIS_CHARM_EGO_PLAN.md). Prototype prévu, non testé sur carte. La version web reste indépendante.
+
+```mermaid
+flowchart TD
+    EGO["EGO — adaptation cerveau-corps"]
+    C0["Cœur 0 : perception, audio, Wi-Fi"]
+    C1["Cœur 1 : SNN Q10, plasticité"]
+    SNN["100 neurones : 20 populations × 5"]
+    R["Orbe : 11 zones, rendu indépendant"]
+    M["RAM interne : états actifs"]
+    P["PSRAM : réserve et buffers compatibles"]
+    U["ULP : veille compatible"]
+    EGO --> C0
+    EGO --> C1
+    C0 --> SNN
+    C1 --> SNN
+    SNN --> R
+    SNN --> M
+    EGO --> P
+    EGO --> U
+    SNN -->|mesures| EGO
+```
+
+Affinités CPU provisoires : respecter les priorités audio et radio du SDK. L'ULP ne calcule pas le SNN principal.
+
+### Boucle d'homéostasie matérielle
+
+```mermaid
+flowchart TD
+    A["Démarrage : 100 neurones"] --> B["Mesurer latence, mémoire, audio, batterie"]
+    B --> C{"Ressources suffisantes ?"}
+    C -->|Trois fenêtres saines| D["Essayer le palier supérieur"]
+    C -->|Violation critique| F["Réduire le rendu ou revenir au profil stable"]
+    C -->|Sinon| B
+    D --> G{"Tests et garde-fous OK ?"}
+    G -->|Oui| H["Conserver le profil"]
+    G -->|Non| F
+    H --> B
+    F --> B
+```
+
+Paliers candidats : 100 → 200 → 300 → 640 → 1 280 → 2 560 → 5 120. Aucun maximum garanti. Le pas neuronal initial reste à 24 Hz.
+
+### Héritage scientifique et expression
+
+```mermaid
+flowchart LR
+    A["Multi-SNN / InitiaIX"] --> E["GENESIS Charm"]
+    B["UltraLIF : optimisation à mesurer"] --> E
+    C["SOSC / OSI : stabilité à valider"] --> E
+    D["STDP / Dale : plasticité bornée"] --> E
+    E --> F["Spikes mesurés"]
+    F --> G["Orbe : 11 zones"]
+```
+
+Ces liens représentent les intégrations envisagées, pas des dépendances déjà implémentées ni une nouveauté scientifique démontrée. Les 420 particules du dessin ne sont pas des neurones. Les seuils EGO et les gains énergétiques restent à mesurer.
+
+Sauvegarde web : [branche backup](https://github.com/Tagman45/Orbe/tree/backup/orbe-20261214-20243d74).
