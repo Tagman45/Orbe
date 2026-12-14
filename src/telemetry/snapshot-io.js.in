@@ -1,0 +1,20 @@
+
+/* Read-only observation archive. Never writes weights, memory or live telemetry. */
+((host)=>{
+ 'use strict';
+ const groups=host.GenesisFaceReadout.groups;
+ function validate(s){
+  if(!s||s.schema!==2||!['live','replay'].includes(s.source)||!Number.isSafeInteger(s.observedAt)||s.observedAt<0)throw Error('Observation v2 invalide');
+  if(!Array.isArray(s.rates)||s.rates.length!==groups.length||s.rates.some(x=>!Number.isFinite(x)||x<0||x>1)||!Number.isFinite(s.coactivity)||s.coactivity<0||s.coactivity>1)throw Error('Taux invalides');
+  if(JSON.stringify(s.groups)!==JSON.stringify(groups))throw Error('Groupes incompatibles');
+  const rates=s.rates.slice(),mesh=host.GenesisHendecahedron.mesh(rates),audit=host.GenesisHendecahedron.audit(mesh);
+  return {schema:2,source:s.source,observedAt:s.observedAt,rates,coactivity:s.coactivity,groups:groups.map(a=>a.slice()),audit};
+ }
+ function encode(s){const {audit,...measurement}=validate(s);return JSON.stringify({schema:1,kind:'genesis.face-observation',measurement},null,2);}
+ function decode(text){
+  if(typeof text!=='string'||text.length>100000)throw Error('Fichier trop grand');
+  const x=JSON.parse(text);if(!x||x.schema!==1||x.kind!=='genesis.face-observation')throw Error('Format non reconnu');
+  return validate(x.measurement);
+ }
+ host.GenesisSnapshotIO=Object.freeze({encode,decode,validate});
+})(globalThis);

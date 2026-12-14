@@ -19,12 +19,12 @@ zoomOut.onclick=()=>setZoom(zoom-.25);zoomIn.onclick=()=>setZoom(zoom+.25);
 document.getElementById('zoom-reset').onclick=()=>setZoom(1);
 const drawer=document.getElementById('orbe-drawer'),drawerInspector=document.getElementById('edu-inspector'),drawerButton=document.getElementById('orbe-functions'),activityButton=document.getElementById('orbe-activity'),inspectMenu=document.getElementById('orbe-inspect-menu');
 let drawerTrigger=null;
-function syncDrawer(){for(let j=0;j<4;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawer.dataset.view=inspecting?'inspect':'settings';drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
+function syncDrawer(){for(let j=0;j<5;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawer.dataset.view=inspecting?'inspect':'settings';drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
 function showDrawer(selection){if(drawer.hidden)drawerTrigger=document.activeElement;drawer.hidden=false;openMenu=selection;syncDrawer();drawer.scrollTop=0;}
 function closeDrawer(restore=true){if(drawer.hidden)return;drawer.hidden=true;openMenu=-1;syncDrawer();if(restore){const focus=document.body.classList.contains('clean')?document.getElementById('leave-clean'):drawerTrigger&&drawerTrigger!==document.body?drawerTrigger:drawerButton;focus?.focus?.({preventScroll:true});}drawerTrigger=null;}
 function selectMenu(i){showDrawer(i);if(i===1)document.getElementById('diagnostics').open=true;if(i===2)document.getElementById('world-lab').open=true;if(i===3)document.getElementById('experience-box').open=true;}
 function showInspector(){showDrawer(-2);}
-for(let i=0;i<4;i++)document.getElementById('orbe-menu-'+i).onclick=()=>selectMenu(i);
+for(let i=0;i<5;i++)document.getElementById('orbe-menu-'+i).onclick=()=>selectMenu(i);
 drawerButton.onclick=()=>drawer.hidden?selectMenu(0):closeDrawer();
 document.getElementById('drawer-close').onclick=()=>closeDrawer();
 syncDrawer();

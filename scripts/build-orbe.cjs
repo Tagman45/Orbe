@@ -9,8 +9,8 @@ function build(read){
  const expand=s=>s.replace(/@@([a-zA-Z0-9.]+)@@/g,(_,k)=>{if(!(k in values))throw Error('unknown config token '+k);return serialize(values[k]);});
  const result={};
  for(const v of ['stable','adaptive']){
-  const runtime=['src/snn/core-'+v+'.js.in','src/snn/experience.js.in','src/snn/diagnostics.js.in','src/prediction/world-v1.js.in','src/geometry/hendecahedron.js.in','src/geometry/readout.js.in','src/prediction/world-v2.js.in'].map(read).map(expand).join('');
-  const ui=['src/ui/'+v+'-shell.js.in','src/prediction/'+v+'-ui.js.in','src/ui/'+v+'-inspector.js.in','src/render/'+v+'-canvas.js.in'].map(read).map(expand).join('');
+  const runtime=['src/snn/core-'+v+'.js.in','src/snn/experience.js.in','src/snn/diagnostics.js.in','src/prediction/world-v1.js.in','src/geometry/hendecahedron.js.in','src/geometry/readout.js.in','src/prediction/world-v2.js.in','src/telemetry/snapshot-io.js.in'].map(read).map(expand).join('');
+  const ui=['src/ui/'+v+'-shell.js.in','src/prediction/'+v+'-ui.js.in','src/ui/'+v+'-inspector.js.in','src/render/'+v+'-canvas.js.in','src/ui/snapshot-controls.js.in'].map(read).map(expand).join('');
   const html=read('src/'+v+'.html.in').replace('@@GENESIS_RUNTIME@@',()=>runtime).replace('@@GENESIS_UI@@',()=>ui);
   if(/@@[a-zA-Z0-9._]+@@/.test(html))throw Error('unresolved token '+v);
   for(const s of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new Function(s[1]);
