@@ -1,3 +1,5 @@
+// LEGACY: assertions du rendu historique; ne pas utiliser pour valider l'interface actuelle.
+// Contrat actif : tests/orbe-eleven-faces.cjs et tests/genesis-preview-browser.cjs.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'../index.html'),'utf8');
 class Element {

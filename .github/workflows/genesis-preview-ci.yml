@@ -28,6 +28,7 @@ jobs:
       - run: node tests/world-v2-and-io.cjs
       - run: node tests/orbe-eleven-faces.cjs
       - run: node tests/hendecahedron.cjs
+      - run: node tests/readout-invariants.cjs
       - run: node tests/orbe-drive.mjs
       - run: node tests/orbe-self-expression.mjs
   browser:

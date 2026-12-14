@@ -94,7 +94,7 @@ Le pilote consolide les poids uniquement avec 20 neurones, Q10 et le rayon d’o
 | Banc déterministe, 2 400 pas | Activité moyenne 6,4604 % → 7,6979 % ; pic 40 % inchangé |
 | Bursts et motivation sur ce banc | 96 franchissements observés et 96 stimulations programmées par configuration |
 | WebLLM | Syntaxe et repli sans GPU contrôlés ; aucune génération réelle validée |
-| CI navigateurs, base ba562af | Chromium et WebKit réussis ; tests du nouveau candidat à relancer |
+| CI navigateurs, base aeac24a | Chromium et WebKit réussis ; [preuve](https://github.com/Tagman45/Orbe/actions/runs/49274591556) |
 | GitHub Pages | Déploiement du pilote confirmé |
 
 Les configurations 20, 80 et 320 du banc utilisent des répliques identiques. Elles ne constituent pas trois preuves indépendantes. La criticité, la réduction de l’oubli catastrophique et une amélioration cognitive ne sont pas démontrées.
@@ -169,7 +169,7 @@ Utilise **Repos**, **Écoute**, **Analyse**, **Raisonnement**, **Génération**,
 
 Tape une question puis touche **Représenter**. L’orbe encode dans l’ordre les groupes de trois caractères en entrées électriques simulées. Les 20 neurones traitent ces entrées, et leurs impulsions dessinent le contour. Aucune règle du type « pourquoi = tel dessin » ne choisit la forme.
 
-Les faces F0 à F9 regroupent les neurones selon les familles de couleurs GENESIS. F10 est une nouvelle lecture : elle s’allume quand des impulsions de deux hubs distincts arrivent à quelques pas d’intervalle. Les particules rejouent les impulsions qui ont produit le contour. La question seule fixe le contour ; les expériences restent un halo séparé.
+Les faces F0 à F9 regroupent les neurones selon les familles de couleurs GENESIS. Dans le contrat historique v1 uniquement, le dernier signal (coact_hubs, ancien emplacement numérique 10) compte les impulsions rapprochées de deux hubs distincts. Il ne désigne pas la face F10 du contrat v2. Les particules rejouent les impulsions qui ont produit le contour. La question seule fixe le contour ; les expériences restent un halo séparé.
 
 À entrée identique, la géométrie est reproductible. Retirer les connexions récurrentes change les impulsions et les faces dans les contrôles du [rapport](docs/GENESIS_11_FACES_SNN.md). Le réseau n’est pas entraîné à comprendre ou répondre aux questions.
 

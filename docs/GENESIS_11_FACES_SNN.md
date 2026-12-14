@@ -4,7 +4,11 @@
 
 Le noyau actif possède onze vraies faces planes (intersection de demi-espaces). F0–F9 sont inchangés ; F10 lit C20 (indice 19). Les onze groupes forment une partition des 20 capacités. Chaque taux est calculé par la même formule, sur les spikes réellement produits. La coactivité des hubs reste disponible séparément et conserve son usage historique. Le rôle de hub, les poids et la topologie SNN ne changent pas. Voir [le rapport](../reports/ORBE_11_FACES_INTEGRATION_2026-12-14.md).
 
-## Historique — ancienne lecture
+## Statistiques et contrats
+
+`readOrbeFaceStatistics()` expose les comptes exacts, les possibilités, les taux bruts, la coactivité séparée et la variance empirique sur au plus 100 fenêtres directes. Cette variance n'est pas un intervalle de confiance : les fenêtres peuvent être dépendantes. `readOrbeReadoutContract(1|2)` décrit les noms des emplacements. Les enveloppes des widgets existants restent inchangées. L'aire projetée ne mesure pas un taux.
+
+## Historique — ancienne lecture (v1 uniquement, non normative)
 
 ## Littérature
 
@@ -15,7 +19,7 @@ Maass, Natschläger et Markram distinguent le réseau récurrent qui produit une
 ## Adaptation au projet
 
 - Entrée : jusqu’à 48 groupes ordonnés de trois caractères, encodés en deux stimulations chacun. Seuil adaptatif et réseau récurrent existants : 20 neurones, 49 liens dirigés. La lecture visuelle utilise les décomptes de spikes, pas des classes de questions.
-- F0–F9 : regroupement des couleurs du projet. F10 est une lecture ajoutée qui compte les pas où un hub émet près d’une impulsion d’un autre hub (quatre pas au maximum). C20 garde son rôle de hub, sans nouvelle capacité prétendue.
+- F0–F9 : regroupement des couleurs du projet. Le signal historique coact_hubs (ancien emplacement numérique 10, v1 seulement) compte les pas où un hub émet près d’une impulsion d’un autre hub (quatre pas au maximum). C20 garde son rôle de hub, sans nouvelle capacité prétendue.
 - Le contour comporte 11 secteurs. Les particules rejouent les états enregistrés pendant le passage de la question dans le SNN. Le calcul de ce passage utilise le même pas JavaScript que le mode de secours. La mémoire locale est indépendante du contour.
 - Ni entraînement, ni lecture de pensées, ni validation biologique, ni compréhension du langage établis. Le fait que la forme change avec les connexions ne démontre pas qu’elle encode le sens des phrases.
 
