@@ -3,9 +3,10 @@ const root=path.join(__dirname,'..'),pre='versions/genesis-adaptive-20261214/';
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 function boot(html,extra){
  const ids=new Map(),storageMap=new Map(),timers=[],intervals=[],listeners={};let next,document;
+ const paint={arcs:0,faceFills:[]};
  class E{
  constructor(){this.children=[];this.dataset={};this.style={};this.value='';this.disabled=false;this.checked=false;this.clientWidth=377;this.clientHeight=605;this.hidden=false;this.open=false;this.listeners={};this.textContent='';this.scrollTop=0;const set=new Set();this.classList={add:x=>set.add(x),remove:x=>set.delete(x),contains:x=>set.has(x),toggle:x=>set.has(x)?(set.delete(x),false):(set.add(x),true)};}
- append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}contains(a){return this.children.includes(a)}setAttribute(k,v){this[k]=v}addEventListener(k,f){(this.listeners[k]??=[]).push(f)}focus(){document.activeElement=this}blur(){document.activeElement=null}querySelector(){return new E()}scrollIntoView(){}setPointerCapture(){}getBoundingClientRect(){return{left:0,top:0}}click(){this.focus();this.onclick?.();for(const f of this.listeners.click||[])f()}getContext(){return new Proxy({},{get:(o,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});}
+ append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}contains(a){return this.children.includes(a)}setAttribute(k,v){this[k]=v}addEventListener(k,f){(this.listeners[k]??=[]).push(f)}focus(){document.activeElement=this}blur(){document.activeElement=null}querySelector(){return new E()}scrollIntoView(){}setPointerCapture(){}getBoundingClientRect(){return{left:0,top:0}}click(){this.focus();this.onclick?.();for(const f of this.listeners.click||[])f()}getContext(){let closed=false;return new Proxy({},{get:(o,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):k==='beginPath'?()=>{closed=false;}:k==='closePath'?()=>{closed=true;}:k==='arc'?()=>{paint.arcs++;}:k==='fill'?()=>{if(closed)paint.faceFills.push(o.globalAlpha);}:()=>{},set:(o,k,v)=>{o[k]=v;return true;}});}
  }
  for(const match of html.matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"[^>]*>/gi)){let e=new E();e.hidden=/\shidden\b/.test(match[0]);e.open=/\sopen\b/.test(match[0]);e.tagName=match[1].toUpperCase();ids.set(match[2],e)}
  document={getElementById:id=>{if(!ids.has(id))throw Error('missing '+id);return ids.get(id)},querySelectorAll:()=>[],createElement:()=>new E(),body:new E(),activeElement:null};
@@ -17,27 +18,38 @@ function boot(html,extra){
  // Function scope stands in for browser global lexical environment.
  const body=inline.replace('const SNN=globalThis.GenesisSNN;','const GenesisFaceReadout=globalThis.GenesisFaceReadout,GenesisHendecahedron=globalThis.GenesisHendecahedron;\nconst SNN=globalThis.GenesisSNN;')+extra;
  const x=new Function(...Object.keys(args),body+'\nreturn {read:()=>({n,shape:!!shape,rev:model.revision,ticks:activeSnn.ticks,openMenu,inspectedFace}),draw,hit:()=>hitFaces,record:recordSpike,reset:resetVoiceWindow,configure,geometryFor,shape:()=>shape,weights:()=>W};')(...Object.values(args));
- let f=0;const advance=(count=1)=>{for(let i=0;i<count;i++){next(++f*17);while(timers.length)timers.shift()();}};
- return {ctx,x,e,document,storageMap,advance,intervals};
+ let f=0;const advance=(count=1)=>{for(let i=0;i<count;i++){paint.arcs=0;paint.faceFills.length=0;next(++f*17);while(timers.length)timers.shift()();}};
+ return {ctx,x,e,document,storageMap,advance,intervals,paint};
 }
 function tests(preview,expected){
  const html=read(preview?pre+'index.html':'index.html');
  const extra=preview?'\n'+read(pre+'adaptive-runtime.js')+'\nconst GenesisAdaptive=globalThis.GenesisAdaptive;\n'+read(pre+'adaptive-ui-faces.js'):'';
- const {ctx,x,e,document,storageMap,advance,intervals}=boot(html,extra),results=[];
+ const {ctx,x,e,document,storageMap,advance,intervals,paint}=boot(html,extra),results=[];
  const test=(label,fn)=>{fn();results.push(label);};
  const eq=(a,b)=>assert.equal(a,b);
  const H=ctx.GenesisHendecahedron,F=ctx.GenesisFaceReadout;
  const ref=()=>ctx.readOrbeGeometrySnapshot(),snap=()=>ctx.readOrbeFaceSnapshot();
  const tap=i=>{const face=x.hit().find(f=>i===undefined||f.i===i);assert(face,'face visible');const event={clientX:face.points.reduce((a,p)=>a+p[0],0)/face.points.length,clientY:face.points.reduce((a,p)=>a+p[1],0)/face.points.length,pointerId:1};e('cv').onpointerdown(event);e('cv').onpointerup(event);return face.i;};
  test('reference not measured',()=>{eq(ref().status,'référence');eq(ref().rates,null);eq(ref().faces.length,11);eq(snap(),null);assert(e('orbe-drawer').hidden);});
+ test('default dynamic render keeps particles and translucent core',()=>{
+  eq(ctx.readOrbeVisualShell().view,'deform');eq(e('shell-view').value,'deform');
+  advance(2);assert(paint.arcs>20,'the historical particle halo is drawn');
+  assert(paint.faceFills.length>=1&&paint.faceFills.some(a=>a>0));
+  assert(paint.faceFills.every(a=>a>=0&&a<=.1+1e-12),'no opaque polygon at default opacity');
+  const storage=JSON.stringify([...storageMap]);
+  e('shell-opacity').value='0';advance(1);assert(paint.faceFills.length>=1&&paint.faceFills.every(a=>a===0));
+  e('shell-opacity').value='10';advance(1);assert(paint.arcs>20);
+  eq(JSON.stringify([...storageMap]),storage);x.reset();
+ });
  test('disjoint complete group assignment',()=>{assert.deepEqual(F.groups.flat().slice().sort((a,b)=>a-b),Array.from({length:20},(_,i)=>i));assert.deepEqual(F.groups[10],[19]);});
- test('C20 alone lights F10 with no hub coactivity',()=>{x.reset();for(let i=0;i<12;i++){const f=new Uint32Array(80);f[19*4+2]=1;x.record(f);}const s=snap();eq(s.rates[10],1);eq(s.coactivity,0);eq(s.active,1);eq(ctx.readOrbeWidgetSnapshot().levels[10],0);eq(ctx.readOrbeWidgetSnapshot(2).rates[10],1);eq(ref().faces.length,11);eq(ref().audit.euler,2);});
+ test('C20 alone lights F10 with no hub coactivity',()=>{x.reset();const initial=ctx.readOrbeVisualShell().vertices;for(let i=0;i<12;i++){const f=new Uint32Array(80);f[19*4+2]=1;x.record(f);}const s=snap();eq(s.rates[10],1);eq(s.coactivity,0);eq(s.active,1);eq(ctx.readOrbeWidgetSnapshot().levels[10],0);eq(ctx.readOrbeWidgetSnapshot(2).rates[10],1);eq(ref().faces.length,11);eq(ref().audit.euler,2);assert.notDeepEqual(ctx.readOrbeVisualShell().vertices,initial,'measured C20 changes the dynamic core');});
  test('coactivity alone is not F10',()=>{x.reset();for(let i=0;i<12;i++){const f=new Uint32Array(80);if(i===0)f[2*4+2]=1;if(i===2)f[5*4+2]=1;x.record(f);}eq(snap().rates[10],0);assert(snap().coactivity>0);});
  test('silence remains a measured solid',()=>{x.reset();for(let i=0;i<12;i++)x.record(new Uint32Array(80));eq(ref().status,'mesuré');assert(ref().rates.every(v=>v===0));eq(ref().faces.length,11);eq(e('stat-fired').textContent,'0');});
  test('raw and projected replicas agree',()=>{for(const copies of [1,4,16,256]){const raw=new Uint32Array(80*copies);for(let i=0;i<20;i++)for(let j=0;j<copies;j++)raw[4*(i*copies+j)+2]=+(j%3===0);const projected=ctx.GenesisDiagnostics.projectState(raw,copies);assert.deepEqual(F.measure([raw],copies),F.measure([projected],copies));}});
  test('F10 denominator and 100-window empirical variance',()=>{x.reset();for(let w=0;w<100;w++)for(let i=0;i<12;i++){const f=new Uint32Array(80);f[19*4+2]=w%2;x.record(f);}const q=ctx.readOrbeFaceStatistics();eq(q.windows,100);eq(q.spikes[10],12);eq(q.opportunities[10],12);eq(q.rates[10],1);assert(Math.abs(q.variance[10]-25/99)<1e-12);eq(q.coact_hubs,0);eq(ctx.readOrbeReadoutContract(1).slots[10],'coact_hubs');eq(ctx.readOrbeReadoutContract(2).slots[10],'F10');x.reset();eq(ctx.readOrbeFaceStatistics(),null);});
  test('geometry cached across animation frames',()=>{const before=x.geometryFor();advance(2);eq(x.geometryFor(),before);});
  test('equal shell fixed, graph measured, no invented internal activity',()=>{
+  e('shell-view').value='equal';e('shell-view').onchange();
   const E=ctx.GenesisEqualShell,base=ctx.readOrbeVisualShell(),stats=base.audit;
   eq(base.view,'equal');eq(stats.F,11);eq(stats.euler,2);eq(stats.V,16);eq(stats.E,25);assert(stats.relativeSpread<1e-12);assert(E.positions.every(p=>E.inside(p)));
   x.reset();eq(ctx.readOrbeInternalSnapshot().position,null);

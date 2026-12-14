@@ -42,6 +42,11 @@ const server = http.createServer(async(req,res)=>{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
       await page.waitForFunction(()=>Number(document.getElementById('stat-fired').textContent)>0);
       assert.equal(await by('cycle-badge').textContent(),'Cycle inactif');
+      assert.equal(await page.evaluate(()=>readOrbeVisualShell().view),'deform');
+      await page.screenshot({path:'test-results/genesis/dynamic-orbe-'+expectAccepted+'.png',fullPage:true});
+      await by('orbe-functions').click();
+      await by('shell-view').selectOption('equal');
+      await by('drawer-close').click();
       const shell=await page.evaluate(()=>readOrbeVisualShell());
       assert.equal(shell.view,'equal');assert.equal(shell.audit.F,11);assert(shell.audit.relativeSpread<1e-12);
       await page.waitForFunction(()=>readOrbeInternalSnapshot().nodes?.length===20);

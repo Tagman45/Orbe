@@ -72,17 +72,21 @@ if(mesh&&R>0){
   const points=face.v.map(i=>projected[i]);let area=0;
   for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-a[1]*b[0];}
   return {i:face.i,points,z:points.reduce((s,p)=>s+p[2],0)/points.length,area:area/2};
- }).filter(f=>f.area<-.05).sort((a,b)=>b.z-a.z);
- hitFaces=polygons;
+ }).sort((a,b)=>b.z-a.z);
+ const rear=polygons.filter(f=>f.area>=.05),front=polygons.filter(f=>f.area<-.05);
+ hitFaces=front;
+ const opacity=Math.max(0,Math.min(.3,Number(shellOpacity.value)/100));
  const best=measured?measured.reduce((a,v,i)=>v>measured[a]?i:a,0):-1;
- for(const {i,points} of polygons){
-  const col=experience.colors[i],a=measured?Math.sqrt(measured[i]):0;
+ for(const {i,points,area} of [...rear,...front]){
+  const facing=area<-.05,col=experience.colors[i],a=measured?Math.sqrt(measured[i]):0;
   g.beginPath();g.moveTo(points[0][0],points[0][1]);
   for(let k=1;k<points.length;k++)g.lineTo(points[k][0],points[k][1]);
-  g.closePath();g.fillStyle='#061322';g.globalAlpha=1;g.fill();
-  g.fillStyle=col;g.globalAlpha=measured?.32+.58*a:.18;g.fill();
-  g.strokeStyle=i===inspectedFace||(i===best&&a>0)?'#dffaff':col;
-  g.globalAlpha=.76;g.lineWidth=i===inspectedFace||(i===best&&a>0)?1.65:1.05;g.stroke();
+  g.closePath();
+  // Opacity changes only the drawing, never the measured geometry or SNN.
+  g.fillStyle=col;g.globalAlpha=opacity*(facing?1:.45)*(measured?.55+.45*a:.75);g.fill();
+  const highlight=facing&&(i===inspectedFace||(i===best&&a>0));
+  g.strokeStyle=highlight?'#dffaff':col;
+  g.globalAlpha=facing?.76:.24;g.lineWidth=highlight?1.65:facing?1.05:.7;g.stroke();
  }
 }
 g.globalAlpha=1;requestAnimationFrame(draw)}
@@ -91,7 +95,7 @@ c.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;tapStart=[lx,ly];c.setPo
 c.onpointermove=e=>{if(drag){if(tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])>9)tapStart=null;rot+=(e.clientX-lx)*.008;tilt=Math.max(-1.35,Math.min(1.35,tilt+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY}};
 c.onpointercancel=()=>{drag=false;tapStart=null};
 c.onpointerup=e=>{drag=false;const tap=tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<=9;tapStart=null;if(!tap)return;const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
- if(shellView==='equal'&&pickInner.checked){const node=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(node&&node.d<24){window.GenesisInspect?.group(node.i);return;}}
+ if(pickInner.checked){const node=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(node&&node.d<24){window.GenesisInspect?.group(node.i);return;}}
 const face=hitFaces.slice().reverse().find(f=>Math.abs(f.area)>.05&&hitPolygon(x,y,f.points));if(face){window.GenesisInspect?.face(face.i);return;}
  const nearest=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<28)window.GenesisInspect?.group(nearest.i);
 };requestAnimationFrame(draw);

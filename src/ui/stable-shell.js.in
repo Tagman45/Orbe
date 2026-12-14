@@ -65,10 +65,10 @@ function eduObserve(rates,source,frames){
  return eduRates;
 }
 function currentFaceMeasurement(){return (!external||!!shape)&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;}
-let geometryCache=null,inspectedFace=null,shellView='equal',internalFrames=[];
+let geometryCache=null,inspectedFace=null,shellView='deform',internalFrames=[];
 const shellSelector=document.getElementById('shell-view'),shellOpacity=document.getElementById('shell-opacity'),pickInner=document.getElementById('pick-inner');
-shellSelector.value='equal';shellOpacity.value='10';pickInner.checked=false;
-shellSelector.onchange=()=>{shellView=shellSelector.value==='deform'?'deform':'equal';document.getElementById('stat-geometry').textContent=shellView==='equal'?'11 · aires égales':'11 · déformables';};
+shellSelector.value='deform';shellOpacity.value='10';pickInner.checked=false;
+shellSelector.onchange=()=>{shellView=shellSelector.value==='equal'?'equal':'deform';document.getElementById('stat-geometry').textContent=shellView==='equal'?'11 · aires égales':'11 · déformables';};
 const visualMesh=()=>shellView==='equal'?globalThis.GenesisEqualShell.mesh:geometryFor().mesh;
 window.readOrbeVisualShell=()=>{const m=visualMesh();return {schema:1,view:shellView,vertices:m?.vertices.map(p=>p.slice())??[],faces:m?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h,area:f.area??null}))??[],audit:shellView==='equal'?{...globalThis.GenesisEqualShell.proof,areas:globalThis.GenesisEqualShell.proof.areas.slice()}:geometryFor().audit};};
 let internalGraphCache=null;

@@ -13,9 +13,9 @@
 
 ## Coque transparente à onze aires égales
 
-La vue par défaut utilise un hendécaèdre convexe fixe : 16 sommets, 25 arêtes, 11 faces. Les onze aires réelles sont égales à la précision numérique (0,691754104 unité², rayon maximal normalisé à 1). Les faces ne sont pas toutes congruentes ; la perspective change leur aire apparente. La transparence se règle dans Fonctions. La vue déformable historique reste disponible.
+La vue scientifique facultative utilise un hendécaèdre convexe fixe : 16 sommets, 25 arêtes, 11 faces. Les onze aires réelles sont égales à la précision numérique (0,691754104 unité², rayon maximal normalisé à 1). Les faces ne sont pas toutes congruentes ; la perspective change leur aire apparente. La vue par défaut rétablit le halo, les particules scintillantes et le noyau déformable à onze faces. Les deux coques ont une opacité de remplissage réglable de 0 à 30 % (10 % par défaut) ; leurs contours restent visibles.
 
-À l'intérieur : 20 capacités disposées selon une convention géométrique, éclairées par leurs spikes et traces observés. Au-delà de 20 neurones, les nœuds et arêtes sont agrégés par capacité. Les liens lisent les poids effectifs, pas les transmissions individuelles. La trajectoire représente le barycentre pondéré par les traces ; elle ne prétend pas être une anatomie, une projection apprise ou une preuve de cognition. Sans trace, aucune position n'est inventée. La source externe n'est pas assimilée à une mesure SNN.
+Dans la vue fixe : 20 capacités disposées selon une convention géométrique, éclairées par leurs spikes et traces observés. Au-delà de 20 neurones, les nœuds et arêtes sont agrégés par capacité. Les liens lisent les poids effectifs, pas les transmissions individuelles. La trajectoire représente le barycentre pondéré par les traces ; elle ne prétend pas être une anatomie, une projection apprise ou une preuve de cognition. Sans trace, aucune position n'est inventée. La source externe n'est pas assimilée à une mesure SNN.
 
 Les taux bruts, F10=C20, la coactivité séparée et les API historiques restent inchangés. `readOrbeVisualShell()` décrit la coque affichée ; `readOrbeInternalSnapshot()` expose l'état intérieur local et le graphe. Le sélecteur permet aussi de toucher les capacités à travers la coque.
 
@@ -65,7 +65,7 @@ Le noyau est un polyèdre convexe fermé formé par onze demi-espaces. Chaque fa
 
 F0–F9 gardent leurs groupes. F10 lit maintenant C20 (indice 19), auparavant absent de ces groupes. Les onze groupes couvrent les 20 capacités sans chevauchement. Chaque taux utilise les spikes mesurés, rapportés au nombre de pas et de neurones concernés. Une valeur nulle ne fait pas disparaître la face. La coactivité des hubs est affichée séparément.
 
-Dans l'inspecteur, sélectionne F0–F10 pour orienter le polyèdre. En plein écran, un toucher ouvre le même inspecteur compact sans quitter le mode « Orbe seul ». La vue transparente dessine aussi les faces arrière avec une opacité réduite ; la sélection privilégie les faces avant. Le halo historique reste disponible en mode déformable.
+Dans l'inspecteur, sélectionne F0–F10 pour orienter le polyèdre. En plein écran, un toucher ouvre le même inspecteur compact sans quitter le mode « Orbe seul ». La vue transparente dessine aussi les faces arrière avec une opacité réduite ; la sélection privilégie les faces avant. Le halo historique est actif par défaut en mode déformable. Ses particules illustratives ne sont pas des neurones supplémentaires.
 
 Compatibilité : le laboratoire propose v2 (onze groupes, C20) et v1 (dix groupes et coactivité). Le widget historique (schéma 1) garde son contrat. Le changement de contrat invalide le modèle ajusté. Le widget schéma 2, `readOrbeFaceSnapshot()` et `readOrbeGeometrySnapshot()` exposent les nouvelles mesures et les polygones. Aucun changement de poids ou de moteur SNN.
 
