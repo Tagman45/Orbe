@@ -1,0 +1,133 @@
+{
+  "spiking_llm_ttfs.py": {
+    "sha256": "d537622b910dd55d0f1a274da57f6ae4e809713d4ad3b0fea1b1037c896451ff",
+    "bytes": 12942,
+    "lines": 408,
+    "classes": [
+      "SpikingLLMConfig",
+      "TTFSEncoder",
+      "SpikingLinearAttention",
+      "SpikingMLP",
+      "SpikingLLMLayer",
+      "SpikingLLM"
+    ],
+    "functions": [
+      "test_spiking_llm"
+    ]
+  },
+  "dale_fastflow_runner.py": {
+    "sha256": "dd6ab568e4332ee3ab5e1649a356a75ae53dfbbb86ca1ca50318bec875e097c2",
+    "bytes": 22987,
+    "lines": 504,
+    "classes": [
+      "DaleFastFlowRunner"
+    ],
+    "functions": [
+      "test_hallucinations"
+    ]
+  },
+  "topology_generator.py": {
+    "sha256": "4973290871f7400a11b3f46041287e3501401bb3728d58b7d148febfd5f8abe0",
+    "bytes": 14585,
+    "lines": 422,
+    "classes": [
+      "TopologyGenerator"
+    ],
+    "functions": [
+      "run_tests"
+    ]
+  },
+  "hybrid_autoscaler.py": {
+    "sha256": "dfd09f970a457dbee7ceba55a7de721bdf7029e679f5a3cb394ffa36f708707c",
+    "bytes": 12250,
+    "lines": 330,
+    "classes": [
+      "AutoscalerMode",
+      "AutoscalerConfig",
+      "HybridAutoscaler"
+    ],
+    "functions": [
+      "run_tests"
+    ]
+  },
+  "predictive_coding.py": {
+    "sha256": "ea30ddd94f85463053dd783e7f97477bd7e7c8d117bf407de0b980cc5ac0f689",
+    "bytes": 14320,
+    "lines": 419,
+    "classes": [
+      "HierarchyLevel",
+      "PCConfig",
+      "PredictiveCodingHierarchy"
+    ],
+    "functions": [
+      "run_tests"
+    ]
+  },
+  "sparse_kernels.py": {
+    "sha256": "41842add2266d3239cd2d9b282585ffd9120cd2e6d32fc0da705e57e1a31f442",
+    "bytes": 8065,
+    "lines": 231,
+    "classes": [
+      "SparseKernelConfig",
+      "SparseKernel"
+    ],
+    "functions": []
+  },
+  "synaptic_delays.py": {
+    "sha256": "d0b1175f20519d06bf22afd572f70d6ba19cf6e0dc01d89368bb13b297c8b7a3",
+    "bytes": 1797,
+    "lines": 57,
+    "classes": [
+      "SynapticDelayBuffer"
+    ],
+    "functions": []
+  },
+  "thalamus.py": {
+    "sha256": "2adc62aec64dcd06116061613d5de79045d73a488882964ba2d96cb7fe34a954",
+    "bytes": 10238,
+    "lines": 315,
+    "classes": [
+      "ThalamusConfig",
+      "ThalamusHub"
+    ],
+    "functions": [
+      "run_tests"
+    ]
+  },
+  "true_autoscaler.py": {
+    "sha256": "04a619c789da0c6dd0c5211e0ebab0b02abeb12212b6cd3618cefe3cf9022983",
+    "bytes": 6913,
+    "lines": 182,
+    "classes": [
+      "TrueAutoScaler"
+    ],
+    "functions": []
+  },
+  "hardware_autoscaler_v2.py": {
+    "sha256": "ed1692bfa389211fe0dc515c7f19bd986951b8b94edc89e6b1c3e303d32cf99c",
+    "bytes": 10183,
+    "lines": 241,
+    "classes": [
+      "HardwareDetector"
+    ],
+    "functions": [
+      "_bytes_per_neuron"
+    ]
+  },
+  "m11_m12_integration.py": {
+    "sha256": "5e2fa797b6071b7e1da267ad76733fe69ae88431bd9b1babdf345d0941a092d2",
+    "bytes": 6078,
+    "lines": 135,
+    "classes": [],
+    "functions": []
+  },
+  "multi_snn_manager.py": {
+    "sha256": "63becbab0ccb1e3b616d74d4c27050e812f069a079d3c3ab407f848d8dad21da",
+    "bytes": 10754,
+    "lines": 284,
+    "classes": [
+      "MultiSNNManager"
+    ],
+    "functions": []
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "files": {
+    "consciousness_c13.py": {
+      "sha256": "7325b4bb38d2e84d1ee66b39c4665fb706bd65c8983f2fd270fd6f822696ac48",
+      "bytes": 50586
+    },
+    "GENESIS_META_V12_3.py": {
+      "sha256": "8ddcfe7eefb162b2dee56659344395ae3b8e276fbab9e96992be7f270de7310c",
+      "bytes": 2334
+    },
+    "genesis_v16_autonome.py": {
+      "sha256": "4a4ad6dcd2fc502f3c057f274d7c2d09b8c60211d6589d2c513dead4ca8e26f9",
+      "bytes": 18523
+    },
+    "homeostasis.py": {
+      "sha256": "d6b31398b3c8cff5b7f44d7c921cdfc33c96360fe61d976c4f7aa71a41e71fc0",
+      "bytes": 7212
+    },
+    "SNN_MASTER_2026.py": {
+      "sha256": "e0b71b6dd33e68910648a9f58f1a2c55bf9ffe444ebfc53a12c17b71353f77d4",
+      "bytes": 5433
+    },
+    "49_SNN_AUTONOME_100.md": {
+      "sha256": "ea04b053b02e647fd56eaaa3beb910dcfe696b7b08df632c584ed416082744a0",
+      "bytes": 28139
+    },
+    "50_RESULTATS_V16_AUTONOME.md": {
+      "sha256": "9bdadfe758e31aed0ec6ad67ab270aab8bbdbaefe52f384f51518eac920ab653",
+      "bytes": 9438
+    },
+    "57_PREUVES_COMPLETES_FONCTIONS.md": {
+      "sha256": "42ae59ebbc76f1ba1b2c84d345721c08a70ab9e6e748de420bdb0bc5ddf8e0dc",
+      "bytes": 12959
+    }
+  },
+  "checks": {
+    "C13_constant_state_phi": {
+      "10": 0.9999999996085032,
+      "11": 8.342157152926887e-12,
+      "00": 8.34215715292689e-12,
+      "01": 0.9999999996085029
+    },
+    "C13_single_neuron_infinite": true,
+    "C13_constant_state_correct_bit_order_jsd": 0,
+    "meta_sign_flip": {
+      "min": -0.00085,
+      "max": -0.00085,
+      "positive_to_negative": 16
+    },
+    "meta_leak_vs_input_amplitude": [
+      [
+        0,
+        0.5
+      ],
+      [
+        1,
+        0.7310585786300049
+      ],
+      [
+        5,
+        0.999999999986112
+      ],
+      [
+        10,
+        1
+      ]
+    ],
+    "homeostat_constant_rate_0": 1.3807970779778824,
+    "homeostat_constant_rate_1": 0.5000000152299795,
+    "homeostat_flat_cv_permutation": [
+      0.3529411764705883,
+      0.46153846153846156
+    ],
+    "v16_scaling_constants": {
+      "d_exponent": -0.931,
+      "K_exponent": -0.431,
+      "C_exponent": -0.346,
+      "status": "✅ VALIDÉ"
+    },
+    "v16_dense_counts": {
+      "N": 302,
+      "connections_including_diagonal": 91204,
+      "d": 1.0033222591362125,
+      "K": 17.43588190527839,
+      "K_expected": 1.150870675296872,
+      "ratio": 15.150166112956809
+    },
+    "report57_score_possible": [
+      10,
+      40
+    ],
+    "master_latency_0_001_seconds": {
+      "code_label_us": 1,
+      "actual_us": 1000
+    }
+  }
+}

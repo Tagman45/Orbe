@@ -1,0 +1,154 @@
+{
+  "environment": {
+    "torch": "2.10.0+cpu",
+    "cuda": false,
+    "numpy": "2.3.5",
+    "seed": 42
+  },
+  "sources": {
+    "UNIFIED_NEURAL_SYSTEM_v2.py": [
+      49316,
+      "181b04c5dc846e5d083fcd5ba7da21459c6949a76f771211c1ac80ed01123d7b",
+      "PASS"
+    ],
+    "D3_RESULTATS_PARTIELS.md": [
+      5950,
+      "2a1727ace603003ab54b2f06f8117b73d41e3d203b373f768d0bbd2e712df4c7"
+    ],
+    "dynamic_izhikevich.py": [
+      10249,
+      "f53f9ee5354a46c424254d4f010f4d5d384478dbe422470dc5255027cbaed238",
+      "PASS"
+    ],
+    "dynamic_lif.py": [
+      30927,
+      "e2d600f8ddf99f895dd12b452081b57201c5093a0891c4acf90ffd4f63b29622",
+      "IndentationError line 506"
+    ],
+    "auto_max_n.py": [
+      9282,
+      "2f9dfb936b68ef86a4ed1f9d142fe2db87ab66ff10d65af46922785b15dfbc75",
+      "PASS"
+    ],
+    "benchmark_19_snn.py": [
+      24982,
+      "ec09e2fba8ac5ed74d725fab55b7c7e7de14718be1281c0e481558983df96150",
+      "PASS"
+    ],
+    "cpu_orchestrator.py": [
+      16094,
+      "389f14478e88cce0e7bb162de41b5a15199af8ac5000142556eccb1c21cdfa14",
+      "PASS"
+    ],
+    "debug_silent_snn.py": [
+      3003,
+      "680a789988d68f86a46c4454e35e0bf3a6894a3a80b089ce63265717e490bda8",
+      "PASS"
+    ],
+    "device_registry.py": [
+      50404,
+      "89a2f3a55a646f4f81f99be1c66b1b24b750f2b851efb77f66113d790d53cce9",
+      "PASS"
+    ],
+    "dynamicgrowth_onnx.py": [
+      5770,
+      "ba6844e6558025f28aacd23d10473ed291e6a0e94764d9f6d1febe9f2c424809",
+      "PASS"
+    ],
+    "emotional_interconnect_bus_optimized.py": [
+      34394,
+      "9552c4469b6f35d160aef3c9fd0e0419d1f429051ed175a99a541c4791202f9c",
+      "PASS"
+    ],
+    "emotional_interconnect_bus.py": [
+      29464,
+      "86e0ea9c126fa7695e333489f306f913638a57f8b508bd8913606356c16a1fd3",
+      "PASS"
+    ]
+  },
+  "tests": {
+    "unified_neuromod_init": "AttributeError register_buffer",
+    "torch_isscalar_exists": false,
+    "unified_deque_slice": "TypeError",
+    "unified_caps_no_history": {
+      "C1": 3.937340813412436,
+      "C2": 0,
+      "C3": 0,
+      "C4": 1,
+      "C5": 75,
+      "C6": 0,
+      "C7": 60,
+      "C8": 0.00005,
+      "C9": 1,
+      "C10": 5,
+      "C11": 0,
+      "C12": 85,
+      "C13": 0,
+      "C14": 1,
+      "C15": 0.8,
+      "C16": 5,
+      "C17": 0.9,
+      "C18": 0.85,
+      "C19": null,
+      "C20": null
+    },
+    "stdp_mask_and_sign": {
+      "nonzero_after": 2,
+      "formerly_negative": 4.649999709727126e-7,
+      "formerly_zero": 4.749999789055437e-7
+    },
+    "unified_refractory": 4,
+    "dynamic_lif_refractory_after_syntax_only_fix": 8,
+    "dynamic_lif_inhib_test_equal": true,
+    "izh_patterns": [
+      "RS",
+      "FS",
+      "CH",
+      "IB",
+      "LTS",
+      "TC",
+      "RZ"
+    ],
+    "izh_fano_counterexample": {
+      "flat_formula": 0.5012531280517578,
+      "population_count_fano": 2
+    },
+    "growth_recurrence": {
+      "first_spikes": 8,
+      "stored_spikes": 0,
+      "next_v_matches_no_recurrent": true,
+      "growth_factor": 1.0199999809265137
+    },
+    "memory_consolidation": {
+      "count": 7,
+      "first_embedding": [
+        3,
+        1
+      ],
+      "first_metadata": {
+        "id": 0
+      },
+      "first_importance": 0
+    },
+    "text_encoding_anagrams_equal": true,
+    "phi_common_drive_fallback": 3.9999999999999996,
+    "auto_max_n_shape_failure": {
+      "reported_max": 4,
+      "factory_calls": [
+        8,
+        4
+      ]
+    },
+    "D3_recalc": {
+      "n": 10,
+      "pearson_alpha_kl": -0.07844751206376782,
+      "family_means": {
+        "BLOOM": 0.4302,
+        "GPT-2": 0.3946,
+        "GPT-Neo/OPT": 0.8618499999999999,
+        "Pythia": 0.40643333333333337
+      }
+    }
+  },
+  "originals_unchanged": true
+}

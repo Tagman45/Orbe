@@ -1,0 +1,7 @@
+# Reconstruction sans LLM
+P0 : restaurer le rendu unique et l'intérieur lisible, onze faces géométriquement valides et équilibrées, transparence, gros points lumineux, sémantique des couleurs. Mesurer aires 3D, pixels, causalité activité→forme. Préserver les sauvegardes et mémoires.
+P1 : séparer les registres de capacités mars et mesures décembre ; données mesurées avec unité, fenêtre, validité et incertitude. Corriger LIF/Izhikevich, réfractaire, Dale, STDP et métriques. Commencer par deux moteurs puis quatre modules C13, étendre uniquement après preuve. Bus événementiel causal et thalamus avec seuil réel.
+P1 : SOSC comme observateur, non comme constante universelle ; mesurer K, η, ρ, β, MC, TTI, OSI, SVD, TIN. Régulation critique, bursts et prédiction de crash sur graines réservées. Neuromodulation avec récompense réelle.
+P2 : mémoire épisodique atomique, World Model action-conditionné, prédiction hiérarchique réellement entraînable, motivation, sommeil/rejeu, autoportrait appris, essais d'ablation et tests de généralisation.
+P3 : topologies creuses, délais paramétriques, adaptation matérielle avec budget réel, conservation des états en redimensionnement, Worker/WASM/WebGPU. Ne pas considérer la présence DirectML comme preuve NPU. D2/LLM restent séparés.
+Tests : ne pas confondre syntaxe, tests unitaires, métriques scientifiques et performances réelles. Comparer CPU/GPU et appareils physiques. Reproduire les résultats SOSC et les sources absentes avant de valider les coefficients historiques.

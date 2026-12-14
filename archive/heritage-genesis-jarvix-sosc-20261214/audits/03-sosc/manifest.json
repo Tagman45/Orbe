@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "task_id": "orbe-sosc-heritage-20261214",
+  "scope_id": "v1",
+  "base_commit": "df4d8f9c5089266ec34e3db954ed33518a3f21b1",
+  "requirements": [
+    {
+      "id": "R1",
+      "status": "PASS",
+      "evidence_ids": [
+        "E1",
+        "E2"
+      ],
+      "note": "Douze fichiers inventores et empreintes conservees"
+    },
+    {
+      "id": "R2",
+      "status": "PASS",
+      "evidence_ids": [
+        "E2",
+        "E4"
+      ],
+      "note": "Contre-verification formelle, pas reproduction des correlations historiques"
+    },
+    {
+      "id": "R3",
+      "status": "PASS",
+      "evidence_ids": [
+        "E2",
+        "E3"
+      ],
+      "note": "Tests cibles sur CPU, fixtures documentees"
+    },
+    {
+      "id": "R4",
+      "status": "PASS",
+      "evidence_ids": [
+        "E4"
+      ],
+      "note": "Plan propose, LLM hors integration"
+    },
+    {
+      "id": "R5",
+      "status": "OPEN",
+      "evidence_ids": [
+        "E4"
+      ],
+      "note": "Scripts SOSC_v4 et donnees absents"
+    },
+    {
+      "id": "R6",
+      "status": "OPEN",
+      "evidence_ids": [
+        "E4"
+      ],
+      "note": "Publication distante non faite au moment de ce manifeste; recu separe requis"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "QR ne peut atteindre 0.8 selon les definitions fournies",
+      "status": "OBSERVED",
+      "evidence_ids": [
+        "E2",
+        "E4"
+      ]
+    },
+    {
+      "id": "C2",
+      "text": "Les correlations historiques K et TIN ne sont pas reproduites",
+      "status": "UNVERIFIED",
+      "evidence_ids": [],
+      "note": "Donnees et scripts SOSC originaux absents"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E1",
+      "path": "inventory.json",
+      "sha256": "08a02f5a13900f7a386c1484bc2b8f53f4906ff5dd9c0f1403577f595553f416",
+      "description": "Inventaire AST des douze fichiers originaux"
+    },
+    {
+      "id": "E2",
+      "path": "checks.json",
+      "sha256": "faf35f4c58977c5ae034ea8f8de0831892a96e6c63b98d108dcbfd7570dd477c",
+      "description": "Contre-tests CPU et calculs; empreintes avant/apres"
+    },
+    {
+      "id": "E3",
+      "path": "check.py",
+      "sha256": "1fa232fee95abd736cde3158001eb7ba78d1f8bb56edabcb728ee0d149895b59",
+      "description": "Script de reproduction des controles"
+    },
+    {
+      "id": "E4",
+      "path": "report.md",
+      "sha256": "4914868dec6660b66bdffdb51e35389f8ff8d36cdfad342e5903d0175d83c858",
+      "description": "Rapport et plan de transfert"
+    }
+  ],
+  "steps": [
+    {
+      "id": "S1",
+      "input_state": "sources recues",
+      "output_state": "inventaire",
+      "expected_change": "Empreintes et syntaxe",
+      "affected_requirement_ids": [
+        "R1"
+      ],
+      "check_evidence_ids": [
+        "E1"
+      ],
+      "remaining_issue_ids": [
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ]
+    },
+    {
+      "id": "S2",
+      "input_state": "formules brutes",
+      "output_state": "contre-verification",
+      "expected_change": "Tester definitions et bornes",
+      "affected_requirement_ids": [
+        "R2",
+        "R5"
+      ],
+      "check_evidence_ids": [
+        "E2",
+        "E4"
+      ],
+      "remaining_issue_ids": [
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ]
+    },
+    {
+      "id": "S3",
+      "input_state": "code inventorie",
+      "output_state": "tests CPU",
+      "expected_change": "Contre-exemples cibles",
+      "affected_requirement_ids": [
+        "R3"
+      ],
+      "check_evidence_ids": [
+        "E2",
+        "E3"
+      ],
+      "remaining_issue_ids": [
+        "R4",
+        "R5",
+        "R6"
+      ]
+    },
+    {
+      "id": "S4",
+      "input_state": "resultats",
+      "output_state": "rapport",
+      "expected_change": "Plan de transfert et limites",
+      "affected_requirement_ids": [
+        "R4"
+      ],
+      "check_evidence_ids": [
+        "E4"
+      ],
+      "remaining_issue_ids": [
+        "R5",
+        "R6"
+      ]
+    },
+    {
+      "id": "S5",
+      "input_state": "archive locale",
+      "output_state": "archive locale",
+      "expected_change": "Publication et relecture distantes",
+      "affected_requirement_ids": [
+        "R6"
+      ],
+      "check_evidence_ids": [
+        "E4"
+      ],
+      "remaining_issue_ids": [
+        "R5",
+        "R6"
+      ],
+      "stop_note": "Recu de publication a conserver separement"
+    }
+  ]
+}

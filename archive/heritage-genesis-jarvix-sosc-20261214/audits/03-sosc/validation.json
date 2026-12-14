@@ -1,0 +1,21 @@
+{
+  "status": "STRUCTURAL_CHECK_PASSED",
+  "mode": "archive",
+  "errors": [],
+  "artifact_ids_checked": [
+    "E1",
+    "E2",
+    "E3",
+    "E4"
+  ],
+  "required_unresolved_ids": [
+    "R5",
+    "R6"
+  ],
+  "optional_unresolved_ids": [],
+  "unverified_claim_ids": [
+    "C2"
+  ],
+  "semantic_truth_verified": null,
+  "source_independence_verified": null
+}
