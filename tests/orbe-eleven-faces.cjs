@@ -1,0 +1,52 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'..'),pre='versions/genesis-adaptive-20261214/';
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+function boot(html,extra){
+ const ids=new Map(),storageMap=new Map(),timers=[],intervals=[],listeners={};let next,document;
+ class E{
+ constructor(){this.children=[];this.dataset={};this.style={};this.value='';this.disabled=false;this.checked=false;this.clientWidth=377;this.clientHeight=605;this.hidden=false;this.open=false;this.listeners={};this.textContent='';this.scrollTop=0;const set=new Set();this.classList={add:x=>set.add(x),remove:x=>set.delete(x),contains:x=>set.has(x),toggle:x=>set.has(x)?(set.delete(x),false):(set.add(x),true)};}
+ append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}contains(a){return this.children.includes(a)}setAttribute(k,v){this[k]=v}addEventListener(k,f){(this.listeners[k]??=[]).push(f)}focus(){document.activeElement=this}blur(){document.activeElement=null}querySelector(){return new E()}scrollIntoView(){}setPointerCapture(){}getBoundingClientRect(){return{left:0,top:0}}click(){this.focus();this.onclick?.();for(const f of this.listeners.click||[])f()}getContext(){return new Proxy({},{get:(o,k)=>k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});}
+ }
+ for(const match of html.matchAll(/<([a-z][\w-]*)\b[^>]*\bid="([^"]+)"[^>]*>/gi)){let e=new E();e.hidden=/\shidden\b/.test(match[0]);e.open=/\sopen\b/.test(match[0]);e.tagName=match[1].toUpperCase();ids.set(match[2],e)}
+ document={getElementById:id=>{if(!ids.has(id))throw Error('missing '+id);return ids.get(id)},querySelectorAll:()=>[],createElement:()=>new E(),body:new E(),activeElement:null};
+ const e=id=>document.getElementById(id);
+ const storage={getItem:k=>storageMap.get(k)??null,setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)};
+ const ctx={document,navigator:{},devicePixelRatio:1,requestAnimationFrame:f=>{next=f},performance:{now:()=>Date.now()},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},setInterval:f=>{intervals.push(f);return intervals.length},console:{log(){},warn(){},error(){}},localStorage:storage,addEventListener(k,f){(listeners[k]??=[]).push(f)},isSecureContext:true};
+ const args={window:ctx,globalThis:ctx,document,navigator:ctx.navigator,devicePixelRatio:1,requestAnimationFrame:ctx.requestAnimationFrame,performance:ctx.performance,setTimeout:ctx.setTimeout,clearTimeout:ctx.clearTimeout,setInterval:ctx.setInterval,confirm:()=>true,console:ctx.console};
+ const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.trim()).join('\n');
+ // Function scope stands in for browser global lexical environment.
+ const body=inline.replace('const SNN=globalThis.GenesisSNN;','const GenesisFaceReadout=globalThis.GenesisFaceReadout,GenesisHendecahedron=globalThis.GenesisHendecahedron;\nconst SNN=globalThis.GenesisSNN;')+extra;
+ const x=new Function(...Object.keys(args),body+'\nreturn {read:()=>({n,shape:!!shape,rev:model.revision,ticks:activeSnn.ticks,openMenu,inspectedFace}),draw,hit:()=>hitFaces,record:recordSpike,reset:resetVoiceWindow,configure,geometryFor,shape:()=>shape,weights:()=>W};')(...Object.values(args));
+ let f=0;const advance=(count=1)=>{for(let i=0;i<count;i++){next(++f*17);while(timers.length)timers.shift()();}};
+ return {ctx,x,e,document,storageMap,advance,intervals};
+}
+function tests(preview,expected){
+ const html=read(preview?pre+'index.html':'index.html');
+ const extra=preview?'\n'+read(pre+'adaptive-runtime.js')+'\nconst GenesisAdaptive=globalThis.GenesisAdaptive;\n'+read(pre+'adaptive-ui-faces.js'):'';
+ const {ctx,x,e,document,storageMap,advance,intervals}=boot(html,extra),results=[];
+ const test=(label,fn)=>{fn();results.push(label);};
+ const eq=(a,b)=>assert.equal(a,b);
+ const H=ctx.GenesisHendecahedron,F=ctx.GenesisFaceReadout;
+ const ref=()=>ctx.readOrbeGeometrySnapshot(),snap=()=>ctx.readOrbeFaceSnapshot();
+ const tap=i=>{const face=x.hit().find(f=>i===undefined||f.i===i);assert(face,'face visible');const event={clientX:face.points.reduce((a,p)=>a+p[0],0)/face.points.length,clientY:face.points.reduce((a,p)=>a+p[1],0)/face.points.length,pointerId:1};e('cv').onpointerdown(event);e('cv').onpointerup(event);return face.i;};
+ test('reference not measured',()=>{eq(ref().status,'référence');eq(ref().rates,null);eq(ref().faces.length,11);eq(snap(),null);assert(e('orbe-drawer').hidden);});
+ test('disjoint complete group assignment',()=>{assert.deepEqual(F.groups.flat().slice().sort((a,b)=>a-b),Array.from({length:20},(_,i)=>i));assert.deepEqual(F.groups[10],[19]);});
+ test('C20 alone lights F10 with no hub coactivity',()=>{x.reset();for(let i=0;i<12;i++){const f=new Uint32Array(80);f[19*4+2]=1;x.record(f);}const s=snap();eq(s.rates[10],1);eq(s.coactivity,0);eq(s.active,1);eq(ctx.readOrbeWidgetSnapshot().levels[10],0);eq(ctx.readOrbeWidgetSnapshot(2).rates[10],1);eq(ref().faces.length,11);eq(ref().audit.euler,2);});
+ test('coactivity alone is not F10',()=>{x.reset();for(let i=0;i<12;i++){const f=new Uint32Array(80);if(i===0)f[2*4+2]=1;if(i===2)f[5*4+2]=1;x.record(f);}eq(snap().rates[10],0);assert(snap().coactivity>0);});
+ test('silence remains a measured solid',()=>{x.reset();for(let i=0;i<12;i++)x.record(new Uint32Array(80));eq(ref().status,'mesuré');assert(ref().rates.every(v=>v===0));eq(ref().faces.length,11);eq(e('stat-fired').textContent,'0');});
+ test('raw and projected replicas agree',()=>{for(const copies of [1,4,16,256]){const raw=new Uint32Array(80*copies);for(let i=0;i<20;i++)for(let j=0;j<copies;j++)raw[4*(i*copies+j)+2]=+(j%3===0);const projected=ctx.GenesisDiagnostics.projectState(raw,copies);assert.deepEqual(F.measure([raw],copies),F.measure([projected],copies));}});
+ test('geometry cached across animation frames',()=>{const before=x.geometryFor();advance(2);eq(x.geometryFor(),before);});
+ test('all eleven faces directly orientable and selectable',()=>{e('orbe-activity').click();eq(e('edu-face-picker').children.length,11);for(let i=0;i<11;i++){e('edu-face-picker').children[i].click();advance(1);eq(tap(i),i);eq(x.read().inspectedFace,i);assert(!e('edu-inspector').hidden);}e('drawer-close').click();});
+ test('normal and clean-mode touch',()=>{advance(1);const i=tap();eq(x.read().inspectedFace,i);e('drawer-close').click();e('orbe-full').click();assert(document.body.classList.contains('clean'));advance(1);const j=tap();eq(x.read().inspectedFace,j);assert(!e('orbe-drawer').hidden);assert(document.body.classList.contains('clean'));e('drawer-close').click();assert(e('orbe-drawer').hidden);e('leave-clean').click();assert(!document.body.classList.contains('clean'));});
+ test('rotation gesture not a selection',()=>{advance(1);const ev={clientX:180,clientY:280,pointerId:1};e('cv').onpointerdown(ev);e('cv').onpointermove({...ev,clientX:220});e('cv').onpointerup({...ev,clientX:220});assert(e('orbe-drawer').hidden);});
+ test('menus and zoom preserved',()=>{e('orbe-functions').click();e('zoom-in').click();eq(e('zoom-value').textContent,'125 %');for(let i=0;i<(preview?6:4);i++){e('orbe-menu-'+i).click();assert(!e('orbe-panel-'+i).hidden);assert(e('edu-inspector').hidden);}e('drawer-close').click();});
+ test('question replay matches old measured trace and v2 group counts',()=>{e('question').value=expected===1?"Comment une batterie stocke-t-elle l'énergie ?":"Pourquoi une étoile brille ?";e('question-form').onsubmit({preventDefault(){}});assert(x.read().shape);const shape=x.shape(),s=snap();eq(s.source,'replay');assert.deepEqual(s.rates,F.measure(shape.frames,x.read().n/20));assert.deepEqual(ctx.readOrbeWidgetSnapshot().levels,shape.levels);eq(s.coactivity,shape.rates[10]);assert(ref().faces.length===11);const copy=ctx.readOrbeFaceSnapshot();copy.rates[10]=123;assert(snap().rates[10]<=1);});
+ if(preview){
+ test('adaptive sleep and both consolidation outcomes preserved',()=>{e('cycle-enable').checked=true;e('cycle-enable').onchange();e('learn-local').checked=true;e('remember-good').click();e('remember-good').click();const key='genesis.preview.20261214.genesis-adaptive-v1';eq(JSON.parse(storageMap.get(key)).queue.length,1);e('back-live').click();e('cycle-mode').value='nrem';e('cycle-mode').onchange();advance(550);const q=JSON.parse(storageMap.get(key)).queue[0];eq(q.status,expected?'accepted':'rejected');eq(x.read().rev,expected?1:0);});
+ test('LLM without GPU keeps SNN',()=>{e('llm-load').click();assert(/WebGPU\/Worker absent/.test(e('llm-status').textContent));});
+ }else e('back-live').click();
+ test('external input marked reference, never invented F10',()=>{ctx.updateLLMState({activities:Array(20).fill(1),tokensPerSecond:80});eq(snap(),null);eq(ref().status,'référence');eq(ref().rates,null);});
+ test('network resize keeps groups and clears measurement',()=>{x.configure(80,'q10',null);eq(x.read().n,80);eq(snap(),null);eq(ref().faces.length,11);});
+ return {preview,expected,passed:results,geometry:ref().audit};
+}
+console.log(JSON.stringify([tests(false,0),tests(true,0),tests(true,1)],null,2));

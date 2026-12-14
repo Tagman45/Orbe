@@ -75,7 +75,19 @@ body.clean #orbe-drawer,body.clean .orbe-quick{display:none!important}
  .orbe-scene canvas{height:clamp(180px,64svh,360px)}
  body.clean .orbe-scene canvas{height:100dvh}
 }
-</style></head><body><main><section class="orbe-stage" aria-labelledby="orbe-title"><header><div class="orbe-brand"><p class="orbe-kicker">GENESIS · réseau local</p><h1 id="orbe-title">Orbe</h1></div><a class="orbe-version-link" href="versions/genesis-adaptive-20261214/">Préversion</a></header><div class="orbe-scene"><canvas id="cv" aria-label="Autoportrait du réseau neuronal, en 11 zones"></canvas><dl class="orbe-stats" aria-label="Activité des neurones"><dt>Neurones SNN</dt><dd id="stat-neurons">20</dd><dt id="stat-fired-label">Actifs (12 pas)</dt><dd id="stat-fired">—</dd><dt>Vue</dt><dd id="stat-source">Direct</dd></dl></div><form id="question-form" class="question-box"><label for="question">Parle à l’Orbe</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Envoyer</button></form><div class="orbe-voice" id="orbe-voice" data-view="direct"><strong id="orbe-voice-state">En observation</strong><p id="orbe-voice-text" role="status" aria-atomic="true">L’Orbe attend un signal stable avant de s’exprimer.</p><div id="question-info" class="question-info" role="status">Le noyau montre les impulsions du réseau.</div><p class="question-result" id="question-result" hidden></p></div><nav class="orbe-quick" aria-label="Commandes rapides"><button type="button" id="orbe-activity" aria-controls="orbe-drawer" aria-expanded="false">Activité</button><button type="button" id="orbe-functions" aria-controls="orbe-drawer" aria-expanded="false">Fonctions</button><button type="button" id="orbe-full">Plein écran</button></nav></section><div class="orbe-actions" id="orbe-replay-actions" hidden><button type="button" id="back-live" hidden>Revenir au direct</button></div><aside id="orbe-drawer" aria-labelledby="orbe-drawer-title" hidden><div class="orbe-drawer-head"><h2 id="orbe-drawer-title">Fonctions GENESIS</h2><button type="button" id="drawer-close" aria-label="Fermer les fonctions">Fermer ×</button></div><nav class="orbe-menu" aria-label="Options d’Orbe"><button type="button" id="orbe-inspect-menu" aria-controls="edu-inspector" aria-expanded="false">Inspecteur</button><button type="button" id="orbe-menu-0" aria-expanded="false" aria-controls="orbe-panel-0">Vue</button><button type="button" id="orbe-menu-1" aria-expanded="false" aria-controls="orbe-panel-1">Réseau</button><button type="button" id="orbe-menu-2" aria-expanded="false" aria-controls="orbe-panel-2">Prédiction</button><button type="button" id="orbe-menu-3" aria-expanded="false" aria-controls="orbe-panel-3">Mémoire</button></nav><details id="edu-inspector" aria-label="Inspecteur pédagogique" hidden><summary>Comprendre le réseau</summary><div id="edu-tabs"></div><p id="edu-source"></p><div id="edu-data"></div><details><summary>Calcul, interprétation et limites</summary><p id="edu-method"></p></details><details><summary>Historique des observations</summary><pre id="edu-history"></pre></details></details><section class="orbe-menu-panel" id="orbe-panel-0" aria-labelledby="orbe-menu-0" hidden><div class="zoom-bar" aria-label="Zoom de l’Orbe"><label for="orbe-zoom">Zoom</label><button type="button" id="zoom-out" aria-label="Réduire le zoom">−</button><input id="orbe-zoom" type="range" min="0.75" max="3" step="0.05" value="1"><button type="button" id="zoom-in" aria-label="Agrandir l’Orbe">+</button><output id="zoom-value" for="orbe-zoom">100 %</output><button type="button" id="zoom-reset" aria-label="Réinitialiser le zoom à 100 %" title="Réinitialiser le zoom">↺</button></div><button type="button" id="clean">Orbe seul</button><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output></label><footer id="status">Simulation locale — aucune connexion au LLM</footer></section><section class="orbe-menu-panel" id="orbe-panel-1" aria-labelledby="orbe-menu-1" hidden><details class="diag" id="diagnostics"><summary>Poids et spikes · <span id="alpha-badge">α_w —</span></summary><div class="diag-row"><label for="rho-target">Rayon spectral cible ρ(W)</label><input id="rho-target" type="range" min="0.60" max="1.50" step="0.01" value="1.04"><output id="rho-value" for="rho-target">1,04</output><button type="button" id="apply-rho">Appliquer</button><button type="button" id="reset-rho">Poids d’origine</button></div><div class="diag-row"><label for="neuron-count">Neurones</label><select id="neuron-count"><option value="20">20</option><option value="80">80 · 4 par capacité</option><option value="100">100</option><option value="160">160</option><option value="200">200</option><option value="300">300</option><option value="320">320</option><option value="640">640</option><option value="1280">1 280</option><option value="2560">2 560</option><option value="5120">5 120</option></select><label for="weight-format">Poids</label><select id="weight-format"><option value="q10">Q10 original</option><option value="auto">Auto</option><option value="8">INT8</option><option value="4">INT4</option><option value="2">INT2</option></select><button type="button" id="apply-architecture">Appliquer réseau</button><button type="button" id="max-neurons">Max mesuré</button></div><p id="capacity-info" role="status"></p><p id="matrix-info"></p><p id="precision-info"></p><div class="diag-row"><button type="button" id="capture-spikes">Capturer 240 pas</button><button type="button" id="export-spikes" disabled>Exporter JSON</button></div><p id="trace-status" role="status">Mesure sur le SNN en direct, sans question ni télémétrie externe.</p></details><details class="diag" id="agent-box"><summary>Agent piloté par le SNN</summary><p>Le SNN vote à partir de ses spikes. L’agent ne fait qu’exécuter un réglage local après les garde-fous.</p><div class="diag-row"><button type="button" id="snn-decide">Demander une décision au SNN</button><label for="snn-auto"><input type="checkbox" id="snn-auto"> Ajuster après une question ou une capture</label></div><label for="snn-autolive"><input type="checkbox" id="snn-autolive"> Adapter en direct après un vote stable</label><p id="snn-decision" role="status">En attente d’activité observée.</p></details></section><section class="orbe-menu-panel" id="orbe-panel-2" aria-labelledby="orbe-menu-2" hidden><details class="world-box" id="world-lab"><summary>Modèle prédictif · laboratoire</summary><p>Le modèle apprend sur le simulateur. Il prédit les faces sur la prochaine demi-seconde simulée, pas le sens de ta question.</p><div class="world-controls"><button type="button" id="world-train">Entraîner le prédicteur</button><button type="button" id="world-reset">Repartir de zéro</button></div><div class="world-controls"><label for="world-action">Action</label><select id="world-action"></select><button type="button" id="world-predict" disabled>Prédire</button><button type="button" id="world-observe" disabled>Observer le SNN</button><button type="button" id="world-compare" disabled>Prédire et mesurer</button></div><p id="world-score" role="status">Prédicteur non entraîné.</p><p id="world-state">État du labo : repos.</p><p id="world-explanation" role="status"></p><ul id="world-readout" class="world-readout" aria-label="Valeurs prédites et observées par face"></ul></details></section><section class="orbe-menu-panel" id="orbe-panel-3" aria-labelledby="orbe-menu-3" hidden><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><label for="learn-local"><input id="learn-local" type="checkbox"> Apprendre de mes retours</label><p id="learning-status" role="status">Apprentissage désactivé.</p><button id="reset-learning" type="button">Réinitialiser les poids appris</button><ul id="memory-matches" aria-label="Expériences liées"></ul></details></section></aside><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
+
+/* Eleven-face solid and accessible inspection in clean mode. */
+#edu-face-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:6px 0}
+#edu-face-picker[hidden]{display:none!important}
+@media(max-width:600px){#orbe-drawer[data-view="inspect"]{max-height:43vh;max-height:43dvh;}}
+#edu-face-picker button{margin:0;padding:4px 1px;min-height:44px;font-size:.8rem}
+#edu-face-picker button[aria-pressed=true]{border-color:#a7eaff;background:#183245;color:#fff}
+body.clean #orbe-drawer:not([hidden]),body.clean #orbe-drawer #edu-inspector:not([hidden]){display:block!important}
+body.clean #edu-face-picker:not([hidden]){display:grid!important}
+body.clean #orbe-drawer .orbe-drawer-head{display:flex}
+body.clean #orbe-drawer .orbe-menu{display:none!important}
+body.clean #orbe-drawer #edu-inspector [hidden]{display:none!important}
+</style></head><body><main><section class="orbe-stage" aria-labelledby="orbe-title"><header><div class="orbe-brand"><p class="orbe-kicker">GENESIS · réseau local</p><h1 id="orbe-title">Orbe</h1></div><a class="orbe-version-link" href="versions/genesis-adaptive-20261214/">Préversion</a></header><div class="orbe-scene"><canvas id="cv" aria-label="Polyèdre adaptatif du réseau, onze faces géométriques"></canvas><dl class="orbe-stats" aria-label="Activité des neurones"><dt>Neurones SNN</dt><dd id="stat-neurons">20</dd><dt id="stat-fired-label">Actifs (12 pas)</dt><dd id="stat-fired">—</dd><dt>Vue</dt><dd id="stat-source">Direct</dd><dt>Faces</dt><dd id="stat-geometry">11 · référence</dd></dl></div><form id="question-form" class="question-box"><label for="question">Parle à l’Orbe</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Envoyer</button></form><div class="orbe-voice" id="orbe-voice" data-view="direct"><strong id="orbe-voice-state">En observation</strong><p id="orbe-voice-text" role="status" aria-atomic="true">L’Orbe attend un signal stable avant de s’exprimer.</p><div id="question-info" class="question-info" role="status">Le noyau montre les impulsions du réseau.</div><p class="question-result" id="question-result" hidden></p></div><nav class="orbe-quick" aria-label="Commandes rapides"><button type="button" id="orbe-activity" aria-controls="orbe-drawer" aria-expanded="false">Activité</button><button type="button" id="orbe-functions" aria-controls="orbe-drawer" aria-expanded="false">Fonctions</button><button type="button" id="orbe-full">Plein écran</button></nav></section><div class="orbe-actions" id="orbe-replay-actions" hidden><button type="button" id="back-live" hidden>Revenir au direct</button></div><aside id="orbe-drawer" aria-labelledby="orbe-drawer-title" hidden><div class="orbe-drawer-head"><h2 id="orbe-drawer-title">Fonctions GENESIS</h2><button type="button" id="drawer-close" aria-label="Fermer les fonctions">Fermer ×</button></div><nav class="orbe-menu" aria-label="Options d’Orbe"><button type="button" id="orbe-inspect-menu" aria-controls="edu-inspector" aria-expanded="false">Inspecteur</button><button type="button" id="orbe-menu-0" aria-expanded="false" aria-controls="orbe-panel-0">Vue</button><button type="button" id="orbe-menu-1" aria-expanded="false" aria-controls="orbe-panel-1">Réseau</button><button type="button" id="orbe-menu-2" aria-expanded="false" aria-controls="orbe-panel-2">Prédiction</button><button type="button" id="orbe-menu-3" aria-expanded="false" aria-controls="orbe-panel-3">Mémoire</button></nav><details id="edu-inspector" aria-label="Inspecteur pédagogique" hidden><summary>Comprendre le réseau</summary><div id="edu-tabs"></div><nav id="edu-face-picker" aria-label="Sélectionner et orienter une face" hidden></nav><p id="edu-source"></p><div id="edu-data"></div><details><summary>Calcul, interprétation et limites</summary><p id="edu-method"></p></details><details><summary>Historique des observations</summary><pre id="edu-history"></pre></details></details><section class="orbe-menu-panel" id="orbe-panel-0" aria-labelledby="orbe-menu-0" hidden><div class="zoom-bar" aria-label="Zoom de l’Orbe"><label for="orbe-zoom">Zoom</label><button type="button" id="zoom-out" aria-label="Réduire le zoom">−</button><input id="orbe-zoom" type="range" min="0.75" max="3" step="0.05" value="1"><button type="button" id="zoom-in" aria-label="Agrandir l’Orbe">+</button><output id="zoom-value" for="orbe-zoom">100 %</output><button type="button" id="zoom-reset" aria-label="Réinitialiser le zoom à 100 %" title="Réinitialiser le zoom">↺</button></div><button type="button" id="clean">Orbe seul</button><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output></label><footer id="status">Simulation locale — aucune connexion au LLM</footer></section><section class="orbe-menu-panel" id="orbe-panel-1" aria-labelledby="orbe-menu-1" hidden><details class="diag" id="diagnostics"><summary>Poids et spikes · <span id="alpha-badge">α_w —</span></summary><div class="diag-row"><label for="rho-target">Rayon spectral cible ρ(W)</label><input id="rho-target" type="range" min="0.60" max="1.50" step="0.01" value="1.04"><output id="rho-value" for="rho-target">1,04</output><button type="button" id="apply-rho">Appliquer</button><button type="button" id="reset-rho">Poids d’origine</button></div><div class="diag-row"><label for="neuron-count">Neurones</label><select id="neuron-count"><option value="20">20</option><option value="80">80 · 4 par capacité</option><option value="100">100</option><option value="160">160</option><option value="200">200</option><option value="300">300</option><option value="320">320</option><option value="640">640</option><option value="1280">1 280</option><option value="2560">2 560</option><option value="5120">5 120</option></select><label for="weight-format">Poids</label><select id="weight-format"><option value="q10">Q10 original</option><option value="auto">Auto</option><option value="8">INT8</option><option value="4">INT4</option><option value="2">INT2</option></select><button type="button" id="apply-architecture">Appliquer réseau</button><button type="button" id="max-neurons">Max mesuré</button></div><p id="capacity-info" role="status"></p><p id="matrix-info"></p><p id="precision-info"></p><div class="diag-row"><button type="button" id="capture-spikes">Capturer 240 pas</button><button type="button" id="export-spikes" disabled>Exporter JSON</button></div><p id="trace-status" role="status">Mesure sur le SNN en direct, sans question ni télémétrie externe.</p></details><details class="diag" id="agent-box"><summary>Agent piloté par le SNN</summary><p>Le SNN vote à partir de ses spikes. L’agent ne fait qu’exécuter un réglage local après les garde-fous.</p><div class="diag-row"><button type="button" id="snn-decide">Demander une décision au SNN</button><label for="snn-auto"><input type="checkbox" id="snn-auto"> Ajuster après une question ou une capture</label></div><label for="snn-autolive"><input type="checkbox" id="snn-autolive"> Adapter en direct après un vote stable</label><p id="snn-decision" role="status">En attente d’activité observée.</p></details></section><section class="orbe-menu-panel" id="orbe-panel-2" aria-labelledby="orbe-menu-2" hidden><details class="world-box" id="world-lab"><summary>Modèle prédictif · laboratoire</summary><p>Le modèle historique prédit dix groupes et la coactivité des hubs (ancien F10) sur 0,5 s simulée, pas le sens de ta question. La nouvelle face F10 (C20) n’est pas encore sa cible.</p><div class="world-controls"><button type="button" id="world-train">Entraîner le prédicteur</button><button type="button" id="world-reset">Repartir de zéro</button></div><div class="world-controls"><label for="world-action">Action</label><select id="world-action"></select><button type="button" id="world-predict" disabled>Prédire</button><button type="button" id="world-observe" disabled>Observer le SNN</button><button type="button" id="world-compare" disabled>Prédire et mesurer</button></div><p id="world-score" role="status">Prédicteur non entraîné.</p><p id="world-state">État du labo : repos.</p><p id="world-explanation" role="status"></p><ul id="world-readout" class="world-readout" aria-label="Valeurs prédites et observées par face"></ul></details></section><section class="orbe-menu-panel" id="orbe-panel-3" aria-labelledby="orbe-menu-3" hidden><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><label for="learn-local"><input id="learn-local" type="checkbox"> Apprendre de mes retours</label><p id="learning-status" role="status">Apprentissage désactivé.</p><button id="reset-learning" type="button">Réinitialiser les poids appris</button><ul id="memory-matches" aria-label="Expériences liées"></ul></details></section></aside><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
 /* GENESIS: fixed-point adaptive LIF. JS is the reference; WebGPU is optional. */
 ((host) => {
   'use strict';
@@ -849,6 +861,113 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   }
   host.GenesisWorld=Object.freeze({actions,names,blank,observe,episode,predict,fit,calibrate,mae,explain,T});
 })(globalThis);
+
+/* GENESIS research: 11 exact half-spaces, rational vertices, honest activity mapping.
+   Floating point is used only for the support quantization and rendering/diagnostics.
+   No dependency, no neural engine mutation. */
+(function(root){
+'use strict';
+const N=11,SCALE=10000,GAIN=.6;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const plus=(a,b)=>a.map((v,i)=>v+b[i]),minus=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
+const abs=a=>a<0n?-a:a;
+function gcd(a,b){a=abs(a);b=abs(b);while(b!==0n){const t=a%b;a=b;b=t;}return a;}
+const ring=[[90,0,45],[28,85,45],[-72,53,45],[-72,-53,45],[28,-85,45]];
+const directions=Object.freeze(ring.concat(ring.map(a=>a.map(v=>-v)),[[0,0,100]]).map(a=>Object.freeze(a)));
+const lens=directions.map(a=>Math.hypot(...a));
+const normals=Object.freeze(directions.map((a,i)=>Object.freeze(mul(a,1/lens[i]))));
+const ints=directions.map(a=>a.map(BigInt));
+const triples=[];
+for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)for(let k=j+1;k<N;k++){
+ const a=ints[i],b=ints[j],c=ints[k],p=cross(b,c),q=cross(c,a),s=cross(a,b),d=dot(a,p);
+ if(d!==0n)triples.push({i,j,k,p,q,s,d});
+}
+const bases=ints.map(n=>{const u=cross(n[0]===0n&&n[1]===0n?[1n,0n,0n]:[0n,0n,1n],n);return [u,cross(n,u)];});
+function support(rates){
+ if(!rates||rates.length!==N||Array.from(rates).some(x=>!Number.isFinite(x)||x<0||x>1))throw RangeError('11 measured rates in [0,1] required');
+ const H=Array.from(rates,(x,i)=>Math.round(SCALE*lens[i]*(1+GAIN*Math.sqrt(x))));
+ return {H,h:H.map((x,i)=>x/(SCALE*lens[i]))};
+}
+function rational(p,d){
+ if(d<0n){p=mul(p,-1n);d=-d;}
+ const g=p.reduce((a,b)=>gcd(a,b),d);
+ return {p:p.map(x=>x/g),d:d/g};
+}
+const key=v=>v.p.join(',')+'/'+v.d;
+const half=(x,y)=>(y>0n||(y===0n&&x>=0n))?0:1;
+function mesh(rates){
+ const {H,h}=support(rates),B=H.map(BigInt),map=new Map();
+ for(const {i,j,k,p,q,s,d} of triples){
+  const v=rational(plus(plus(mul(p,B[i]),mul(q,B[j])),mul(s,B[k])),d);
+  if(ints.some((n,id)=>dot(n,v.p)>B[id]*v.d))continue;
+  map.set(key(v),v);
+ }
+ const exact=[...map.values()],vertices=exact.map(v=>v.p.map(x=>Number(x)/Number(v.d)/SCALE));
+ const faces=ints.map((n,i)=>{
+  const [u,w]=bases[i];
+  const vs=exact.map((v,j)=>({v,j})).filter(({v})=>dot(n,v.p)===B[i]*v.d).map(({v,j})=>({j,x:dot(u,v.p),y:dot(w,v.p)}));
+  if(vs.length<3)throw Error('missing face F'+i);
+  vs.sort((a,b)=>{const h=half(a.x,a.y)-half(b.x,b.y);if(h)return h;const c=a.x*b.y-a.y*b.x;return c>0n?-1:c<0n?1:0;});
+  return {i,v:vs.map(v=>v.j),normal:[...normals[i]],h:h[i]};
+ });
+ return {vertices,faces,h,H,exact};
+}
+function audit(m){
+ const {vertices,faces,h,H,exact}=m,B=H.map(BigInt),edges=new Map(),used=new Set();
+ let maxResidual=0,maxOutside=0,minArea=Infinity,volume=0,minWitness=Infinity;
+ if(faces.length!==N||new Set(faces.map(f=>f.i)).size!==N||faces.some((f,i)=>f.i!==i))throw Error('face count or identity');
+ if(new Set(exact.map(key)).size!==exact.length)throw Error('duplicate vertex');
+ for(const v of exact)if(ints.some((n,i)=>dot(n,v.p)>B[i]*v.d))throw Error('exact outside vertex');
+ for(const p of vertices)for(let i=0;i<N;i++)maxOutside=Math.max(maxOutside,dot(normals[i],p)-h[i]);
+ for(const f of faces){
+  if(f.v.length<3||new Set(f.v).size!==f.v.length)throw Error('invalid polygon F'+f.i);
+  const i=f.i,n=normals[i],witness=mul(n,h[i]),nn=dot(ints[i],ints[i]);
+  for(let j=0;j<N;j++)if(j!==i){
+   if(B[j]*nn<=B[i]*dot(ints[j],ints[i]))throw Error('not strictly active');
+   minWitness=Math.min(minWitness,h[j]-dot(normals[j],witness));
+  }
+  let area=0;const p0=vertices[f.v[0]];
+  for(let k=0;k<f.v.length;k++){
+   const a=f.v[k],b=f.v[(k+1)%f.v.length];used.add(a);
+   const v=exact[a];
+   if(dot(ints[i],v.p)!==B[i]*v.d)throw Error('exact planarity');
+   maxResidual=Math.max(maxResidual,Math.abs(dot(n,vertices[a])-h[i]));
+   const edge=a<b?a+':'+b:b+':'+a,old=edges.get(edge)||{count:0,orientation:0};
+   old.count++;old.orientation+=a<b?1:-1;edges.set(edge,old);
+   if(k>=1&&k<f.v.length-1){
+    const c=vertices[f.v[k+1]],p=vertices[a],s=dot(n,cross(minus(p,p0),minus(c,p0)))/2;
+    if(s< -1e-10)throw Error('inverted triangle');
+    area+=s;volume+=dot(p0,cross(p,c))/6;
+   }
+  }
+  minArea=Math.min(minArea,area);
+ }
+ const V=vertices.length,E=edges.size,F=faces.length,euler=V-E+F;
+ if(used.size!==V||[...edges.values()].some(e=>e.count!==2||e.orientation!==0)||euler!==2||maxResidual>1e-10||maxOutside>1e-10||minArea<=1e-10||volume<=0||minWitness<=0)throw Error('geometry invariant failed');
+ return {V,E,F,euler,maxResidual,maxOutside,minArea,volume,minWitness};
+}
+const api=Object.freeze({directions,normals,SCALE,GAIN,support,mesh,audit});
+if(typeof module==='object'&&module.exports)module.exports=api;else root.GenesisHendecahedron=api;
+})(globalThis);
+
+
+/* Readout v2: 11 disjoint groups, legacy coactivity preserved separately. */
+(function(host){
+ 'use strict';
+ const groups=Object.freeze([[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14],[19]].map(a=>Object.freeze(a)));
+ function measure(frames,copies){
+   if(!Number.isSafeInteger(copies)||copies<1||!frames.length)throw Error('invalid spike window');
+   const count=Array(20).fill(0);
+   for(const frame of frames){
+     if(frame.length===80){for(let i=0;i<20;i++){const x=Math.round(frame[4*i+2]*copies);if(!Number.isFinite(x)||x<0||x>copies)throw Error('invalid projected spike count');count[i]+=x;}}
+     else if(frame.length===80*copies){for(let i=0;i<20;i++)for(let j=0;j<copies;j++){const x=frame[4*(i*copies+j)+2];if(x!==0&&x!==1)throw Error('invalid spike');count[i]+=x;}}
+     else throw Error('invalid spike frame size');
+   }
+   return groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)/(ids.length*frames.length*copies));
+ }
+ host.GenesisFaceReadout=Object.freeze({groups,measure});
+})(globalThis);
 </script><script>
 'use strict';
 const c=document.getElementById('cv'),g=c.getContext('2d');
@@ -870,9 +989,9 @@ zoomOut.onclick=()=>setZoom(zoom-.25);zoomIn.onclick=()=>setZoom(zoom+.25);
 document.getElementById('zoom-reset').onclick=()=>setZoom(1);
 const drawer=document.getElementById('orbe-drawer'),drawerInspector=document.getElementById('edu-inspector'),drawerButton=document.getElementById('orbe-functions'),activityButton=document.getElementById('orbe-activity'),inspectMenu=document.getElementById('orbe-inspect-menu');
 let drawerTrigger=null;
-function syncDrawer(){for(let j=0;j<4;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
+function syncDrawer(){for(let j=0;j<4;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawer.dataset.view=inspecting?'inspect':'settings';drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
 function showDrawer(selection){if(drawer.hidden)drawerTrigger=document.activeElement;drawer.hidden=false;openMenu=selection;syncDrawer();drawer.scrollTop=0;}
-function closeDrawer(restore=true){if(drawer.hidden)return;drawer.hidden=true;openMenu=-1;syncDrawer();if(restore){const focus=drawerTrigger&&drawerTrigger!==document.body?drawerTrigger:drawerButton;focus?.focus?.({preventScroll:true});}drawerTrigger=null;}
+function closeDrawer(restore=true){if(drawer.hidden)return;drawer.hidden=true;openMenu=-1;syncDrawer();if(restore){const focus=document.body.classList.contains('clean')?document.getElementById('leave-clean'):drawerTrigger&&drawerTrigger!==document.body?drawerTrigger:drawerButton;focus?.focus?.({preventScroll:true});}drawerTrigger=null;}
 function selectMenu(i){showDrawer(i);if(i===1)document.getElementById('diagnostics').open=true;if(i===2)document.getElementById('world-lab').open=true;if(i===3)document.getElementById('experience-box').open=true;}
 function showInspector(){showDrawer(-2);}
 for(let i=0;i<4;i++)document.getElementById('orbe-menu-'+i).onclick=()=>selectMenu(i);
@@ -905,7 +1024,35 @@ const voice=document.getElementById('orbe-voice'),voiceTitle=document.getElement
 const windowFrames=[];
 let widgetFrame=null, liveSeen=null, liveFired=null;
 let eduRates=null,eduEpoch=-1,eduHistory=[],eduLast=0;
-function eduObserve(rates,source){eduRates={rates:Array.from(rates),source,time:Date.now()};eduEpoch=configEpoch;if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+rates.filter(x=>x>0).length+' zones');if(eduHistory.length>12)eduHistory.shift();}}
+function eduObserve(rates,source,frames){
+ const faceRates=GenesisFaceReadout.measure(frames,n/20);
+ eduRates={rates:Array.from(rates),faceRates,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
+ if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+faceRates.filter(x=>x>0).length+' groupes actifs');if(eduHistory.length>12)eduHistory.shift();}
+ return eduRates;
+}
+function currentFaceMeasurement(){return (!external||!!shape)&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;}
+let geometryCache=null,inspectedFace=null;
+function geometryFor(){
+ const obs=currentFaceMeasurement();
+ if(geometryCache&&geometryCache.obs===obs)return geometryCache;
+ const rates=obs?.faceRates??Array(11).fill(0);
+ try{
+  const mesh=GenesisHendecahedron.mesh(rates),audit=GenesisHendecahedron.audit(mesh);
+  geometryCache={obs,mesh,audit,status:obs?'mesuré':'référence'};
+ }catch(err){geometryCache={obs,mesh:null,audit:null,status:'erreur géométrique',error:String(err)};}
+ const text=geometryCache.mesh?'11 · '+geometryCache.status:geometryCache.status;
+ const label=document.getElementById('stat-geometry');if(label.textContent!==text)label.textContent=text;
+ return geometryCache;
+}
+window.readOrbeFaceSnapshot=()=>{
+ const obs=currentFaceMeasurement();if(!obs)return null;
+ return {schema:2,source:obs.source==='Direct'?'live':'replay',observedAt:obs.time,rates:obs.faceRates.slice(),levels:obs.faceRates.map(Math.sqrt),coactivity:obs.coactivity,groups:GenesisFaceReadout.groups.map(a=>a.slice()),face:experience.selfSignal(obs.faceRates)?.face??null,active:obs.faceRates.filter(x=>x>0).length};
+};
+window.readOrbeGeometrySnapshot=()=>{
+ const x=geometryFor();
+ return {schema:1,status:x.status,source:x.obs?.source??null,observedAt:x.obs?.time??null,rates:x.obs?.faceRates.slice()??null,coactivity:x.obs?.coactivity??null,vertices:x.mesh?.vertices.map(p=>p.slice())??[],faces:x.mesh?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h}))??[],audit:x.audit?{...x.audit}:null};
+};
+function orientFace(i){const [x,y,z]=GenesisHendecahedron.normals[i];rot=Math.atan2(x,z)+Math.PI;tilt=Math.atan2(-y,Math.hypot(x,z));}
 
 const numberFR=new Intl.NumberFormat('fr-FR');
 function showCounters(){
@@ -918,7 +1065,7 @@ function showCounters(){
   set('stat-source',shape?'Rejeu':local?'Direct':'Externe');
 }
 // Pull-only API: no widget installation, text, network, or native bridge commands.
-window.readOrbeWidgetSnapshot=()=>widgetFrame?{...widgetFrame,levels:widgetFrame.levels.slice()}:null;
+window.readOrbeWidgetSnapshot=(version=1)=>version===2?window.readOrbeFaceSnapshot():widgetFrame?{...widgetFrame,levels:widgetFrame.levels.slice()}:null;
 let liveLevels=Array(11).fill(0), voiceTick=0, gate=experience.speechGate(),voiceQuiet=true;
 function say(title,text,signal){
   voice.dataset.speaking=String(!!signal);
@@ -926,7 +1073,7 @@ function say(title,text,signal){
   if(voiceText.textContent!==text)voiceText.textContent=text;
 }
 function resetVoiceWindow(){
-  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;
   showCounters();
   say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
 }
@@ -935,8 +1082,7 @@ function publishSelf(signal,hasQuestion){
     say('Silence du réseau','Je ne détecte aucune impulsion sur ce passage.');
     return;
   }
-  const main=signal.face===10?'Je détecte des impulsions rapprochées dans plusieurs centres.':
-    'Mes impulsions se concentrent dans la zone F'+signal.face+'.';
+  const main='Mes impulsions se concentrent dans le groupe F'+signal.face+(signal.face===10?' (C20)':'')+'.';
   say(hasQuestion?'Mon état sur cette question':'Je te signale mon activité',main+' '+signal.active+' zones actives sur 11.',signal);
 }
 backLive.onclick=()=>{
@@ -1031,8 +1177,8 @@ function refreshQuestionShape(){
   document.getElementById('orbe-replay-actions').hidden=!shape;
   voice.dataset.view=shape?'replay':'direct';
   if(shape){
-    widgetFrame=experience.widgetSnapshot(shape.rates,'replay',Date.now());eduObserve(shape.rates,'Relecture');
-    publishSelf(experience.selfSignal(shape.rates),true);
+    widgetFrame=experience.widgetSnapshot(shape.rates,'replay',Date.now());const observed=eduObserve(shape.rates,'Relecture',shape.frames);
+    publishSelf(experience.selfSignal(observed.faceRates),true);
     showCounters();
   }
   else resetVoiceWindow();
@@ -1040,7 +1186,7 @@ function refreshQuestionShape(){
   const result=document.getElementById('question-result');
   result.hidden=!shape;
   if(shape){
-    const leading=shape.rates.map((rate,i)=>({rate,i})).filter(v=>v.rate>0).sort((a,b)=>b.rate-a.rate).slice(0,3);
+    const leading=eduRates.faceRates.map((rate,i)=>({rate,i})).filter(v=>v.rate>0).sort((a,b)=>b.rate-a.rate).slice(0,3);
     result.textContent=leading.length?'Zones les plus actives : '+leading.map(v=>'F'+v.i+' '+(100*v.rate).toFixed(2).replace('.',',')+' %').join(' · ')+'. Le volume reprend ces mesures.':'Aucune zone n’a émis pendant ce passage.';
   }else result.textContent='';
 
@@ -1073,11 +1219,11 @@ function recordSpike(state,tag,previous,drive){
       if(!liveSeen||liveSeen.length!==n)liveSeen=new Uint8Array(n);
       for(let j=0;j<n;j++)if(state[j*4+2])liveSeen[j]=1;
       if(windowFrames.length===12){
-        const rates=experience.liveRates(windowFrames);
+        const rates=experience.liveRates(windowFrames),observed=eduObserve(rates,'Direct',windowFrames);
         liveFired=liveSeen.reduce((a,b)=>a+b,0);liveSeen.fill(0);showCounters();
         windowFrames.length=0;liveLevels=experience.selfLevels(rates);
-        widgetFrame=experience.widgetSnapshot(rates,'live',Date.now());eduObserve(rates,'Direct');
-        const signal=experience.selfSignal(rates);
+        widgetFrame=experience.widgetSnapshot(rates,'live',Date.now());
+        const signal=experience.selfSignal(observed.faceRates);
         if(!signal&&!voiceQuiet){voiceQuiet=true;say('Réseau silencieux','Aucune impulsion dans la dernière fenêtre.');}
         if(gate(signal,voiceTick)){voiceQuiet=false;publishSelf(signal,false);}
         if(!capture&&document.getElementById('snn-autolive').checked&&voiceTick-liveCheck>=48){
@@ -1296,7 +1442,7 @@ function mountWorldUI(){
     const cols=['Prédit','Observé'];
     for(let i=0;i<11;i++){
       const row=document.createElement('li'),f=document.createElement('strong');
-      f.textContent='F'+i;row.append(f);
+      f.textContent=i===10?'Coactivité':'F'+i;row.append(f);
       for(const [j,v] of [pred[i],obs?.[i]].entries()){
         const col=document.createElement('div'),caption=document.createElement('span');
         caption.textContent=cols[j]+' : '+(v===undefined?'En attente':pc(v));col.append(caption);
@@ -1350,7 +1496,7 @@ function mountWorldUI(){
     world=M.observe(W,world,action,SNN,modes);
     pending=null;run.disabled=true;
     paint(pred,world.faces);showState();
-    prose.textContent=M.explain(pred,world.faces)+' Erreur moyenne sur les 11 faces : '+pc(M.mae(pred,world.faces))+'.';
+    prose.textContent=M.explain(pred,world.faces)+' Erreur moyenne sur les 11 signaux historiques : '+pc(M.mae(pred,world.faces))+'.';
   };
   both.onclick=()=>{next.onclick();run.onclick();};
   return {invalidate};
@@ -1359,27 +1505,29 @@ worldUI=mountWorldUI();
 (function mountEducation(){
  const el=id=>document.getElementById(id),data=el('edu-data'),method=el('edu-method'),source=el('edu-source');
  let tab='Activité',selected=0,selectedFace=null;
- const inspector=el('edu-inspector');
+ const inspector=el('edu-inspector'),picker=el('edu-face-picker');
  const tabs=['Activité','Neurones','Biais','Vue','Réseau','Prédiction','Mémoire','Criticité'];
  function line(t){const p=document.createElement('p');p.textContent=t;data.append(p);}
- function choose(t,open=true){tab=t;if(open)showInspector();paint();for(const b of el('edu-tabs').children)b.setAttribute('aria-pressed',String(b.textContent===t));}
+ function choose(t,open=true){tab=t;if(open)showInspector();picker.hidden=!(t==='Activité'||t==='Biais'||t==='Vue');for(const b of picker.children)b.setAttribute('aria-pressed',String(Number(b.dataset.face)===selectedFace));paint();for(const b of el('edu-tabs').children)b.setAttribute('aria-pressed',String(b.textContent===t));}
  for(const t of tabs){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>choose(t);el('edu-tabs').append(b);}
- activityButton.onclick=()=>{selectedFace=null;choose('Activité');};inspectMenu.onclick=activityButton.onclick;voice.addEventListener('click',activityButton.onclick);
+ for(let i=0;i<11;i++){const b=document.createElement('button');b.type='button';b.dataset.face=String(i);b.textContent='F'+i;b.setAttribute('aria-label','Orienter la face F'+i);b.onclick=()=>{selectedFace=inspectedFace=i;orientFace(i);choose('Activité');};picker.append(b);}
+ activityButton.onclick=()=>{selectedFace=inspectedFace=null;choose('Activité');};inspectMenu.onclick=activityButton.onclick;voice.addEventListener('click',activityButton.onclick);
  const pc=x=>(100*x).toFixed(2)+' %';
  function paint(){
  if(data.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
- data.replaceChildren();const obs=!external&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;
+ data.replaceChildren();const obs=currentFaceMeasurement();
  source.textContent=obs?'Observé · '+obs.source+' · '+new Date(obs.time).toLocaleTimeString():'Mesure locale indisponible ou en attente';
  el('edu-history').textContent=eduHistory.join('\n');
  if(tab==='Activité'||tab==='Biais'){
- const r=obs?.rates;if(!r){line('Aucune fenêtre exploitable.');method.textContent='Les mesures utilisent les taux bruts, pas la luminosité.';return;}
+ const r=obs?.faceRates;if(!r){line('Géométrie de référence : aucune fenêtre de spikes exploitable.');if(selectedFace!==null)line('Face F'+selectedFace+' · activité inconnue');method.textContent='La géométrie de référence ne prétend pas mesurer un silence.';return;}
  const sum=r.reduce((a,b)=>a+b,0),h=sum? -r.reduce((a,x)=>a+(x>0?x/sum*Math.log(x/sum):0),0)/Math.log(11):null;
- line('Zones actives : '+r.filter(x=>x>0).length+'/11');
- if(selectedFace!==null)line('Zone sélectionnée F'+selectedFace+' · '+pc(r[selectedFace]));
+ line('Groupes actifs : '+r.filter(x=>x>0).length+'/11 · 11 faces présentes');
+ if(selectedFace!==null){line('Face sélectionnée F'+selectedFace+' · '+pc(r[selectedFace]));line('Capacités : '+GenesisFaceReadout.groups[selectedFace].map(i=>'C'+(i+1)).join(', '));const support=geometryFor().mesh?.h[selectedFace];if(support!==undefined)line('Distance du plan : '+support.toFixed(5)+' (unité géométrique).');}
+ line('Coactivité historique des hubs (hors des 11 groupes) : '+pc(obs.coactivity));
  if(tab==='Activité'&&!shape)line('Neurones actifs sur 12 pas : '+(liveFired??'indisponible')+' / '+n);
  line('Concentration des zones : '+(h===null?'indéfinie (silence)':(1-h).toFixed(3)));
- for(let i=0;i<11;i++){const d=document.createElement('div');d.textContent='F'+i+' · '+pc(r[i]);const m=document.createElement('meter');m.min=0;m.max=1;m.value=r[i];m.setAttribute('aria-label','Activité F'+i);d.append(m);data.append(d);}
- method.textContent='B = 1 − H(p)/ln(11), p = taux / somme des taux. 0 : répartition uniforme ; 1 : concentration maximale. F10 est un indicateur de coactivité, pas une population indépendante. Ce score descriptif ne mesure ni biais cognitif ni équité. Les taux projetés ne sont pas des fréquences en hertz.';
+ for(let i=0;i<11;i++){const d=document.createElement('div');d.textContent='F'+i+(i===10?' · C20':'')+' · '+pc(r[i]);const m=document.createElement('meter');m.min=0;m.max=1;m.value=r[i];m.setAttribute('aria-label','Activité F'+i);d.append(m);data.append(d);}
+ method.textContent='B = 1 − H(p)/ln(11), p = taux / somme des taux. 0 : répartition uniforme ; 1 : concentration maximale. F0–F10 sont des groupes disjoints, F10 lit C20. La coactivité des hubs est séparée. Le score ne mesure ni biais cognitif ni équité. Les taux sont des fractions d’événements par pas, pas des fréquences en hertz.';
  }else if(tab==='Neurones'){
  if(shape||external){line('Inspection individuelle disponible en direct uniquement.');return;}
  const state=activeSnn.state;const sel=document.createElement('select');sel.setAttribute('aria-label','Neurone à inspecter');for(let i=0;i<n;i++){const o=document.createElement('option');o.value=i;o.textContent='Neurone '+i;sel.append(o);}selected=Math.min(selected,n-1);sel.value=selected;sel.onchange=()=>{selected=Number(sel.value);sel.blur();paint();};data.append(sel);
@@ -1387,13 +1535,13 @@ worldUI=mountWorldUI();
  method.textContent='État interne du simulateur, sans unité biologique. Les points décoratifs ne représentent pas chacun un neurone réel. Aucun seuil ou taux individuel non mesuré n’est inventé.';
  }else{
  const ids={Vue:[],Réseau:['matrix-info','precision-info','capacity-info','snn-decision'],Prédiction:['world-score','world-state','world-explanation'],Mémoire:['experience-status','learning-status'],Criticité:['trace-status','matrix-info']}[tab];
- if(tab==='Vue'){line('11 faces : forme issue des niveaux normalisés du réseau.');line('Backend : '+snnBackend);}
+ if(tab==='Vue'){line('11 faces planes : intersection de 11 demi-espaces ; aucune face supprimée à activité nulle.');line('Backend : '+snnBackend);}
  for(const id of ids||[]){const t=el(id)?.textContent;if(t)line(t);}
  if(tab==='Mémoire')line('Expériences : '+memory.count+' · révision des poids : '+model.revision);
- method.textContent={Vue:'Les niveaux sont la racine carrée des taux rapportés au maximum, avec plancher 0,06. Les couleurs identifient les zones ; les scintillements sont aussi décoratifs.',Réseau:'Le rayon spectral décrit la matrice des poids. Les essais de précision comparent les événements du simulateur, pas la qualité d’un LLM.',Prédiction:'Le laboratoire compare les taux prédits et observés sur 11 faces. L’erreur moyenne est une MAE ; elle ne mesure pas la vérité d’une réponse textuelle.',Mémoire:'Les expériences et les poids appris sont distincts. La persistance dépend du navigateur ; une association ne prouve pas une compréhension.',Criticité:'La pente à un pas et les avalanches nécessitent une capture. Un rayon spectral seul ne prouve pas la criticité. Le réseau est stimulé.'}[tab];
+ method.textContent={Vue:'Distance du plan h = 1 + 0,6 × racine(taux brut), quantifiée explicitement. Les couleurs identifient les groupes. Les scintillements du halo restent décoratifs.',Réseau:'Le rayon spectral décrit la matrice des poids. Les essais de précision comparent les événements du simulateur, pas la qualité d’un LLM.',Prédiction:'Le laboratoire historique compare dix taux et la coactivité des hubs ; il ne prédit pas encore C20. L’erreur moyenne est une MAE ; elle ne mesure pas la vérité d’une réponse textuelle.',Mémoire:'Les expériences et les poids appris sont distincts. La persistance dépend du navigateur ; une association ne prouve pas une compréhension.',Criticité:'La pente à un pas et les avalanches nécessitent une capture. Un rayon spectral seul ne prouve pas la criticité. Le réseau est stimulé.'}[tab];
  }
  }
- window.GenesisInspect={group(i){selected=Math.min(n-1,i*(n/20));selectedFace=null;choose('Neurones');},face(i){selectedFace=i;choose('Activité');}};
+ window.GenesisInspect={group(i){selected=Math.min(n-1,i*(n/20));selectedFace=inspectedFace=null;choose('Neurones');},face(i){if(!Number.isInteger(i)||i<0||i>10)return;selectedFace=inspectedFace=i;choose('Activité');}};
  choose(tab,false);setInterval(()=>{if(!drawer.hidden&&!inspector.hidden&&inspector.open)paint();},1500);
 })();
 
@@ -1414,7 +1562,7 @@ act=act.map((v,i)=>{
   const target=(shape?undefined:external?.activities?.[i])??Math.min(1,.08+.18*spikes[i*4]/SNN.Q+.86*trace);
   return v+(target-v)*s;
 });
-t+=dt*(external?.tokensPerSecond!==undefined?.8+Math.min(12,external.tokensPerSecond*.08):.8+energy*2.7);if(!drag){rot+=dt*(.08+energy*.32);tilt+=dt*(act[5]-act[12])*.035}let X=W/2,Y=H/2,R=Math.min(W,H)*(W<600?.42:.33)*zoom;
+t+=dt*(external?.tokensPerSecond!==undefined?.8+Math.min(12,external.tokensPerSecond*.08):.8+energy*2.7);if(!drag&&drawer.hidden){rot+=dt*(.08+energy*.32);tilt+=dt*(act[5]-act[12])*.035}let X=W/2,Y=H/2,R=Math.min(W,H)*(W<600?.42:.33)*zoom;
 const compactScene=W<600;
 function proj(p){let [x,y,z]=p,u=x*Math.cos(rot)-z*Math.sin(rot),v=x*Math.sin(rot)+z*Math.cos(rot),yy=y*Math.cos(tilt)-v*Math.sin(tilt),zz=y*Math.sin(tilt)+v*Math.cos(tilt),s=3.8/(3.8+zz);return [X+u*R*s,Y+yy*R*s,zz,s]}
 function glow(x,y,r,col,a){let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'transparent');g.globalAlpha=clamp(a);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);g.globalAlpha=1}
@@ -1424,36 +1572,38 @@ P.forEach((p,i)=>{let a=act[i],col=colors[i];g.strokeStyle=col;g.globalAlpha=.03
 nodes.map(n=>{let a=act[n.k],wave=Math.sin(t*3+n.phase),breath=Math.sin(t*1.6+n.p[1]*6);return {...n,q:proj(n.p.map(v=>v*(1+intensity*(.025+a*.12)*wave+energy*.035*breath)))}}).sort((a,b)=>b.q[2]-a.q[2]).forEach(n=>{let a=act[n.k],p=n.q,f=Math.pow(.5+.5*Math.sin(t*3.7+n.phase),4),r=(1.15+n.size*.6+a*1.1+f*(.65+a*2.4))*p[3]*intensity,col=colors[n.k];glow(p[0],p[1],r*(compactScene?3.4:4.5),col,(.16+a*.22+f*.42)*(compactScene ? .57 : 1));g.fillStyle=col;g.globalAlpha=.42+a*.35+f*.23;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();if(f>.75){g.globalAlpha=f*.8;g.fillStyle='#efffff';g.beginPath();g.arc(p[0],p[1],r*.36,0,Math.PI*2);g.fill()}});g.globalAlpha=1;
 P.forEach((p,i)=>{let a=act[i],f=.5+.5*Math.sin(t*3+i),r=(3+a*4+f*2*a)*p[3]*intensity;glow(p[0],p[1],r*(hubs.includes(i)?5.5:3.8),colors[i],.35+a*.6);g.fillStyle=colors[i];g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();glow(p[0],p[1],r*1.3,'#ffffff',.3+f*a*.65)});
 const memoryTint=echo?(echo.result==='useful'?'#38f0bc':'#ffb554'):null;
-const cr=R*(shape?.levels?.some(x=>x>0) ? (compactScene ? .76 : .57) : (compactScene ? .58 : .43));
+const cr=R*(compactScene?.52:.43);
 glow(X,Y,cr*2.7,core,.22+energy*.14);
 if(memoryTint)glow(X,Y,cr*3.1,memoryTint,.24*echo.score);
 g.globalCompositeOperation='source-over';
-const faceLevels=shape?.levels??liveLevels;
-const mesh=experience.selfMesh(faceLevels);
-const projected=mesh.vertices.map(p=>proj(p.map(x=>x*cr/R)));
-const triangles=mesh.faces.map(face=>{
-  const [a,b,c]=face.v.map(i=>projected[i]);
-  const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
-  return {i:face.i,points:[a,b,c],z:(a[2]+b[2]+c[2])/3,area};
-}).sort((a,b)=>b.z-a.z);
-hitFaces=triangles;const best=faceLevels.reduce((a,v,i)=>v>faceLevels[a]?i:a,0);
-for(const {i,points,z,area} of triangles){
-  if(Math.abs(area)<.05)continue;
-  const col=experience.colors[i],a=faceLevels[i];
+const geometry=geometryFor(),mesh=geometry.mesh,measured=geometry.obs?.faceRates;
+hitFaces=[];
+if(mesh&&R>0){
+ const projected=mesh.vertices.map(p=>proj(p.map(x=>x*cr/R)));
+ const polygons=mesh.faces.map(face=>{
+  const points=face.v.map(i=>projected[i]);let area=0;
+  for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-a[1]*b[0];}
+  return {i:face.i,points,z:points.reduce((s,p)=>s+p[2],0)/points.length,area:area/2};
+ }).filter(f=>f.area<-.05).sort((a,b)=>b.z-a.z);
+ hitFaces=polygons;
+ const best=measured?measured.reduce((a,v,i)=>v>measured[a]?i:a,0):-1;
+ for(const {i,points} of polygons){
+  const col=experience.colors[i],a=measured?Math.sqrt(measured[i]):0;
   g.beginPath();g.moveTo(points[0][0],points[0][1]);
-  g.lineTo(points[1][0],points[1][1]);g.lineTo(points[2][0],points[2][1]);g.closePath();
-  g.fillStyle='#061322';g.globalAlpha=.96;g.fill();
-  g.fillStyle=col;g.globalAlpha=clamp((compactScene ? .27 : .19)+a*.60-z*.21);g.fill();
-  g.strokeStyle=i===best&&a>0?'#dffaff':col;
-  g.globalAlpha=.38+a*.47;g.lineWidth=i===best&&a>0?1.35:.65;g.stroke();
+  for(let k=1;k<points.length;k++)g.lineTo(points[k][0],points[k][1]);
+  g.closePath();g.fillStyle='#061322';g.globalAlpha=1;g.fill();
+  g.fillStyle=col;g.globalAlpha=measured?.32+.58*a:.18;g.fill();
+  g.strokeStyle=i===inspectedFace||(i===best&&a>0)?'#dffaff':col;
+  g.globalAlpha=.76;g.lineWidth=i===inspectedFace||(i===best&&a>0)?1.65:1.05;g.stroke();
+ }
 }
 g.globalAlpha=1;requestAnimationFrame(draw)}
-function hitTriangle(x,y,p){const side=(a,b)=>(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);const a=side(p[0],p[1]),b=side(p[1],p[2]),d=side(p[2],p[0]);return (a>=0&&b>=0&&d>=0)||(a<=0&&b<=0&&d<=0);}
+function hitPolygon(x,y,p){let pos=false,neg=false;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],d=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(d>1e-7)pos=true;if(d< -1e-7)neg=true;if(pos&&neg)return false;}return true;}
 c.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;tapStart=[lx,ly];c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(drag){if(tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])>9)tapStart=null;rot+=(e.clientX-lx)*.008;tilt=Math.max(-1.35,Math.min(1.35,tilt+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY}};
 c.onpointercancel=()=>{drag=false;tapStart=null};
-c.onpointerup=e=>{drag=false;const tap=tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<=9;tapStart=null;if(!tap||document.body.classList.contains('clean'))return;const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-const face=hitFaces.slice().reverse().find(f=>Math.abs(f.area)>.05&&hitTriangle(x,y,f.points));if(face){window.GenesisInspect?.face(face.i);return;}
+c.onpointerup=e=>{drag=false;const tap=tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<=9;tapStart=null;if(!tap)return;const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+const face=hitFaces.slice().reverse().find(f=>Math.abs(f.area)>.05&&hitPolygon(x,y,f.points));if(face){window.GenesisInspect?.face(face.i);return;}
 const nearest=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<28)window.GenesisInspect?.group(nearest.i);
 };requestAnimationFrame(draw);
 </script></body></html>

@@ -7,7 +7,7 @@ const root = path.join(__dirname, '../versions/genesis-adaptive-20261214');
 const prefix = 'genesis.preview.20261214.';
 const queueKey = prefix + 'genesis-adaptive-v1';
 const weightsKey = prefix + 'genesis.orbe.local-links.v1';
-const allowed = new Set(['index.html','adaptive-runtime.js','adaptive-ui.js','llm-worker.js']);
+const allowed = new Set(['index.html','adaptive-runtime.js','adaptive-ui-faces.js','llm-worker.js']);
 const server = http.createServer(async(req,res)=>{
   const name = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
   if(!allowed.has(name)){res.writeHead(404);res.end();return;}
@@ -47,6 +47,13 @@ const server = http.createServer(async(req,res)=>{
       assert.equal(await by('orbe-drawer').isVisible(),false);
       await by('cv').tap({position:{x:canvas.width/2,y:canvas.height/2}});
       assert.equal(await by('edu-inspector').evaluate(e=>e.open),true,'tap opens face inspector');
+      assert.equal(await page.evaluate(()=>readOrbeGeometrySnapshot().faces.length),11);
+      await by('edu-face-picker').locator('button').nth(10).click();
+      assert.match(await by('edu-data').textContent(),/Face sélectionnée F10/);
+      await by('drawer-close').click();await by('orbe-full').click();
+      await by('cv').tap();assert.equal(await by('orbe-drawer').isVisible(),true);
+      assert.equal(await page.evaluate(()=>document.body.classList.contains('clean')),true);
+      await by('drawer-close').click();await by('leave-clean').click();await by('orbe-activity').click();
       assert.equal(await by('orbe-drawer').isVisible(),true);
       await by('orbe-menu-5').click();await by('llm-load').click();
       assert.match(await by('llm-status').textContent(),/WebGPU\/Worker absent/);

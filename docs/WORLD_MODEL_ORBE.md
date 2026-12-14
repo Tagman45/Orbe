@@ -1,6 +1,10 @@
 # Orbe : modèle prédictif local des 11 faces
 
-## Contrat
+## Compatibilité du nouveau rendu
+
+Le prédicteur décrit ici le contrat historique v1 : F0–F9 et la coactivité des hubs (ancien F10). Il ne prédit pas encore le nouveau groupe F10=C20. Les résultats d'évaluation ci-dessous restent associés à ce contrat ; aucune performance v2 n'est revendiquée.
+
+## Contrat historique
 
 Modèle du **simulateur Orbe**, pas du monde extérieur. État observé : activité de F0–F10 durant la dernière fenêtre et dernier mode. Action : choix d’un des huit modes. Cible : activité moyenne de chaque face durant les 12 prochains pas, soit 0,5 s de simulation. Le moteur ALIF existant fournit les observations, sans serveur distant.
 

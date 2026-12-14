@@ -22,12 +22,24 @@ Le moteur SNN reste autonome. Il traite des entrées numériques, produit des im
 | Fonction | Stable | Préversion adaptative |
 |---|---|---|
 | SNN ALIF Q10, 20 à 5 120 neurones | Oui | Oui |
-| 11 zones, zoom, inspecteur pédagogique | Oui | Oui, avec inspection tactile et scène mobile agrandie |
+| 11 faces planes, 11 groupes, zoom et inspecteur | Oui | Oui, avec inspection tactile et scène mobile agrandie |
 | Mémoire locale et retours utilisateur | Oui | Oui, avec file de rejeu isolée |
 | Motivation algorithmique, bursts, gain adaptatif | Non | Expérimental, à activer |
 | Cycle veille–sommeil | Non | Expérimental, à activer |
 | LLM WebGPU | Télémétrie externe seulement | Worker WebLLM facultatif ; inférence non validée |
 | Rendu | Canvas 2D avec projection de volume | Identique ; pas de moteur WebGL natif |
+
+## Onze faces géométriques, onze groupes neuronaux
+
+Le noyau est un polyèdre convexe fermé formé par onze demi-espaces. Chaque face est un polygone plan et conserve son identifiant F0–F10, même au silence.
+
+F0–F9 gardent leurs groupes. F10 lit maintenant C20 (indice 19), auparavant absent de ces groupes. Les onze groupes couvrent les 20 capacités sans chevauchement. Chaque taux utilise les spikes mesurés, rapportés au nombre de pas et de neurones concernés. Une valeur nulle ne fait pas disparaître la face. La coactivité des hubs est affichée séparément.
+
+Dans l'inspecteur, sélectionne F0–F10 pour orienter le polyèdre. En plein écran, un toucher ouvre le même inspecteur compact sans quitter le mode « Orbe seul ». La rotation masque naturellement les faces arrière. Le halo et ses scintillements restent distincts des onze faces.
+
+Compatibilité : le prédicteur et le widget historique (schéma 1) gardent dix groupes et la coactivité comme onzième signal. Le widget schéma 2, `readOrbeFaceSnapshot()` et `readOrbeGeometrySnapshot()` exposent les nouvelles mesures et les polygones. Aucun changement de poids ou de moteur SNN.
+
+[Rapport d'intégration et tests](reports/ORBE_11_FACES_INTEGRATION_2026-12-14.md) · [Sauvegarde avant modification](versions/before-hendecahedron-20261214/)
 
 ## Interface mobile : priorité à l’Orbe
 
@@ -82,7 +94,7 @@ Sources : [rapport du pilote](reports/ORBE_ADAPTIVE_PILOT_2026-12-14.md), [test 
 | [index.html](index.html) | Version stable autonome : SNN, rendu et diagnostics |
 | [Préversion HTML](versions/genesis-adaptive-20261214/index.html) | Interface adaptative et hooks SNN |
 | [adaptive-runtime.js](versions/genesis-adaptive-20261214/adaptive-runtime.js) | Contrôleur, motivation, bursts, phases, file persistante |
-| [adaptive-ui.js](versions/genesis-adaptive-20261214/adaptive-ui.js) | Intégration, validation des candidats, commandes LLM |
+| [adaptive-ui-faces.js](versions/genesis-adaptive-20261214/adaptive-ui-faces.js) | Intégration adaptative et lecture F10=C20 pour le LLM |
 | [llm-worker.js](versions/genesis-adaptive-20261214/llm-worker.js) | WebLLM 0.2.89, Qwen2.5 0,5B Q4F16, contexte 512, sortie maximale 64 tokens |
 | [snn_brain_v8.py](snn_brain_v8.py) | Expérience Python/PyTorch distincte du navigateur |
 | [Tests navigateur](tests/genesis-preview-browser.cjs) | Scénarios Chromium avec repli CPU |
@@ -115,7 +127,9 @@ Ces publications inspirent les expériences. Elles ne valident pas automatiqueme
 **Limites actuelles :** pas de validation matérielle Safari de la préversion ; pas de débit LLM mesuré ; pas de preuve de criticité auto-organisée. Le SNN fonctionne à 24 pas/s, pas à l’échelle des bursts biologiques rapides. Le LLM est séparé du SNN et ne modifie pas directement ses poids. Le code du worker charge WebLLM et les poids depuis des services distants ; la confidentialité réseau en situation réelle reste à vérifier.
 
 <details>
-<summary>Documentation historique et détails du moteur de référence</summary>
+<summary>Documentation historique (avant la géométrie exacte)</summary>
+
+Les passages ci-dessous décrivent l'ancienne lecture à dix groupes et coactivité. Les sections actuelles ci-dessus prévalent pour la nouvelle interface.
 
 **[Ouvrir l’orbe dans Safari ou dans un autre navigateur](https://tagman45.github.io/Orbe/)**
 

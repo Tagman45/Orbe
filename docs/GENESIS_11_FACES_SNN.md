@@ -1,4 +1,10 @@
-# GENESIS : 11 faces lues dans le SNN
+# GENESIS : onze faces et lectures du SNN
+
+## Contrat actuel — 14 décembre 2026
+
+Le noyau actif possède onze vraies faces planes (intersection de demi-espaces). F0–F9 sont inchangés ; F10 lit C20 (indice 19). Les onze groupes forment une partition des 20 capacités. Chaque taux est calculé par la même formule, sur les spikes réellement produits. La coactivité des hubs reste disponible séparément et conserve son usage historique. Le rôle de hub, les poids et la topologie SNN ne changent pas. Voir [le rapport](../reports/ORBE_11_FACES_INTEGRATION_2026-12-14.md).
+
+## Historique — ancienne lecture
 
 ## Littérature
 
