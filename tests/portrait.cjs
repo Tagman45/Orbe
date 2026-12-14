@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const ctx={};
+for(const name of ['equal-shell','portrait'])vm.runInNewContext(fs.readFileSync(__dirname+'/../src/geometry/'+name+'.js.in','utf8'),ctx);
+const frame=i=>{const f=new Uint32Array(80);f[4*i+3]=1024;return f;};
+assert.equal(ctx.fitPortrait([new Uint32Array(80)]),null);
+const fit=ctx.fitPortrait([frame(0),frame(1),frame(2)]);
+assert.ok(Math.abs(fit.variance-1)<1e-8);
+assert.ok(fit.positions[3].every((x,i)=>Math.abs(x-fit.positions[4][i])<1e-10));
+assert.notDeepEqual(fit.positions[0],fit.positions[1]);
+const full=ctx.fitPortrait(Array.from({length:20},(_,i)=>frame(i)),fit);
+assert.ok(Math.abs(full.variance-3/19)<1e-8);
+assert.ok(full.positions.every(p=>ctx.GenesisEqualShell.inside(p)));

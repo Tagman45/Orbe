@@ -10,6 +10,8 @@
   "mixed": [
     "FP16",
     "FP8",
-    "INT4"
+    "INT8",
+    "INT4",
+    "INT2"
   ]
 }

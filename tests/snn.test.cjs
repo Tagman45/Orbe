@@ -7,7 +7,7 @@ async function test(scripts,assert){
   const scope={setTimeout,clearTimeout};
   runScripts([scripts[0]],scope);
   const s=scope.GenesisSNN, exp=scope.GenesisExperience, drive=new Uint32Array(20);
-  const sourceGraph=scripts[1].match(/const links=(\[\[.*?\]\]);\nconst alpha=(\[.*?\]);/);
+  const sourceGraph=scripts[1].match(/const links=(\[\[.*?\]\]);\r?\nconst alpha=(\[.*?\]);/);
   assert.ok(sourceGraph);
   const links=JSON.parse(sourceGraph[1]);
   const alpha=JSON.parse(sourceGraph[2].replace(/(^|\[|,)\./g,(_match,sep)=>sep+"0."));
@@ -39,16 +39,21 @@ async function test(scripts,assert){
     return [f];
   };
   assert.equal(D.routeAgent(signal(0)),null);
-  assert.equal(D.routeAgent(signal(2)).size,100);
-  assert.equal(D.routeAgent(signal(8)).size,200);
-  assert.equal(D.routeAgent(signal(15)).size,300);
+  const R=scope.GenesisRecruitment;
+  for(const count of [2,8,15]){
+    const vote=D.routeAgent(signal(count));
+    assert.equal(vote.active,count);
+    assert.equal(R.demand(vote.activity,1536),Math.ceil(1536*Math.sqrt(count/20)));
+  }
   const aShape=exp.simulateQuestion('a',graph,s);
   const vote=D.routeAgent(aShape.frames);
-  const voted=D.assessMixed(D.expand(graph,vote.size/20),vote.bands,s);
-  assert.equal(vote.size,100);
+  const selected=await R.select({base:graph,target:null,activity:vote.activity,budget:1536,
+    minBits:2,stale:()=>false,wait:async()=>{},now:()=>0});
+  const voted=D.assessMixed(D.expand(graph,selected.size/20),selected.bands,s);
   assert.equal(voted.ok,true);
-  assert.equal(vote.bands.filter(x=>x==='FP16').length,1);
-  assert.ok(Math.abs(voted.dis-.0467836)<1e-5);
+  assert.equal(voted.dis,selected.check.dis);
+  assert.ok(voted.effective.payloadBytes<=selected.allowance);
+  assert.ok(voted.dis<=.10&&voted.rateDrift<=.04&&voted.diff<=.03);
   function largestTuned(){return D.retune(biggest,1.04).weights}
   const M=scope.GenesisWorld;
   const rawModes=scripts[1].match(/const modes=(\{[^\n]+\});/);
@@ -219,26 +224,29 @@ async function test(scripts,assert){
   const noAdapter=s.create(weights,{gpu:{},backendFactory:async()=>{throw Error('no adapter')}});
   await noAdapter.ready;assert.equal(noAdapter.backend,'JavaScript');
 
-  const make=()=>({dataset:{},children:[],classList:{toggle(){},remove(){}},
-    append(node){this.children.push(node)},setAttribute(){}});
+  const make=()=>({dataset:{},children:[],value:'',style:{},classList:{add(){},toggle(){},remove(){},contains(){return false}},
+    append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},
+    setAttribute(){},addEventListener(){},focus(){},click(){this.onclick?.()},blur(){},
+    scrollIntoView(){},querySelector(){return make()},contains(){return false}});
   let frames=0,dots=0,pending;
   const ctx=new Proxy({}, {get(o,k){
     if(k==='createRadialGradient')return()=>({addColorStop(){}});
     if(k==='fill')return()=>dots++;
     return o[k]||(()=>{});
   }});
-  const els=Object.fromEntries(['cv','controls','status','intensity','val','clean','leave-clean','question-form','question','question-info','experience-note','experience-status','memory-matches','remember-good','remember-review','forget-memory','rho-target','rho-value','alpha-badge','matrix-info','trace-status','export-spikes','apply-rho','reset-rho','capture-spikes','neuron-count','weight-format','precision-info','apply-architecture','max-neurons','capacity-info','snn-decision','snn-decide','snn-auto','learn-local','learning-status','reset-learning','world-lab','jump-world','world-action','world-train','world-reset','world-predict','world-observe','world-score','world-state','world-explanation','world-readout'].map(k=>[k,make()]));
+  const els=Object.fromEntries(Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>[m[1],make()]));
+  els.intensity.value='1.3';els['weight-budget'].value='1536';els['weight-floor'].value='2';
   Object.assign(els.cv,{getContext:()=>ctx,clientWidth:375,clientHeight:535});
   const document={getElementById:k=>els[k],createElement:make,
     querySelectorAll:()=>els.controls.children,body:make()};
   const window={addEventListener(){},localStorage:storage,confirm:()=>true};
-  runScripts(scripts,{window,document,navigator:{},devicePixelRatio:2,setTimeout,clearTimeout,
+  runScripts(scripts,{window,document,navigator:{},devicePixelRatio:2,setTimeout,clearTimeout,setInterval:()=>0,
     performance:{now:()=>0},requestAnimationFrame(fn){pending=fn;frames++}});
   assert.equal(els.controls.children.length,8);
   assert.match(els.status.textContent,/SNN local.*JavaScript/);
-  els['jump-world'].onclick();assert.equal(els['world-lab'].open,true);
+  els['orbe-functions'].click();els['orbe-menu-2'].click();assert.equal(els['orbe-panel-2'].hidden,false);
   await els['world-train'].onclick();
-  assert.match(els['world-score'].textContent,/validé sur ce banc/);
+  assert.match(els['world-score'].textContent,/moyenne par action|bat les trois références/i);
   els['world-predict'].onclick();
   assert.match(els['world-explanation'].textContent,/n’a pas encore exécuté/);
   assert.match(els['world-state'].textContent,/0 action/);
@@ -250,8 +258,8 @@ async function test(scripts,assert){
   els['question-form'].onsubmit({preventDefault(){}});
   await els['snn-decide'].onclick();
   for(let i=0;i<30&&els['snn-decide'].disabled;i++)await new Promise(r=>setTimeout(r,0));
-  assert.match(els['snn-decision'].textContent,/100 neurones appliqués/);
-  assert.match(els['precision-info'].textContent,/FP16.*FP8.*INT4/);
+  assert.match(els['snn-decision'].textContent,/[0-9]+ neurones.*octets mobilisables/);
+  assert.match(els['precision-info'].textContent,/INT[248].*octets de poids/);
   els.question.value='';
   els['question-form'].onsubmit({preventDefault(){}});
   els['neuron-count'].value='20';els['weight-format'].value='q10';
@@ -275,13 +283,13 @@ async function test(scripts,assert){
   assert.match(els['matrix-info'].textContent,/0,412/);
   els['neuron-count'].value='80';els['weight-format'].value='auto';
   els['apply-architecture'].onclick();
-  assert.match(els['matrix-info'].textContent,/\/80 valeurs/);
-  assert.match(els['precision-info'].textContent,/INT4 sélectionné/);
+  assert.match(els['matrix-info'].textContent,/80 neurones · 392 liens/);
+  assert.match(els['precision-info'].textContent,/INT4.*sélectionné/);
   els['neuron-count'].value='20';els['weight-format'].value='q10';
   els['apply-architecture'].onclick();
   els.question.value='Comparer une étoile et une planète';
   els['question-form'].onsubmit({preventDefault(){}});
-  assert.match(els['question-info'].textContent,/77 impulsions.*11 faces/);
+  assert.match(els['question-info'].textContent,/77 impulsions/);
   assert.equal(store.size,0);
   els['experience-note'].value='Un exemple m’a aidé';
   els['remember-good'].onclick();

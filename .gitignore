@@ -1,0 +1,7 @@
+node_modules/
+.genesis-ci/
+.venv/
+__pycache__/
+*.py[cod]
+test-results/
+playwright-report/

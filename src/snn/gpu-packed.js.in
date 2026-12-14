@@ -1,0 +1,71 @@
+// One thread per postsynaptic cell. Decode directly from packed CSR blocks.
+async function packedBackend(w,gpu){
+ const payload=w.uploadCodes();
+ if(!payload)throw Error('Profil flottant exécuté sur CPU');
+ const adapter=await gpu.requestAdapter();
+ if(!adapter)throw Error('WebGPU indisponible');
+ const device=await adapter.requestDevice();
+ try{
+  const {STORAGE,COPY_DST,COPY_SRC,MAP_READ}=GPUBufferUsage;
+  const alloc=(size,usage)=>device.createBuffer({size:Math.max(4,Math.ceil(size/4)*4),usage});
+  const upload=data=>{
+   const buf=alloc(data.byteLength,STORAGE|COPY_DST);
+   const aligned=new Uint8Array(buf.size);
+   aligned.set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength));
+   device.queue.writeBuffer(buf,0,aligned);
+   return buf;
+  };
+  const stateBytes=w.n*16;
+  const prev=alloc(stateBytes,STORAGE|COPY_DST),drive=alloc(w.n*4,STORAGE|COPY_DST);
+  const out=alloc(stateBytes,STORAGE|COPY_SRC),read=alloc(stateBytes,MAP_READ|COPY_DST);
+  const buffers=[prev,drive,upload(w.row),upload(w.src),upload(payload.meta),upload(payload.codes),out];
+  const module=device.createShaderModule({code:`
+    @group(0) @binding(0) var<storage,read> prev:array<vec4u>;
+    @group(0) @binding(1) var<storage,read> drive:array<u32>;
+    @group(0) @binding(2) var<storage,read> rows:array<u32>;
+    @group(0) @binding(3) var<storage,read> sources:array<u32>;
+    @group(0) @binding(4) var<storage,read> formats:array<vec4u>;
+    @group(0) @binding(5) var<storage,read> codes:array<u32>;
+    @group(0) @binding(6) var<storage,read_write> next:array<vec4u>;
+    @compute @workgroup_size(64) fn update(@builtin(global_invocation_id) id:vec3u){
+      let i=id.x;
+      if(i>=arrayLength(&prev)){return;}
+      let copies=arrayLength(&prev)/20u;
+      let g=i/copies;
+      let spec=formats[g];
+      let mask=(1u<<spec.y)-1u;
+      var current=drive[i];
+      for(var k=rows[i];k<rows[i+1u];k++){
+        let j=(sources[k/2u]>>((k%2u)*16u))&65535u;
+        if(prev[j].z==0u){continue;}
+        let bit=spec.x*8u+(k-rows[g*copies])*spec.y;
+        let q=(codes[bit/32u]>>(bit%32u))&mask;
+        let decoded=spec.z+(q*(spec.w-spec.z)+mask/2u)/mask;
+        current+=select(decoded,max(1u,decoded),q>0u);
+      }
+      let threshold=(prev[i].y*963u)>>10u;
+      let v=((prev[i].x*830u)>>10u)+current;
+      let spike=u32(v>=1024u+threshold);
+      next[i]=vec4u(select(v,0u,spike==1u),min(640u,threshold+spike*142u),spike,
+                     min(1024u,((prev[i].w*865u)>>10u)+spike*560u));
+    }`});
+  const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'update'}});
+  const bind=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))});
+  let lost=false;
+  device.lost.then(()=>{lost=true;});
+  async function run(state,input){
+   if(lost)throw Error('GPU déconnecté');
+   device.queue.writeBuffer(prev,0,state);device.queue.writeBuffer(drive,0,input);
+   const enc=device.createCommandEncoder(),pass=enc.beginComputePass();
+   pass.setPipeline(pipe);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(Math.ceil(w.n/64));pass.end();
+   enc.copyBufferToBuffer(out,0,read,0,stateBytes);device.queue.submit([enc.finish()]);
+   await read.mapAsync(GPUMapMode.READ);
+   try{return new Uint32Array(read.getMappedRange().slice(0));}finally{read.unmap();}
+  }
+  const test=new Uint32Array(w.n*4),stim=new Uint32Array(w.n);
+  for(let i=0;i<w.n;i++){test[i*4+2]=1;stim[i]=i%71;}
+  const expected=globalThis.GenesisSNN.step(w,test,stim),actual=await run(test,stim);
+  if(expected.some((x,i)=>x!==actual[i]))throw Error('Parité GPU refusée');
+  return {run,close:()=>device.destroy()};
+ }catch(err){device.destroy();throw err;}
+}

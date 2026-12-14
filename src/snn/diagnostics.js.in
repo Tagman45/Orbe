@@ -184,13 +184,17 @@
   function quantize(w,bits){
     if(bits==='q10')return clone(w);
     if(![2,4,8].includes(bits))throw Error('INT2, INT4 ou INT8 requis');
-    const v=values(w),levels=(1<<bits)-1,max=v.reduce((x,y)=>Math.max(x,y),0);
+    const v=values(w),max=v.reduce((x,y)=>Math.max(x,y),0);
     if(!max)return clone(w);
-    return replaceValues(w,Uint32Array.from(v,x=>x?Math.round(Math.max(1,Math.round(x*levels/max))*max/levels):0));
+    return mixedWeights(w,Array(N).fill('INT'+bits),max);
   }
   const probes=[[2,5,12,13,19],[1,9,12,13,16,17],[0,6,10,15]];
-  function signature(w,snn){
+  function signature(w,snn,alternate=null){
     const n=width(w), copies=n/20, bits=new Uint8Array(probes.length*64*n);
+    // Holding all other inputs fixed, would rounding just this link change
+    // the next spike? Each CSR entry has its own counter, even among replicas.
+    const impacts=alternate?new Uint16Array(alternate.src.length):null;
+    const original=alternate?sparse(w.read?clone(w):w):null,delta=alternate?Int32Array.from(values(alternate),(v,k)=>v-original.values[k]):null;
     const rates=new Float64Array(probes.length*20);let cursor=0;
     for(let p=0;p<probes.length;p++){
       let state=snn.state0(n);
@@ -200,15 +204,24 @@
           const on=active.has(Math.floor(j/copies)),slot=j%copies;
           drive[j]=(on&&tick%16<7?395:147)+globalThis.GenesisExperience.replicaSlot(slot,copies)*5;
         }
+        const prev=state;
         state=snn.step(w,state,drive);
         if(tick<8)continue;
+        if(alternate)for(let i=0;i<n;i++){
+          const j=i*4;
+          let margin=((prev[j]*830)>>>10)+drive[i]-Q-((prev[j+1]*963)>>>10);
+          for(let k=original.row[i];k<original.row[i+1];k++)if(prev[4*original.src[k]+2])margin+=original.values[k];
+          for(let k=original.row[i];k<original.row[i+1];k++){
+            if(delta[k]&&prev[4*original.src[k]+2]&&((margin>=0)!==(margin+delta[k]>=0)))impacts[k]++;
+          }
+        }
         for(let j=0;j<n;j++){
           const s=state[4*j+2];bits[cursor++]=s;
           rates[p*20+Math.floor(j/copies)]+=s/(64*copies);
         }
       }
     }
-    return {bits,rates};
+    return {bits,rates,impacts};
   }
   function comparePrecision(w,snn,requested='auto'){
     const targetRho=radius(w), reference=signature(w,snn);
@@ -266,7 +279,8 @@
     if(!max)return {model,changed:0};
     let changed=0;
     for(let k=0;k<400;k++)if(eligibility[k]>0){
-      const next=Math.max(.55,Math.min(1.55,Math.round((gains[k]+sign*.10*eligibility[k]/max)*1000)/1000));
+      // Keep sub-Q10 contributions in the learned gain across requantizations.
+      const next=Math.max(.55,Math.min(1.55,gains[k]+sign*.10*eligibility[k]/max));
       if(next!==gains[k])changed++;
       gains[k]=next;
     }
@@ -279,14 +293,8 @@
     if(!frames.length)return null;
     const activity=Array(20).fill(0);
     for(const frame of frames)for(let j=0;j<20;j++)activity[j]+=frame[j*4+2]/frames.length;
-    const firing=activity.map((x,j)=>({x,j})).filter(x=>x.x>0).sort((a,b)=>b.x-a.x||a.j-b.j);
-    if(!firing.length)return null;
-    const action=firing.length>=13?'étendre':firing.length>=7?'équilibrer':'concentrer';
-    const size=action==='étendre'?300:action==='équilibrer'?200:100;
-    const bands=activity.map(()=> 'INT4');
-    const hot=Math.max(1,Math.ceil(firing.length/3));
-    firing.forEach((v,i)=>{bands[v.j]=i<hot?'FP16':i<hot*2?'FP8':'INT4'});
-    return {action,size,bands,active:firing.length,activity};
+    const active=activity.filter(x=>x>0).length;
+    return active?{active,activity}:null;
   }
   function encodeFloat(q,exponentBits,mantissa,maxCode){
     if(q===0)return 0;
@@ -302,44 +310,79 @@
     return Math.max(1,Math.round(Q*(exp?1+fraction:fraction)*2**(Math.max(exp,1)-bias)));
   }
   const FP8_Q10=Uint32Array.from({length:127},(_,i)=>decodeFloat(i,4,3));
-  function mixedWeights(w,bands){
-    if(!w.row||bands.length!==20)throw Error('Mélange sur une matrice creuse à 20 capacités requis');
+  function sparse(w){
+    if(w.row)return w;
+    const n=width(w),row=new Uint32Array(n+1),src=[],data=[];
+    for(let i=0;i<n;i++){
+      for(let j=0;j<n;j++)if(w[i*n+j]){src.push(j);data.push(w[i*n+j]);}
+      row[i+1]=src.length;
+    }
+    return {n,row,src:Uint16Array.from(src),values:Uint32Array.from(data)};
+  }
+  function mixedWeights(matrix,bands,globalMax=null){
+    const w=sparse(matrix);
+    if(bands.length!==20)throw Error('20 capacités requises');
     const copies=w.n/20,blocks=[],source=values(w);
     for(let g=0;g<20;g++){
       const lo=w.row[g*copies],hi=w.row[(g+1)*copies],len=hi-lo,format=bands[g];
-      let max=0;
-      for(let k=lo;k<hi;k++)max=Math.max(max,source[k]);
-      const buf=format==='INT4'?new Uint8Array(Math.ceil(len/2)):format==='FP8'?new Uint8Array(len):
+      let max=0,min=lo<hi?source[lo]:0;
+      for(let k=lo;k<hi;k++){max=Math.max(max,source[k]);min=Math.min(min,source[k]);}
+      // Fixed formats keep the historical scale. Mixed CSR uses the actual
+      // range per population, including offset since absent edges need no code.
+      if(globalMax!==null){max=globalMax;min=0;}
+      const bits=({'INT2':2,'INT4':4,'INT8':8})[format],levels=(1<<bits)-1;
+      const buf=bits?new Uint8Array(Math.ceil(len*bits/8)):format==='FP8'?new Uint8Array(len):
         format==='FP16'?new Uint16Array(len):null;
       if(!buf)throw Error('Format inconnu');
       for(let j=0;j<len;j++){
         const x=source[lo+j];
         if(!x)continue;
-        if(format==='INT4')buf[j>>1]|=Math.max(1,Math.round(x*15/max))<<((j&1)*4);
+        if(bits){
+          const code=max===min?0:Math.max(min?0:1,Math.round((x-min)*levels/(max-min)));
+          buf[(j*bits)>>3]|=code<<((j*bits)&7);
+        }
         else if(format==='FP8')buf[j]=encodeFloat(x,4,3,126);
         else buf[j]=encodeFloat(x,5,10,31743);
       }
-      blocks.push({format,lo,max,buf});
+      blocks.push({format,lo,min,max,buf,bits,levels});
     }
+    return packedReader(w.n,w.row,w.src,copies,blocks);
+  }
+  // Keep the unpacked calibration matrix outside the lifetime of the reader.
+  function packedReader(n,row,src,copies,blocks){
     function read(g,k){
-      const {format,lo,max,buf}=blocks[g],j=k-lo;
+      const {format,lo,min,max,buf,bits,levels}=blocks[g],j=k-lo;
       if(format==='FP8')return FP8_Q10[buf[j]];
       if(format==='FP16')return decodeFloat(buf[j],5,10);
-      const q=(buf[j>>1]>>((j&1)*4))&15;
-      return q?Math.max(1,Math.round(q*max/15)):0;
+      const q=(buf[(j*bits)>>3]>>((j*bits)&7))&levels;
+      return q?Math.max(1,Math.round(min+q*(max-min)/levels)):min;
     }
-    return {n:w.n,row:w.row,src:w.src,copies,read,
+    function uploadCodes(){
+      if(blocks.some(b=>!b.bits))return null;
+      const meta=new Uint32Array(4*blocks.length);
+      const codes=new Uint8Array(blocks.reduce((sum,b)=>sum+b.buf.byteLength,0));
+      let offset=0;
+      blocks.forEach(({min,max,bits,buf},g)=>{
+        meta.set([offset,bits,min,max],g*4);codes.set(buf,offset);offset+=buf.byteLength;
+      });
+      return {codes,meta};
+    }
+    return {n,row,src,copies,read,uploadCodes,
       payloadBytes:blocks.reduce((sum,b)=>sum+b.buf.byteLength,0)};
   }
   function assessMixed(reference,bands,snn){
     const effective=mixedWeights(reference,bands);
-    const base=signature(reference,snn),candidate=signature(effective,snn);
+    const base=signature(reference,snn,effective),candidate=signature(effective,snn);
+    const sensitive=[];
+    for(let i=0;i<effective.n;i++)for(let k=effective.row[i];k<effective.row[i+1];k++){
+      if(base.impacts[k])sensitive.push({from:effective.src[k],to:i,flips:base.impacts[k]});
+    }
     let events=0,errors=0;
     base.bits.forEach((v,i)=>{const a=candidate.bits[i];events+=+(!!(v||a));errors+=+(v!==a)});
     const rateDrift=Math.max(...base.rates.map((v,i)=>Math.abs(v-candidate.rates[i])));
     const x=radius(reference),y=radius(effective);
     const diff=x===null||y===null?null:Math.abs(x-y),dis=events?errors/events:null;
-    return {effective,dis,rateDrift,diff,ok:dis!==null&&dis<=.10&&rateDrift<=.04&&diff!==null&&diff<=.03};
+    return {effective,sensitive,dis,rateDrift,diff,ok:dis!==null&&dis<=.10&&rateDrift<=.04&&diff!==null&&diff<=.03};
   }
   host.GenesisDiagnostics=Object.freeze({CAPTURE,width,values,clone,projectState,spectrum,fit,radius,retune,stats,receipt,impact,expand,quantize,comparePrecision,routeAgent,mixedWeights,assessMixed,loadLearning,saveLearning,clearLearning,learnLinks,trainedBase});
 })(globalThis);

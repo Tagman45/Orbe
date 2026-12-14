@@ -1,0 +1,253 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENESIS · Topologie</title>
+<style>
+body{background:#050c17;color:#d9ecf9;font:16px/1.5 system-ui;max-width:980px;margin:auto;padding:20px}
+a,output{color:#71e8dc}h1{font-size:clamp(24px,5vw,40px);margin:12px 0}
+canvas{display:block;width:100%;height:min(58vh,600px);background:#020711;border:1px solid #20354a;border-radius:16px;margin:16px 0;touch-action:none}
+button,select{background:#122840;border:1px solid #38526d;border-radius:8px;color:inherit;padding:10px;font:inherit;margin:4px}button:enabled{cursor:pointer}button:disabled{opacity:.5}
+small{color:#9cb4cd}output{display:block}pre{white-space:pre-wrap}
+</style>
+<a href="../index.html">← Orbe</a>
+<h1>Topologie du réseau</h1>
+<small>8 192 neurones · 155 648 synapses · pas de 1 ms · WebGPU</small>
+<label>Précision <select id="format"><option value="0">Mixte INT2/4/8</option><option value="8">INT8</option><option value="4">INT4</option><option value="2">INT2</option><option value="32">FP32</option></select></label>
+<div><select id="drive" aria-label="Stimulation"><option>Vague · 4 ms par groupe</option><option>Bruit uniforme</option><option>Sans stimulation</option></select>
+<button id="run" disabled>Démarrer</button><button id="reset">Réinitialiser</button></div>
+<output id="status">Initialisation du GPU…</output>
+<canvas id="view" aria-label="Activité sur la grille 3D, faire glisser pour pivoter"></canvas>
+<output id="result"></output><pre id="counts"></pre>
+<small>La grille fixe indique la position des neurones dans le substrat. Cyan pour les excitateurs, orange pour les inhibiteurs. La luminosité suit les impulsions. Le comptage retient les liens excitateurs au-dessus de 65 % du poids maximal et exclut les paires réciproques fortes. Les onze zones de l’Orbe ne constituent pas une preuve de dimension 11.</small>
+<script id="gpu" type="text/plain">
+const N=8192u;
+const K=19u;
+struct Cell { v:f32, adapt:f32, post:f32, last:u32, kind:f32, fired:u32, margin:f32, total:u32 }
+// 13 source bits, 4 delay, 4 warm-up, 2 format, 9 importance.
+// Integer profiles keep pre-trace and quantization remainder as two halves.
+struct Edge { tag:u32, traces:u32 }
+struct Params { tick:u32, drive:u32, activeCount:u32, format:u32, stride:u32, plastic:u32 }
+struct Report {
+ counts:array<atomic<u32>,12>, found:atomic<u32>, ids:array<u32,12>,
+ swaps:atomic<u32>, spikes:atomic<u32>, data:array<atomic<u32>,865>
+}
+@group(0) @binding(0) var<storage,read_write> cells:array<Cell>;
+@group(0) @binding(1) var<storage,read_write> edges:array<Edge>;
+@group(0) @binding(2) var<storage,read_write> ring:array<u32>;
+@group(0) @binding(3) var<storage,read_write> bits:array<u32>;
+@group(0) @binding(4) var<storage,read_write> report:Report;
+@group(0) @binding(5) var<uniform> p:Params;
+@group(0) @binding(6) var<storage,read_write> codes:array<u32>;
+fn hash(x:u32)->u32{
+ var a=(x^(x>>16u))*0x7feb352du;a=(a^(a>>15u))*0x846ca68bu;return a^(a>>16u);
+}
+fn grid(i:u32)->vec3f{return vec3f(f32(i%32u),f32(i/32u%16u),f32(i/512u));}
+// Odd multiplier permutes all 8192 slots without dropping a spatial slab.
+fn awake(i:u32)->bool{return (i*4051u)%N<p.activeCount;}
+fn source(e:Edge)->u32{return e.tag&8191u;}
+fn width(e:Edge)->u32{return select(2u<<((e.tag>>21u)&3u),32u,p.format==32u);}
+fn score(e:Edge)->u32{return e.tag>>23u;}
+fn traces(e:Edge)->vec2f{
+ if(p.format==32u){return vec2f(bitcast<f32>(e.traces),0.);}
+ return unpack2x16float(e.traces);
+}
+fn arrival(e:Edge)->f32{
+ if(((e.tag>>17u)&15u)!=0u||!awake(source(e))){return 0.;}
+ let lag=(e.tag>>13u)&15u;
+ return f32(ring[((p.tick+16u-lag)%16u)*N+source(e)]);
+}
+fn nearest(w:f32,b:u32)->f32{
+ let m=f32((1u<<b)-1u);
+ return round(w*.5*m)*2./m;
+}
+// A single invocation owns the entire row, including words straddled by codes.
+fn weight(i:u32,offset:u32,b:u32)->f32{
+ let pos=i*p.stride+offset/32u;let shift=offset%32u;
+ if(b==32u){return bitcast<f32>(codes[pos]);}
+ let mask=(1u<<b)-1u;
+ var value=codes[pos]>>shift;
+ if(shift+b>32u){value|=codes[pos+1u]<<(32u-shift);}
+ return f32(value&mask)*2./f32(mask);
+}
+fn put(i:u32,offset:u32,b:u32,w:f32,pre:f32)->u32{
+ let pos=i*p.stride+offset/32u;let shift=offset%32u;
+ if(b==32u){codes[pos]=bitcast<u32>(w);return bitcast<u32>(pre);}
+ let mask=(1u<<b)-1u;
+ let value=u32(round(w*.5*f32(mask)));
+ codes[pos]=(codes[pos]&~(mask<<shift))|(value<<shift);
+ if(shift+b>32u){
+  let r=32u-shift;
+  codes[pos+1u]=(codes[pos+1u]&~(mask>>r))|(value>>r);
+ }
+ return pack2x16float(vec2f(pre,w-2.*f32(value)/f32(mask)));
+}
+@compute @workgroup_size(64) fn integrate(@builtin(global_invocation_id) id:vec3u){
+ let i=id.x;
+ if(!awake(i)){ring[(p.tick%16u)*N+i]=0u;cells[i].fired=0u;return;}
+ var current=0.;var offset=0u;
+ for(var k=0u;k<K;k++){
+  let e=edges[i*K+k];let b=width(e);
+  if(arrival(e)>0.){current+=weight(i,offset,b)*cells[source(e)].kind;}
+  offset+=b;
+ }
+ let wave=(p.tick/4u)%32u==i%32u;
+ let drive=select(0.,.39,(p.drive==0u&&wave)||(p.drive==1u&&hash(i+N*p.tick)%32u==0u));
+ let v=max(0.,cells[i].v*exp(-.05)+current+drive);
+ let adapt=cells[i].adapt*exp(-.005);
+ let fire=v>=1.+adapt;
+ cells[i].margin=v-(1.+adapt);
+ cells[i].v=select(v,0.,fire);cells[i].adapt=adapt+select(0.,.2,fire);
+ cells[i].fired=u32(fire);cells[i].post=cells[i].post*exp(-.05)+f32(u32(fire));
+ if(fire){cells[i].last=p.tick+1u;cells[i].total++;atomicAdd(&report.spikes,1u);}
+ ring[(p.tick%16u)*N+i]=u32(fire);
+}
+@compute @workgroup_size(64) fn learn(@builtin(global_invocation_id) id:vec3u){
+ let i=id.x;if(!awake(i)){return;}
+ var offset=0u;
+ let fired=f32(cells[i].fired);let old=cells[i].post-fired;
+ for(var j=0u;j<K;j++){
+  let k=i*K+j;let e=edges[k];let b=width(e);let at=offset;offset+=b;
+  if(((e.tag>>17u)&15u)>0u){edges[k].tag-=1u<<17u;continue;}
+  let src=source(e);if(!awake(src)){continue;}
+  let a=arrival(e);let pair=traces(e);let prev=pair.x*exp(-.05);
+  let w=weight(i,at,b);
+  var importance=score(e);
+  if(a>0.){
+   // Counterfactual voltage change if only this synapse were rounded to two bits.
+   let latent=clamp(w+pair.y,0.,2.);
+   let diff=(nearest(latent,2u)-latent)*cells[src].kind;
+   let margin=cells[i].margin+(latent-w)*cells[src].kind;
+   let flipped=(margin>=0.)!=(margin+diff>=0.);
+   let risk=select(abs(diff)/(abs(margin)+abs(diff)+.000001),1.,flipped);
+   importance=u32(round(.875*f32(importance)+.125*511.*risk));
+   edges[k].tag=(e.tag&0x7fffffu)|(importance<<23u);
+  }
+  var dw=0.;
+  if(p.plastic!=0u&&cells[src].kind>0.){
+   dw=(.04*prev*fired-.045*a*old)*(1.-f32(importance)/511.);
+  }
+  let pre=prev+a;
+  if(dw!=0.){
+   edges[k].traces=put(i,at,b,clamp(w+pair.y+dw,0.,2.),pre);
+  }else if(b==32u){edges[k].traces=bitcast<u32>(pre);}
+  else{edges[k].traces=pack2x16float(vec2f(pre,pair.y));}
+ }
+}
+fn profile(i:u32,rescale:bool){
+ var values:array<f32,19>;var priorities:array<f32,19>;var pre:array<f32,19>;
+ var sum=0.;var count=0.;var offset=0u;
+ for(var k=0u;k<K;k++){
+  let at=i*K+k;let e=edges[at];let b=width(e);
+  let pair=traces(e);
+  var w=clamp(weight(i,offset,b)+pair.y,0.,2.);offset+=b;pre[k]=pair.x;
+  if(rescale&&w<.1&&score(e)<128u&&awake(source(e))&&cells[i].last>0u&&p.tick+1u-cells[i].last<=20u){
+   for(var trial=0u;trial<32u;trial++){
+    let j=hash(at+p.tick*N+trial*N*K)%N;
+    if(j==i||!awake(j)||cells[j].kind<0.||cells[j].last==0u||p.tick+1u-cells[j].last>20u){continue;}
+    var duplicate=false;
+    for(var h=0u;h<K;h++){duplicate=duplicate||source(edges[i*K+h])==j;}
+    if(duplicate){continue;}
+    let lag=1u+u32(round(14.*distance(grid(i),grid(j))/length(grid(N-1u))));
+    // Ignore spikes emitted before the new connection existed.
+    edges[at].tag=j|(lag<<13u)|(lag<<17u);
+    w=.5;pre[k]=0.;atomicAdd(&report.swaps,1u);break;
+   }
+  }
+  values[k]=w;if(awake(source(edges[at]))){sum+=w;count+=1.;}
+ }
+ for(var k=0u;k<K;k++){
+  var w=values[k];
+  if(rescale&&awake(source(edges[i*K+k]))){
+   if(sum>count){w=w*count/sum;}
+   else{w=w+(2.-w)*(count-sum)/(2.*count-sum);}
+  }
+  values[k]=clamp(w,0.,2.);
+  let e=edges[i*K+k];
+  priorities[k]=abs(cells[source(e)].kind)*(abs(nearest(w,2u)-w)+abs(nearest(w,4u)-w))
+   *(1.+f32(score(e))/32.+min(pre[k],4.));
+ }
+ offset=0u;
+ for(var k=0u;k<K;k++){
+  var b=p.format;
+  if(b==0u){
+   // Start at two bits per link. Spend the spare bits in order of sensitivity.
+   var rank=0u;
+   for(var h=0u;h<K;h++){
+    rank+=u32(priorities[h]>priorities[k]||(priorities[h]==priorities[k]&&h<k));
+   }
+   let spare=p.stride*32u-K*2u;
+   let fine=spare/8u;
+   b=select(select(2u,4u,rank<fine+(spare-fine*6u)/2u),8u,rank<fine);
+  }
+  let at=i*K+k;let code=select(select(0u,1u,b==4u),2u,b==8u);
+  edges[at].tag=(edges[at].tag&~(3u<<21u))|(code<<21u);
+  edges[at].traces=put(i,offset,b,values[k],pre[k]);offset+=b;
+ }
+}
+@compute @workgroup_size(64) fn regulate(@builtin(global_invocation_id) id:vec3u){
+ if(awake(id.x)){profile(id.x,true);}
+}
+@compute @workgroup_size(64) fn reprofile(@builtin(global_invocation_id) id:vec3u){
+ if(awake(id.x)&&p.format==0u){profile(id.x,false);}
+}
+fn link(i:u32,j:u32)->bool{
+ var local=bits[i];
+ while(local!=0u){
+  let k=firstTrailingBit(local);local&=local-1u;
+  if(source(edges[i*K+k])==j){return true;}
+ }
+ return false;
+}
+@compute @workgroup_size(64) fn filterGraph(@builtin(global_invocation_id) id:vec3u){
+ let i=id.x;var mask=0u;var offset=0u;let dst=i*20u/N;
+ if(awake(i)){
+  atomicAdd(&report.data[dst],1u);
+  atomicAdd(&report.data[20u+dst],u32(cells[i].total>0u));
+  atomicAdd(&report.data[40u+dst],cells[i].total);
+ }
+ cells[i].total=0u;
+ for(var k=0u;k<K;k++){
+  let e=edges[i*K+k];let b=width(e);let j=source(e);
+  let w=weight(i,offset,b);offset+=b;
+  atomicAdd(&report.data[860u+select(firstTrailingBit(b)-1u,3u,b==32u)],1u);
+  if(score(e)>=128u){atomicAdd(&report.data[864],1u);}
+  if(!awake(i)||!awake(j)){continue;}
+  if(w>1.3&&cells[j].kind>0.){mask|=1u<<k;}
+  let bin=(j*20u/N)*20u+dst;
+  atomicAdd(&report.data[60u+bin],1u);
+  atomicAdd(&report.data[460u+bin],u32(round(w*65536.)));
+ }
+ bits[i]=mask;
+}
+// Enumerate from the last vertex backwards. Candidate masks use local incoming slots.
+@compute @workgroup_size(64) fn countFlags(@builtin(global_invocation_id) id:vec3u){
+ let root=id.x;if(!awake(root)){return;}var masks:array<u32,12>;var path:array<u32,12>;path[0]=root;
+ atomicAdd(&report.counts[0],1u);
+ for(var k=0u;k<K;k++){
+  if((bits[root]&(1u<<k))==0u){continue;}
+  let j=source(edges[root*K+k]);
+  if(!link(j,root)){masks[0]|=1u<<k;}
+ }
+ let eligible=masks[0];
+ var d=0u;
+ loop{
+  if(masks[d]==0u){if(d==0u){break;}d--;continue;}
+  let slot=firstTrailingBit(masks[d]);masks[d]&=masks[d]-1u;
+  let j=source(edges[root*K+slot]);path[d+1u]=j;
+  atomicAdd(&report.counts[d+1u],1u);
+  if(d==10u){
+   if(atomicExchange(&report.found,1u)==0u){for(var k=0u;k<12u;k++){report.ids[k]=path[11u-k];}}
+   continue;
+  }
+  var remain=0u;
+  var candidates=eligible;
+  while(candidates!=0u){
+    let k=firstTrailingBit(candidates);candidates&=candidates-1u;
+    let b=source(edges[root*K+k]);
+    var ok=true;
+    for(var h=1u;h<=d+1u&&ok;h++){ok=link(path[h],b)&&!link(b,path[h]);}
+    if(ok){remain|=1u<<k;}
+  }
+  d++;masks[d]=remain;
+ }
+}
+</script>
+<script src="cube.js"></script></html>

@@ -13,13 +13,15 @@
 
 ## Coque transparente à onze aires égales
 
-La vue scientifique facultative utilise un hendécaèdre convexe fixe : 16 sommets, 25 arêtes, 11 faces. Les onze aires réelles sont égales à la précision numérique (0,691754104 unité², rayon maximal normalisé à 1). Les faces ne sont pas toutes congruentes ; la perspective change leur aire apparente. La vue par défaut rétablit le halo, les particules scintillantes et le noyau déformable à onze faces. Les deux coques ont une opacité de remplissage réglable de 0 à 30 % (10 % par défaut) ; leurs contours restent visibles.
+La coque convexe possède 18 sommets, 27 arêtes et 11 faces. Trois faces se rejoignent à chaque sommet. En vue fixe, les onze aires réelles valent chacune environ 0,778905255 unité² pour un rayon maximal de 1. La perspective change leur aire apparente. En vue dynamique, les taux mesurés déplacent les plans dans des limites qui évitent les pointes excessives. Le halo et les particules entourent le noyau transparent. L’opacité du remplissage est réglable de 0 à 30 % avec une valeur initiale de 10 %.
+
+Clique ou touche une face pour l’orienter et ouvrir [sa fiche](evidence/orbe-face-details-390.png). Elle donne son rôle historique, l’effectif, les impulsions et le taux de décharge. En direct, elle affiche aussi la prévision du World Model et sa dernière erreur. Les boutons F0 à F10 donnent accès aux faces arrière.
 
 Dans la vue fixe : 20 capacités disposées selon une convention géométrique, éclairées par leurs spikes et traces observés. Au-delà de 20 neurones, les nœuds et arêtes sont agrégés par capacité. Les liens lisent les poids effectifs, pas les transmissions individuelles. La trajectoire représente le barycentre pondéré par les traces ; elle ne prétend pas être une anatomie, une projection apprise ou une preuve de cognition. Sans trace, aucune position n'est inventée. La source externe n'est pas assimilée à une mesure SNN.
 
 Les taux bruts, F10=C20, la coactivité séparée et les API historiques restent inchangés. `readOrbeVisualShell()` décrit la coque affichée ; `readOrbeInternalSnapshot()` expose l'état intérieur local et le graphe. Le sélecteur permet aussi de toucher les capacités à travers la coque.
 
-[Rapport de contrôle de la coque](reports/ORBE_EQUAL_TRANSPARENT_SHELL_2026-12-14.md). Les captures d'introduction montrent des versions antérieures.
+[Géométrie et mesures actuelles](docs/PLAN_GENESIS.md) · [Rapport sur la coque antérieure](reports/ORBE_EQUAL_TRANSPARENT_SHELL_2026-12-14.md). Les captures d'introduction montrent des versions antérieures.
 
 ## Recherche v3 (isolée, non activée)
 
@@ -213,7 +215,7 @@ Le script `python tools/orbe_d2_report.py orbe-d2-trace.json` (NumPy) recalcule 
 
 ### Jusqu’à 5 120 neurones, précision et apprentissage
 
-Dans **Poids et spikes**, choisis de **20 à 5 120 neurones**, puis applique. **Max mesuré** essaie les tailles et retient la plus grande sous 4 ms/pas pour le calcul CPU et la projection, sans compter le dessin. Les 20 capacités et les 11 faces restent les mêmes ; le nombre de répliques par capacité varie selon la taille choisie. Le mode **Auto** de la précision essaie les poids INT2, INT4 et INT8 sur trois sondes locales et revient à Q10 si le désaccord est trop grand. Cette version ne simule que la quantification des poids : elle ne promet ni stockage compact ni accélération matériel.
+Dans **Poids et spikes**, choisis de **20 à 5 120 neurones**, puis applique. **Max mesuré** essaie les tailles et retient la plus grande sous 4 ms/pas pour le calcul CPU et la projection, sans compter le dessin. Le nombre de répliques varie pour chacune des 20 capacités. Le mode **Auto** essaie les poids compactés INT2, INT4 et INT8 sur trois sondes locales et revient à Q10 si le désaccord est trop grand. Le calcul du SNN principal reste en Q10.
 
 Le relevé montre les neurones silencieux et les spikes sans effet décisif au pas suivant. Le JSON contient aussi les entrées de rejeu afin que le script hors ligne puisse reproduire les événements.
 
@@ -227,9 +229,9 @@ Dans **Modèle prédictif · laboratoire**, touche **Entraîner le prédicteur**
 
 ## Agent piloté par les neurones
 
-Ouvre **Agent piloté par le SNN** puis **Demander une décision au SNN**. Les impulsions choisissent une action : concentrer (100 neurones), équilibrer (200) ou étendre (300). Elles répartissent aussi la précision entre les capacités les plus ou les moins actives. L’agent applique le réglage local seulement si les contrôles de spikes, de rayon et de temps passent. Les décisions automatiques s’activent séparément après une question ou une capture.
+Dans **Fonctions → Réseau → Agent piloté par le SNN**, choisis un budget de poids et une précision minimale. Le réseau utilise la répartition des impulsions et la sensibilité des liens aux arrondis pour proposer une taille et une précision par groupe. Les décisions automatiques comparent les erreurs de prédiction avant de basculer. La demande ponctuelle **Ajuster N** conserve les contrôles de fidélité et de mémoire mais laisse la comparaison prédictive informative. Une hausse déclenche deux ondes visibles une fois le panneau fermé. [Critères et limites](docs/PLAN_GENESIS.md).
 
-FP16, FP8 et INT4 peuvent cohabiter dans les poids. C’est une quantification simulée avant le calcul fixe Q10, pas un noyau GPU mixte. **Max mesuré** reste un réglage manuel distinct, jusqu’à 5 120 neurones. [Contrat de décision et cas testés](docs/AGENT_SNN.md).
+Dans **Topologie WebGPU**, un moteur expérimental distinct réserve 8 192 places. Il propose les poids mixtes INT2, INT4 et INT8, les trois formats uniformes et un témoin FP32. La plasticité STDP et la comparaison de populations sont réglables séparément. Les poids de cette simulation sont conservés pendant la session. [Architecture et essais WebGPU](research/WEBGPU.md).
 
 ## Audit 3D et LLM WebGPU
 

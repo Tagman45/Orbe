@@ -1,0 +1,86 @@
+let liveWorld=makeLiveWorld(),intervalsC18=makeIntervals(),forecastBasis=null,spatial=null;
+const liveReport=document.createElement('p');
+liveReport.id='world-live';
+document.getElementById('world-lab').append(liveReport);
+const points=x=>(100*x).toFixed(2).replace('.',',');
+function pauseWorld(){
+ liveWorld.interrupt();intervalsC18=makeIntervals();forecastBasis=spatial=null;
+ liveReport.textContent='World Model en direct · en attente de deux fenêtres consécutives du réseau local.';
+}
+pauseWorld();
+window.readOrbeLiveWorld=()=>({...liveWorld.snapshot(),intervals:intervalsC18.read(),spatial:JSON.parse(JSON.stringify(spatial))});
+function predictLive(mode,rates){
+ liveWorld.observe(mode,rates);
+ const x=liveWorld.snapshot();
+ spatial=null;
+ if(x.last&&forecastBasis){
+  const project=r=>centroid(forecastBasis,r.map((v,i)=>v*GenesisFaceReadout.groups[i].length));
+  const predicted=project(x.last.prediction),observed=project(rates);
+  if(predicted&&observed)spatial={predicted,observed,distance:Math.hypot(...predicted.map((v,i)=>v-observed[i]))};
+ }
+ const fit=currentPortrait();
+ forecastBasis=fit?GenesisFaceReadout.groups.map(group=>centroid(group.map(i=>fit.positions[i]),group.map(()=>1))):null;
+ if(x.last)liveReport.textContent='World Model en direct · horizon '+(gpuSession?'100 ms':'0,5 s')+' · '+x.count+' prévisions · erreur absolue moyenne en points de pourcentage · choix par face '+points(x.mae)+' · état inchangé '+points(x.persist)+' · NLMS '+points(x.linear)+' · médiane '+points(x.median)+' · dernière erreur '+points(x.last.mae)+'.';
+ if(x.last?.progress!=null)liveReport.textContent+=' Baisse de l’erreur entre les deux dernières séries de 6 prévisions · '+points(x.last.progress)+' pt.';
+ if(spatial)liveReport.textContent+=' Écart des barycentres des 11 groupes · '+(100*spatial.distance/(2*Math.min(...globalThis.GenesisEqualShell.mesh.h))).toFixed(2)+' % du diamètre inscrit de référence.';
+}
+const capacityNames=[
+ 'Compression entropique','Décorrélation Phi','Criticité σ','Résonance des bursts',
+ 'Équilibre excitation/inhibition','Activité du hub S7','Vitesse de traitement',
+ 'Taux de spikes R2','Colonnes corticales','Erreur prédictive','Mémoire temporelle',
+ 'Précision des décisions','Synchronisation META','Émergence C1 × C2',
+ 'Exposant de Lyapunov','Entropie de Shannon','Dimension des attracteurs PCA',
+ 'Variabilité des intervalles entre spikes','Rayon spectral de W','Score de criticité normalisé'
+];
+function describeFace(face,obs,line){
+ for(const i of GenesisFaceReadout.groups[face]){
+  let value='grandeur non évaluée ici';
+  if(i===9&&obs?.source==='Direct'){
+   const x=liveWorld.snapshot();
+   value=x.last?'erreur absolue moyenne des 11 groupes à 0,5 s · '+points(x.last.mae)+' points de pourcentage':'prévision en attente';
+  }
+  if(i===17&&obs?.source==='Direct'){
+   const x=intervalsC18.read(i*n/20,(i+1)*n/20);
+   value=x.cv===null?'en attente de trois impulsions d’un même neurone':'CV moyen des intervalles de C18 · '+x.cv.toFixed(3).replace('.',',')+' sur '+x.neurons+' neurone'+(x.neurons>1?'s':'')+' et '+x.steps+' pas';
+  }
+  if(i===18){const rho=G.radius(W);value=rho===null?'rayon spectral indisponible':'ρ(W) estimé sur le réseau entier ≈ '+rho.toFixed(4).replace('.',',');}
+  if(obs&&i===7)value='groupe C8 · '+(100*obs.faceRates[face]).toFixed(2)+' % des occasions de décharge';
+  if(obs&&i===15){
+   const counts=obs.detail.spikes,total=counts.reduce((s,x)=>s+x,0);
+   value=total?'distribution des spikes entre les 11 groupes · '+counts.reduce((s,x)=>x?s-x/total*Math.log2(x/total):s,0).toFixed(3)+' bits':'entropie indisponible au silence';
+  }
+  line('C'+(i+1)+' · '+capacityNames[i]+' — '+value);
+ }
+}
+const faceTitles=[
+ 'Équilibre et mémoire','Bouffées et erreur prédictive','Criticité et stabilité',
+ 'Activité du groupe R2','Supervision et décision','Information et traitement',
+ 'Corrélations et synchronisation','Rythme des impulsions','Émergence',
+ 'Stabilité dynamique','Criticité normalisée'
+];
+function paintFaceCard(index,obs){
+ const el=id=>document.getElementById(id);
+ const card=el('face-card');
+ card.hidden=index===null||drawer.hidden||openMenu!==-2;
+ drawer.dataset.face=card.hidden?'':'open';
+ el('orbe-drawer-title').textContent=card.hidden?'Fonctions GENESIS':'Détail de la face';
+ if(card.hidden)return;
+ const ids=globalThis.GenesisFaceReadout.groups[index];
+ el('face-index').textContent='F'+index;
+ el('face-index').style.color=experience.colors[index];
+ el('face-name').textContent=faceTitles[index];
+ const names=ids.map(i=>'C'+(i+1)+' · '+capacityNames[i]).join(' / ');
+ el('face-meaning').textContent='Rôle historique · '+names+(gpuSession?' · Mesure WebGPU par groupe spatial.':'');
+ const stats=obs&&window.readOrbeFaceStatistics(),pc=x=>(100*x).toFixed(2).replace('.',',')+' %';
+ el('face-rate').textContent=stats?pc(stats.rates[index]):'—';
+ el('face-spikes').textContent=stats?numberFR.format(stats.spikes[index]):'—';
+ el('face-count').textContent=stats?numberFR.format(stats.opportunities[index]/stats.steps):'—';
+ const forecast=liveWorld.snapshot();
+ const basis=stats?obs.source+' · '+(gpuSession?'100 ms':stats.steps+' pas'):'En attente de la première mesure';
+ const next=stats&&obs.source==='Direct'&&forecast.next;
+ const total=stats?.spikes.reduce((s,v)=>s+v,0);
+ const share=!stats?'':total?' · '+pc(stats.spikes[index]/total)+' des impulsions du réseau':' · Réseau silencieux';
+ el('face-forecast').textContent=basis+share;
+ el('face-next').textContent=next?'Prévision à '+(gpuSession?'100 ms':'0,5 s')+' · '+pc(next[index])+(forecast.last?' · Dernier écart '+points(forecast.last.delta[index])+' pt':''):'';
+ el('face-next').hidden=!next;
+}

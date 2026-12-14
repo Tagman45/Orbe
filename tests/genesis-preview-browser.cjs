@@ -67,6 +67,9 @@ const server = http.createServer(async(req,res)=>{
       assert.equal(await by('edu-inspector').evaluate(e=>e.open),true,'tap opens face inspector');
       assert.equal(await page.evaluate(()=>readOrbeGeometrySnapshot().faces.length),11);
       await by('edu-face-picker').locator('button').nth(10).click();
+      assert(await by('face-card').isVisible());
+      assert.equal(await by('face-index').textContent(),'F10');
+      assert.match(await by('face-meaning').textContent(),/C20/);
       assert.match(await by('edu-data').textContent(),/Face sélectionnée F10/);
       await by('drawer-close').click();await by('orbe-full').click();
       await by('cv').tap();assert.equal(await by('orbe-drawer').isVisible(),true);

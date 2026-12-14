@@ -1,0 +1,106 @@
+// The budget is the packed synaptic payload, excluding CSR indices, scales and state.
+((host)=>{
+ const sizes=@@network.sizes@@,D=host.GenesisDiagnostics;
+ const options=['INT2','INT4','INT8','FP16'];
+ function plans(ref,activity,minBits){
+  const size=D.width(ref),copies=size/20,source=D.values(ref);
+  const peak=Math.max(...activity);
+  const costs=options.map(format=>{
+   const w=D.mixedWeights(ref,Array(20).fill(format)),bytes=[],drift=[];
+   for(let g=0;g<20;g++){
+    const lo=w.row[g*copies],hi=w.row[(g+1)*copies];
+    let delta=0,base=0;
+    for(let i=g*copies;i<(g+1)*copies;i++)for(let k=w.row[i];k<w.row[i+1];k++){
+     const x=ref.row?source[k]:source[i*size+w.src[k]];
+     delta+=Math.abs(x-w.read(g,k));base+=x;
+    }
+    drift.push(delta/Math.max(1,base));
+    bytes.push(Math.ceil((hi-lo)*Number(format.replace(/\D/g,''))/8));
+   }
+   return {bytes,drift};
+  });
+  const floor=Math.log2(minBits)-1;
+  // The most active groups get a tighter error allowance. Try exact
+  // compression before shrinking the requested population.
+  const seen=new Set(),out=[];
+  for(const allowance of [.09,.025,0]){
+   const bands=[],key=[];
+   let bytes=0;
+   for(let i=0;i<20;i++){
+    const importance=peak?activity[i]/peak:0;
+    const limit=allowance*(1-importance);
+    let b=floor;
+    while(b<options.length-1&&costs[b].drift[i]>limit)b++;
+    bands.push(options[b]);key.push(b);bytes+=costs[b].bytes[i];
+   }
+   const id=key.join('');
+   if(!seen.has(id)){seen.add(id);out.push({bands,bytes});}
+  }
+  return out;
+ }
+ function demand(activity,budget){
+  // Effective population (participation ratio), continuous across vote classes.
+  const sum=activity.reduce((s,x)=>s+x,0),sq=activity.reduce((s,x)=>s+x*x,0);
+  return sq?Math.ceil(budget*Math.sqrt(sum*sum/(activity.length*sq))):0;
+ }
+ function transfer(state,size){
+  const before=state.length/80,after=size/20;
+  if(before===after)return state.slice();
+  const next=new Uint32Array(4*size);
+  for(let i=0;i<20;i++)for(let j=0;j<Math.min(before,after);j++){
+   const at=(i*before+j)*4;
+   next.set(state.subarray(at,at+4),(i*after+j)*4);
+  }
+  return next;
+ }
+ async function select({base,target,activity,budget,minBits,stale,wait,now,maxSize=Infinity}){
+  const allowance=demand(activity,budget);
+  if(![2,4,8].includes(minBits)||!Number.isSafeInteger(allowance)||allowance<=0)return null;
+  for(const size of sizes.slice().reverse()){
+   if(size>maxSize)continue;
+   if(size*minBits/8>allowance)continue;
+   if(stale())return null;
+   const raw=D.expand(base,size/20);
+   const ref=target===null?raw:D.retune(raw,target)?.weights;
+   if(!ref||ref.row&&ref.src.length*minBits/8>allowance)continue;
+   for(const plan of plans(ref,activity,minBits)){
+    if(plan.bytes>allowance)continue;
+    await wait();if(stale())return null;
+    let check=D.assessMixed(ref,plan.bands,host.GenesisSNN),bands=plan.bands;
+    if(!check.ok||check.effective.payloadBytes>allowance)continue;
+    const detected=check.sensitive;
+    if(detected.length){
+     const priority=Array(20).fill(0);
+     for(const link of detected)priority[Math.floor(link.to*20/size)]+=link.flips;
+     const upgraded=bands.slice();
+     let spare=allowance-check.effective.payloadBytes;
+     for(const {g,score} of priority.map((score,g)=>({g,score})).sort((a,b)=>b.score-a.score)){
+      const code=options.indexOf(bands[g]);
+      if(!score||code>=2)continue;
+      const {row,copies}=check.effective,len=row[(g+1)*copies]-row[g*copies];
+      const extra=Math.ceil(len*(4<<code)/8)-Math.ceil(len*(2<<code)/8);
+      if(extra<=spare){upgraded[g]=options[code+1];spare-=extra;}
+     }
+     if(upgraded.some((x,i)=>x!==bands[i])){
+      await wait();if(stale())return null;
+      const finer=D.assessMixed(ref,upgraded,host.GenesisSNN);
+      if(finer.ok&&finer.dis<=check.dis&&finer.effective.payloadBytes<=allowance){
+       check=finer;bands=upgraded;
+      }
+     }
+    }
+    let state=host.GenesisSNN.state0(size),worst=0;
+    const drive=Uint32Array.from({length:size},(_,i)=>i%17===0?365:145);
+    for(let block=0;block<5;block++){
+     await wait();if(stale())return null;
+     const start=now();
+     for(let i=0;i<16;i++)state=host.GenesisSNN.step(check.effective,state,drive);
+     worst=Math.max(worst,(now()-start)/16);
+    }
+    if(worst<=4)return {size,allowance,worst,check,bands,detected};
+   }
+  }
+  return null;
+ }
+ host.GenesisRecruitment=Object.freeze({plans,demand,transfer,select});
+})(globalThis);

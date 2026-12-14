@@ -1,0 +1,58 @@
+// PCA of capacity histories. Each row is a capacity, each column a measured tick.
+function fitPortrait(frames,previous){
+ const n=20,ids=Array.from({length:n},(_,i)=>i);
+ const A=ids.map(()=>ids.map(()=>0)),V=ids.map(i=>ids.map(j=>Number(i===j)));
+ for(const f of frames){
+  const mean=ids.reduce((s,i)=>s+f[4*i+3],0)/n;
+  const d=ids.map(i=>f[4*i+3]-mean);
+  for(const i of ids)for(const j of ids)A[i][j]+=d[i]*d[j];
+ }
+ const total=ids.reduce((s,i)=>s+A[i][i],0);
+ if(!total)return null;
+ // Cyclic Jacobi diagonalization of the symmetric Gram matrix.
+ for(let sweep=0;sweep<30;sweep++){
+  let changed=false;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+   if(Math.abs(A[i][j])<total*1e-12)continue;
+   changed=true;
+   const angle=.5*Math.atan2(2*A[i][j],A[j][j]-A[i][i]);
+   const c=Math.cos(angle),s=Math.sin(angle);
+   function rotate(row){
+    const x=row[i],y=row[j];row[i]=c*x-s*y;row[j]=s*x+c*y;
+   }
+   A.forEach(rotate);V.forEach(rotate);
+   for(const k of ids){
+    const x=A[i][k],y=A[j][k];A[i][k]=c*x-s*y;A[j][k]=s*x+c*y;
+   }
+  }
+  if(!changed)break;
+ }
+ const order=ids.slice().sort((i,j)=>A[j][j]-A[i][i]).slice(0,3);
+ const axes=order.map(j=>ids.map(i=>A[j][j]>total*1e-10?V[i][j]*Math.sqrt(A[j][j]):0));
+ // Match signs and permutations across windows to limit camera-independent flips.
+ if(previous){
+  const corr=(j,k)=>ids.reduce((s,i)=>s+previous.positions[i][j]*axes[k][i],0);
+  const score=p=>p.reduce((s,k,j)=>s+Math.abs(corr(j,k)),0);
+  const best=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].sort((a,b)=>score(b)-score(a))[0];
+  const aligned=best.map((k,j)=>axes[k].map(x=>corr(j,k)<0?-x:x));
+  axes.splice(0,3,...aligned);
+ }
+ const limit=Math.min(...globalThis.GenesisEqualShell.mesh.h)/Math.max(...ids.map(i=>Math.hypot(...axes.map(a=>a[i]))));
+ return {positions:ids.map(i=>axes.map(a=>a[i]*limit)),variance:order.reduce((s,j)=>s+A[j][j],0)/total};
+}
+function centroid(points,weights){
+ const sum=weights.reduce((a,b)=>a+b,0);
+ return sum?[0,1,2].map(j=>points.reduce((s,p,i)=>s+p[j]*weights[i],0)/sum):null;
+}
+let portrait=null,portraitKey=null,portraitSource=null;
+function currentPortrait(){
+ if(external&&!shape)return null;
+ const index=shape?Math.floor(questionTime/SNN.STEP)%shape.frames.length:null;
+ const key=shape?index:voiceTick,source=shape||internalFrames;
+ if(source!==portraitSource||index!==null&&index<portraitKey)portrait=null;
+ else if(key===portraitKey)return portrait;
+ portraitKey=key;portraitSource=source;
+ const frames=shape?shape.frames.slice(Math.max(0,index-47),index+1).map(f=>f.length===80?f:G.projectState(f,n/20)):internalFrames;
+ portrait=fitPortrait(frames,portrait);
+ return portrait;
+}

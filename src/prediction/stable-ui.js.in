@@ -52,9 +52,9 @@ function mountWorldUI(){
       if(!result||epoch!==generation)return;
       fitted=result;
       const x=result.metrics;
-      score.textContent=(result.valid?'Prédicteur validé sur ce banc. ':'Prédicteur non validé, bouton bloqué. ')+
+      score.textContent=(!result.valid?'Seuil minimal non atteint. ':x.model<x.actionOnly?'Le modèle bat les trois références. ':'La moyenne par action fait aussi bien ou mieux. ')+
         'Erreur moyenne : '+pc(x.model)+' · sans action '+pc(x.blind)+' · état inchangé '+pc(x.persist)+
-        ' · '+result.testRows+' transitions réservées.';
+        ' · moyenne par action '+pc(x.actionOnly)+' · '+result.testRows+' transitions réservées.';
       next.disabled=both.disabled=!result.valid;
     }catch{if(epoch===generation)score.textContent='Échec du calcul local. Tu peux relancer l’entraînement.'}
     finally{if(epoch===generation)train.disabled=false}

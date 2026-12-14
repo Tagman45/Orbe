@@ -1,0 +1,15 @@
+{
+  "name": "orbe",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-orbe.cjs",
+    "check": "node scripts/build-orbe.cjs --check",
+    "test:browser": "node tests/genesis-preview-browser.cjs",
+    "test:gpu": "node tests/cube-gpu.cjs && node tests/gpu-plasticity.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "playwright": "1.66.0"
+  }
+}

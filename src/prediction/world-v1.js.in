@@ -76,11 +76,19 @@
   function fit(trainRows,testRows){
     const weights=train(trainRows,false);
     const blind=train(trainRows,true);
-    const metrics={model:0,blind:0,persist:0};
+    // Estimate a separate mean from the training set for each action.
+    // This baseline has no access to the prior neural state.
+    const means=actions.map((_,action)=>{
+      const subset=trainRows.filter(r=>r.action===action);
+      const rows=subset.length?subset:trainRows;
+      return Array.from({length:F},(_,j)=>rows.reduce((s,r)=>s+r.result[j],0)/rows.length);
+    });
+    const metrics={model:0,blind:0,persist:0,actionOnly:0};
     for(const r of testRows){
       metrics.model+=mae(predict(weights,r.state,r.mode,r.action),r.result);
       metrics.blind+=mae(predict(blind,r.state,r.mode,r.action,true),r.result);
       metrics.persist+=mae(r.state,r.result);
+      metrics.actionOnly+=mae(means[r.action],r.result);
     }
     for(const key of Object.keys(metrics))metrics[key]/=testRows.length;
     return {weights,metrics,valid:metrics.model<Math.min(metrics.blind,metrics.persist)*.95,

@@ -11,7 +11,7 @@
   try{
    if(file.size>100000)throw Error('Fichier trop grand');
    const obs=api.decode(await file.text());
-   status.textContent='Archive validée, lecture seule : '+obs.source+' · '+obs.rates.filter(x=>x>0).length+'/11 groupes actifs · F10 '+(100*obs.rates[10]).toFixed(2)+' % · coactivité '+(100*obs.coactivity).toFixed(2)+' % · '+obs.audit.F+' faces. Réseau actif inchangé.';
+   status.textContent='Archive validée, lecture seule : '+(obs.engine??obs.source)+' · '+obs.rates.filter(x=>x>0).length+'/11 groupes actifs · F10 '+(100*obs.rates[10]).toFixed(2)+' % · coactivité '+(obs.coactivity===null?'indisponible':(100*obs.coactivity).toFixed(2)+' %')+' · '+obs.audit.F+' faces. Réseau actif inchangé.';
   }catch(err){status.textContent='Import refusé : '+String(err.message||err);}
   finally{el('snapshot-import').value='';}
  };

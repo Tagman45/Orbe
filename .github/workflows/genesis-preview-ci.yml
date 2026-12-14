@@ -1,17 +1,7 @@
-name: GENESIS preview browser checks
+name: Orbe baseline validation
 on:
   push:
-    branches: [main]
-    paths:
-      - 'index.html'
-      - 'src/**'
-      - 'research/**'
-      - 'config/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - 'versions/genesis-adaptive-20261214/**'
-      - 'tests/genesis-preview-browser.cjs'
-      - '.github/workflows/genesis-preview-ci.yml'
+    branches: [main, 'sync/validated-orbe-20261214']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,44 +10,93 @@ permissions:
 jobs:
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/build-orbe.cjs --check
-      - run: node tests/config-contract.cjs
-      - run: node tests/world-v2-and-io.cjs
-      - run: node tests/orbe-eleven-faces.cjs
-      - run: node tests/hendecahedron.cjs
-      - run: node tests/readout-invariants.cjs
-      - run: node tests/distributed-readout-v3.cjs
-      - run: node tests/orbe-drive.mjs
-      - run: node tests/orbe-self-expression.mjs
+      - name: Run existing contracts independently
+        shell: bash
+        run: |
+          status=0
+          run() {
+            echo "=== $* ==="
+            if timeout 180 "$@"; then echo "PASS: $*"; else echo "FAIL: $*"; status=1; fi
+          }
+          run node scripts/build-orbe.cjs --check
+          run node tests/config-contract.cjs
+          run node tests/snn.test.cjs
+          run node tests/orbe-runtime-parity.cjs
+          run node tests/world-v2-and-io.cjs
+          run node tests/orbe-eleven-faces.cjs
+          run node tests/hendecahedron.cjs
+          run node tests/balanced-shell.cjs
+          run node tests/readout-invariants.cjs
+          run node tests/distributed-readout-v3.cjs
+          run node tests/portrait.cjs
+          run node tests/recruitment.cjs
+          run node tests/controlled-growth.cjs
+          run node tests/live-world.cjs
+          run node tests/orbe-drive.mjs
+          run node tests/orbe-self-expression.mjs
+          run node research/precision-stdp.cjs
+          exit "$status"
   browser:
     runs-on: ubuntu-24.04
-    container:
-      image: mcr.microsoft.com/playwright:v1.55.1-noble
-      options: --ipc=host
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --prefix .genesis-ci --no-save --package-lock=false playwright@1.55.1
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/orbe-stable-browser.cjs
+        env:
+          GENESIS_BROWSER: ${{ matrix.browser }}
       - run: node tests/genesis-preview-browser.cjs
         env:
           GENESIS_BROWSER: ${{ matrix.browser }}
-          NODE_PATH: ${{ github.workspace }}/.genesis-ci/node_modules
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: genesis-preview-${{ matrix.browser }}
+          name: orbe-preview-${{ matrix.browser }}
           path: test-results/genesis
           if-no-files-found: warn
+  gpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: google-chrome --version
+      - run: node tests/cube-gpu.cjs
+      - run: node tests/gpu-plasticity.cjs
+        if: always()
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v

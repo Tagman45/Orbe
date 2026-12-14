@@ -20,6 +20,7 @@ function replayScore(weights,frames){
 }
 function safetyProbe(w){let state=SNN.state0(20),sum=0;for(let t=0;t<96;t++){state=SNN.step(w,state,Uint32Array.from({length:20},(_,i)=>(i+t)%7===0?395:147));sum+=GenesisAdaptive.groups(state).reduce((a,b)=>a+b,0)/20;}return sum/96;}
 function consolidate(e){
+ if(!el('learn-local').checked){e.status='pending';ctl.save();return;}
  if(!ctl.queue.includes(e)||ctl.currentPhase()!=='nrem'||!enabled()||n!==20||target!==null||precision!=='q10'||el('snn-decide').disabled){ctl.finish(e,false,'Consolidation interrompue : configuration modifiee.');return;}
  try{
   if(e.sign<0){ctl.finish(e,false,'Experience a revoir : trace rejouee, aucun renforcement.');return;}
@@ -33,13 +34,14 @@ function consolidate(e){
   const retained=protectedTraces.every(x=>replayScore(next,x.frames)<=Math.min(replayScore(old,x.frames),Number.isFinite(x.acceptedScore)?x.acceptedScore:Infinity)+.02);
   const detail='MAE '+fixed(before)+' → '+fixed(after)+' · rho '+fixed(radius)+' · activite sonde '+fixed(rate0)+' → '+fixed(rate1);
   if(!useful||!retained||!Number.isFinite(radius)||radius>Math.max(1.25,G.radius(old))||Math.abs(rate1-rate0)>.05||rate1>.35){ctl.finish(e,false,'Candidat refuse. '+detail);return;}
+  if(!memory.guard(old,next,SNN).ok){ctl.finish(e,false,'Un souvenir utile changerait trop. Poids conservés.');return;}
   const previous=model;
   if(!G.saveLearning(storage,change.model)){ctl.finish(e,false,'Poids non modifies : stockage indisponible.');return;}
   try{model=change.model;configure(n,formatSetting,target);}catch(err){model=previous;const rollback=G.saveLearning(storage,previous);try{configure(n,formatSetting,target);}catch{}throw Error('Echec application; restauration stockage '+rollback+' : '+err);}
   showLearning('Consolidation experimentale locale.');ctl.finish(e,true,'Candidat applique (objectif de rejeu, pas memoire semantique). '+detail,after);
  }catch(e2){ctl.finish(e,false,'Consolidation interrompue : '+String(e2?.message||e2));}
 }
-function observe(state){if(!enabled())return;ctl.observe(state,mode);if(!settling&&n===20&&target===null&&precision==='q10'&&!el('snn-decide').disabled){const e=ctl.claim();if(e){settling=true;setTimeout(()=>{try{consolidate(e);}finally{settling=false;report();}},0);}}}
+function observe(state){if(!enabled())return;ctl.observe(state,mode);if(el('learn-local').checked&&!settling&&n===20&&target===null&&precision==='q10'&&!el('snn-decide').disabled){const e=ctl.claim();if(e){settling=true;setTimeout(()=>{try{consolidate(e);}finally{settling=false;report();}},0);}}}
 function deferFeedback(result){if(!ctl.enabled)return false;if(!trainedThisQuestion&&shape){const ok=ctl.enqueue(shape.frames,result==='useful'?1:-1);if(ok)trainedThisQuestion=true;showLearning(ok?'Retour mis en file pour le sommeil profond.':'File pleine ou trace indisponible ; aucun poids modifie.');report();}return true;}
 function driveHook(d,copies){if(!enabled())return false;ctl.applyDrive(d,copies,mode);return true;}
 window.GenesisPilot={observe,drive:driveHook,deferFeedback,clearQueue:()=>{ctl.clear();report();},preferCPU:()=>!!worker||ctl.enabled,isAdaptive:()=>ctl.enabled,reset:()=>ctl.reset(),llmState:()=>loaded?'LLM local charge':worker?'LLM en chargement':'aucun LLM connecte'};
@@ -71,7 +73,7 @@ el('llm-answer').onclick=()=>{
  if(!worker||!loaded||job)return;
  const observed=currentFaceMeasurement(),rates=observed?.faceRates??null;
  const top=rates?rates.map((v,i)=>[i,v]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i,v])=>'F'+i+'='+fixed(v*100,1)+'%').join(', '):'mesures indisponibles';
- const r=ctl.report();const prompt='Question: '+(questionField.value.trim()||'Explique les mesures du reseau.')+'\nContexte SNN: '+n+' neurones; '+top+'; F10=C20; coactivite historique '+(observed?fixed(observed.coactivity*100,1)+'%':'indisponible')+'; source '+(shape?'rejeu de question':'direct')+'; phase '+(ctl.enabled?r.phase:'controle inactif')+'.';
+ const r=ctl.report();const prompt='Question: '+(questionField.value.trim()||'Explique les mesures du reseau.')+'\nContexte SNN: '+(gpuSession?gpuSession.graph.n:n)+' neurones; '+top+'; F10=C20; coactivite historique '+(observed?.coactivity!=null?fixed(observed.coactivity*100,1)+'%':'indisponible')+'; source '+(shape?'rejeu de question':'direct')+'; phase '+(ctl.enabled?r.phase:'controle inactif')+'.';
  job='generate';el('llm-output').textContent='';el('llm-metrics').textContent='';status('Generation locale en cours.');buttons();timeout(90000);worker.postMessage({kind:'generate',id:++request,prompt});
 };
 window.addEventListener('pagehide',()=>{if(worker)stop('Page suspendue ou fermee : Worker arrete.');});

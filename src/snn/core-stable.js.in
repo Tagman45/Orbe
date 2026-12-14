@@ -121,7 +121,7 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
       return result;
     }):null;
     const ready=pending?deadline(pending,5000).then(result=>{
-      backend=result;name='WebGPU';publish(name);
+      if(abandoned){result.close();return;}backend=result;name='WebGPU';publish(name);
     },()=>{abandoned=true}):Promise.resolve();
     function advance(dt,drive,tag){
       clock=Math.min(2*STEP, clock+Math.max(0,Math.min(dt,.1)));
@@ -131,13 +131,14 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
       inflight=true;
       const current=backend, held=drive.slice();
       deadline(Promise.resolve().then(()=>current.run(state,held)),700).then(result=>{
-        commit(result,tag,held);
-      }).catch(()=>{
-        current.close();backend=null;name='JavaScript';
-        commit(step(weights,state,held),tag,held);publish(name);
+        if(backend===current)commit(result,tag,held);
+       }).catch(()=>{
+        if(backend!==current)return;current.close();backend=null;name='JavaScript';
+         commit(step(weights,state,held),tag,held);publish(name);
       }).finally(()=>{inflight=false});
     }
-    return {advance,ready, get state(){return state}, get backend(){return name},get ticks(){return count}};
+    function releaseGPU(){abandoned=true;if(backend){const old=backend;backend=null;name='JavaScript';old.close();publish(name);}}
+     return {advance,ready,releaseGPU, get state(){return state}, get backend(){return name},get ticks(){return count}};
   }
   host.GenesisSNN=Object.freeze({N,Q,STEP,size,state0,matrix,step,create,wgsl});
 })(globalThis);

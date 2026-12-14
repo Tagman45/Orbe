@@ -47,10 +47,12 @@ for(let i=0;i<96;i++){
 }
 assert.deepEqual(S.create(packed,{initialState:sp}).state,sp);
 const replay=E.simulateQuestion('a',base,S);
-const decision=G.routeAgent(replay.frames);
-const candidate=G.assessMixed(w,decision.bands,S);
-assert.equal(decision.size,100);
-assert(candidate.ok);
+const {activity}=G.routeAgent(replay.frames);
+const decision=await ctx.GenesisRecruitment.select({base,target:null,activity,budget:1536,minBits:2,
+  stale:()=>false,wait:async()=>{},now:()=>0});
+const candidate=decision.check;
+assert(candidate.ok&&candidate.effective.payloadBytes<=decision.allowance);
+assert.equal(G.width(candidate.effective),decision.size);
 const packedQ=E.simulateQuestion('étoile',packed,S),decodedQ=E.simulateQuestion('étoile',flat,S);
 assert.equal(JSON.stringify(packedQ),JSON.stringify(decodedQ));
 console.log(JSON.stringify({referenceBytes:vals.byteLength,packedBytes:packed.payloadBytes,questionSpikes:packedQ.spikes,realVote:decision.size,agentProbeDisagreement:candidate.dis,packedStepsExact:96,cases:['silent network','single face','F10 coincidence','speech cooldown','phase-space and impact parity','warm state preserved','mixed profile accepted for a','same question trace']},null,2));

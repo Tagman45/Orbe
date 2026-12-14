@@ -1,0 +1,70 @@
+// Both predictors must forecast the SAME next observation of the incumbent.
+// A silent challenger cannot win simply by predicting its own silence.
+function makeWorldTrial(before,after,config={}){
+ const current=makeLiveWorld(),alternative=makeLiveWorld();
+ const warm=config.warm??4,windows=config.windows??12;
+ const errors=[];
+ let seen=0,total=0,distance=0,mode=null;
+ const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
+ const mae=(a,b)=>mean(a.map((v,i)=>Math.abs(v-b[i])));
+ function observe(action,actual,proposed){
+  if(mode!==null&&mode!==action)throw Error('Stimulation modifiée pendant la comparaison');
+  if([actual,proposed].some(x=>x.length!==11||x.some(v=>!Number.isFinite(v)||v<0||v>1)))throw Error('Mesure de prédiction invalide');
+  mode=action;
+  // Read before either predictor can see the outcome.
+  const a=current.snapshot().next,b=alternative.snapshot().next;
+  current.observe(mode,actual);alternative.observe(mode,proposed);
+  if(seen++<warm||!a||!b)return;
+  const {persist,median}=current.snapshot().last;
+  total+=mean(actual);distance+=mae(actual,proposed);
+  errors.push({current:mae(a,actual),candidate:mae(b,actual),persist,median});
+ }
+ function result(){
+  if(errors.length<windows)return null;
+  const avg=key=>mean(errors.map(r=>r[key]));
+  const incumbent=avg('current'),candidate=avg('candidate'),persist=avg('persist'),median=avg('median');
+  const improvement=incumbent-candidate,drift=total?distance/total:null;
+  const mid=Math.floor(errors.length/2);
+  const halves=[errors.slice(0,mid),errors.slice(mid)].map(rows=>mean(rows.map(r=>r.current-r.candidate)));
+  const stable=drift!==null&&drift<=(config.maxDrift??.35);
+  const gain=improvement>1e-10&&halves.every(x=>x>=-1e-10)&&candidate<Math.min(persist,median);
+  // A smaller active network must also preserve the forecast within 2%.
+  const saving=after<before||(after===before&&config.fewerBytes);
+  const economy=!!saving&&candidate<=incumbent*1.02+1e-10&&halves.every(x=>x>=-incumbent*.02-1e-10);
+  const accept=stable&&(gain||economy);
+  const reason=!total?'Silence':!stable?'Dérive excessive':gain?'Gain prédictif confirmé':economy?'Économie à erreur comparable':'Gain non confirmé';
+  return {before,after,windows:errors.length,incumbent,candidate,persist,median,improvement,halves,drift,accept,reason};
+ }
+ return {observe,result,get seen(){return seen},length:warm+windows};
+}
+function describeTrial(t){
+ const pc=x=>(x*100).toFixed(4).replace('.',',');
+ return t.before+' → '+t.after+' · '+t.reason+' · erreur '+pc(t.incumbent)+' → '+pc(t.candidate)+
+  ' point(s) · médiane '+pc(t.median)+' · dernier état '+pc(t.persist)+' · '+t.windows+' prévisions.';
+}
+// Roll out two isolated copies of the live SNN under the very same mode.
+async function comparePopulations(current,next,state,mode,stale){
+ const V=globalThis.GenesisWorldV2,action=V.actions.indexOf(mode);
+ const before=SNN.size(current),after=SNN.size(next);
+ const fewerBytes=next.payloadBytes<(current.payloadBytes??current.byteLength??Infinity);
+ const trial=makeWorldTrial(before,after,{fewerBytes});
+ if(shape){
+  const alt=experience.simulateQuestion(question,next,SNN);
+  const blocks=Math.floor(shape.frames.length/12);
+  if(!alt||blocks<6)return null;
+  const replay=makeWorldTrial(before,after,{warm:2,windows:blocks-2,fewerBytes});
+  const read=(x,n,i)=>globalThis.GenesisFaceReadout.measure(x.frames.slice(i,i+12),n/20);
+  for(let k=0;k<blocks;k++)replay.observe('question',read(shape,before,k*12),read(alt,after,k*12));
+  return replay.result();
+ }
+ let a={...V.blank(before,SNN),raw:state.slice()};
+ let b={...V.blank(after,SNN),raw:globalThis.GenesisRecruitment.transfer(state,after)};
+ for(let k=0;k<trial.length;k++){
+  if(k%4===0)await new Promise(resolve=>setTimeout(resolve,0));
+  if(stale())return null;
+  a=V.observe(current,a,action,SNN,modes);
+  b=V.observe(next,b,action,SNN,modes);
+  trial.observe(mode,a.faces,b.faces);
+ }
+ return trial.result();
+}

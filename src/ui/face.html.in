@@ -1,0 +1,11 @@
+<section id="face-card" hidden aria-labelledby="face-name">
+ <header><span id="face-index"></span><h3 id="face-name"></h3></header>
+ <p id="face-meaning"></p>
+ <div id="face-figures">
+  <div><small>Taux de décharge</small><strong id="face-rate"></strong></div>
+  <div><small>Impulsions</small><strong id="face-spikes"></strong></div>
+  <div><small>Neurones</small><strong id="face-count"></strong></div>
+ </div>
+ <p id="face-forecast"></p>
+ <p id="face-next" hidden></p>
+</section>

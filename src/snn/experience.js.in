@@ -123,14 +123,16 @@
       try{storage.setItem(KEY,JSON.stringify(next));persisted=true;return true}
       catch{persisted=false;return false}
     }
-    function save(question,result,note=''){
+    const validRates=x=>Array.isArray(x)&&x.length===11&&x.every(v=>Number.isFinite(v)&&v>=0&&v<=1);
+    function save(question,result,note='',rates=null){
       const q=String(question).trim().slice(0,240);
       if(!q||!['useful','review'].includes(result))return false;
-      return write([{q,result,note:String(note).trim().slice(0,240)},
+      return write([{q,result,note:String(note).trim().slice(0,240),
+        ...(result==='useful'&&validRates(rates)?{rates:rates.slice()}:{})},
         ...list.filter(x=>canonical(x.q)!==canonical(q))].slice(0,LIMIT));
     }
     function find(question){
-      return list.map((x,i)=>({...x,i,score:similar(question,x.q)}))
+      return list.map(({q,result,note},i)=>({q,result,note,i,score:similar(question,q)}))
         .filter(x=>x.score>=.30).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3);
     }
     function forget(){
@@ -139,7 +141,27 @@
       try{storage.removeItem(KEY);persisted=true;return true}
       catch{persisted=false;return false}
     }
-    return {save,find,forget,get count(){return list.length},get persisted(){return persisted}};
+    // Reproduce previously useful episodes. Legacy notes without an anchor
+    // use their response under the incumbent, without migrating the record.
+    function guard(current,candidate,snn){
+      let checked=0,worst=0;
+      function response(q,w){
+        const trace=simulateQuestion(q,w,snn);
+        return trace&&host.GenesisFaceReadout.measure(trace.frames,snn.size(w)/20);
+      }
+      for(const row of list){
+        if(row.result!=='useful')continue;
+        const ref=validRates(row.rates)?row.rates:response(row.q,current);
+        if(!ref)continue;
+        const next=response(row.q,candidate);
+        if(!next)return {ok:false,checked,worst:1};
+        const drift=Math.max(...ref.map((v,i)=>Math.abs(v-next[i])));
+        worst=Math.max(worst,drift);checked++;
+        if(drift>.02+1e-10||ref.some(x=>x>0)&&next.every(x=>x===0))return {ok:false,checked,worst};
+      }
+      return {ok:true,checked,worst};
+    }
+    return {save,find,forget,guard,get count(){return list.length},get persisted(){return persisted}};
   }
   function liveRates(frames){
     const rates=Array(11).fill(0);

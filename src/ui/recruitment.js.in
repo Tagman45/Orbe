@@ -1,0 +1,182 @@
+let growth=null,changes=0,lastResize=null,lastAgent=null,noteTimer;
+const adjustButton=document.getElementById('growth-adjust'),replayButton=document.getElementById('growth-replay');
+const growthNote=document.getElementById('growth-note'),growthPending=document.getElementById('growth-pending');
+const reduceMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const growthDuration=2400;
+function notifyGrowth(text,duration=0){
+ clearTimeout(noteTimer);
+ growthNote.textContent=text;growthNote.hidden=!text;
+ if(duration)noteTimer=setTimeout(()=>{growthNote.hidden=true;},duration);
+}
+function startGrowth(replay){
+ const {before,after}=lastResize;
+ const text=before.toLocaleString('fr-FR')+' → '+after.toLocaleString('fr-FR')+' neurones';
+ const prefix=gpuSession?'WebGPU':('+'+(after-before).toLocaleString('fr-FR'));
+ const label=(replay?'Relecture · ':prefix+' · ')+text;
+ growth={label,replay,elapsed:0,stamp:null,still:reduceMotion(),strength:Math.min(1,Math.log2(after/before))};
+ growthPending.textContent=text+(growth.still?' · Augmentation enregistrée.':' · Ferme le panneau pour voir le pulse.');
+ growthPending.hidden=drawer.hidden;
+ replayButton.hidden=growth.still;
+ adjustButton.hidden=!!gpuSession;
+ notifyGrowth('');
+}
+function resized(before,after){
+ if(before===after)return;
+ lastResize={before,after,sequence:++changes};
+ if(after>before){startGrowth(false);return;}
+ growth=null;growthPending.hidden=true;replayButton.hidden=true;adjustButton.hidden=!!gpuSession;
+ notifyGrowth('');
+}
+replayButton.onclick=()=>{
+ if(!drawer.hidden)closeDrawer(false);
+ if(lastResize?.after>lastResize?.before)startGrowth(true);
+};
+adjustButton.onclick=async()=>{
+ if(!drawer.hidden)closeDrawer(false);
+ if(gpuSession||external||capture||window.GenesisPilot?.isAdaptive()){
+  notifyGrowth('Reviens au réseau local en direct, hors capture et cycle.',3600);return;
+ }
+ if(snnDecide.disabled||maxButton.disabled){notifyGrowth('Évaluation en cours…',2400);return;}
+ const epoch=changes,previous=precision;
+ adjustButton.disabled=true;
+ notifyGrowth('Analyse des impulsions…');
+ try{
+  const result=await runSnnAgent();
+  if(epoch===changes){
+   const info=previous===precision?'Effectif et précision conservés.':'Précision ajustée.';
+   notifyGrowth(result?n+' neurones · '+info:snnDecision.textContent,3600);
+  }else if(lastResize.after<lastResize.before){
+   notifyGrowth(lastResize.before+' → '+lastResize.after+' neurones',3000);
+  }
+ }finally{adjustButton.disabled=false;}
+};
+function drawGrowth(ctx,ms,x,y,r,color){
+ if(!growth)return;
+ const rect=c.getBoundingClientRect?.();
+ const hidden=!drawer.hidden||document.hidden||!r||(rect&&(rect.top+y<0||rect.top+y>window.innerHeight));
+ if(hidden){
+  // The drawer can cover the entire core. Keep the event for the visible scene.
+  growth.stamp=null;growth.elapsed=0;growthPending.hidden=drawer.hidden;
+  if(!growthNote.hidden)notifyGrowth('');
+  return;
+ }
+ if(growth.stamp===null){
+  growthPending.hidden=true;notifyGrowth(growth.label);
+ }else growth.elapsed+=Math.max(0,Math.min(100,ms-growth.stamp));
+ growth.stamp=ms;
+ const u=growth.elapsed/growthDuration;
+ if(u>=1){growth=null;notifyGrowth('');return;}
+ if(growth.still||reduceMotion())return;
+ // Clip the wave to the viewport even when the network is zoomed in.
+ const limit=Math.min(r*1.35,Math.min(x,y)*.97);
+ ctx.save();ctx.globalCompositeOperation='screen';
+ for(const delay of [0,.28]){
+  const t=(u-delay)/.72;
+  if(t<=0||t>=1)continue;
+  const power=Math.sin(Math.PI*t)**.7*(.7+.3*growth.strength)*(delay ? .72 : 1);
+  const radius=limit*(.14+.86*(1-(1-t)**1.65)),extent=radius*1.18;
+  const halo=ctx.createRadialGradient(x,y,0,x,y,extent);
+  halo.addColorStop(0,'transparent');halo.addColorStop(.52,'transparent');
+  halo.addColorStop(.76,color);halo.addColorStop(.84,delay?color:'#5af5ff');halo.addColorStop(1,'transparent');
+  ctx.globalAlpha=.6*power;ctx.fillStyle=halo;
+  ctx.fillRect(x-extent,y-extent,2*extent,2*extent);
+  ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+  ctx.strokeStyle=delay?'#c4f7ff':'#eeffff';ctx.globalAlpha=.94*power;ctx.lineWidth=1+2*power;ctx.stroke();
+ }
+ ctx.restore();
+}
+window.readOrbeCapacity=()=>({
+ neurons:gpuSession?.graph.n??n,precision:gpuSession?gpuSession.precision:precision,
+ weightBytes:gpuSession?gpuSession.info?.weightBytes??null:W.payloadBytes??G.values(W).byteLength,
+ lastResize:lastResize&&{...lastResize},pulse:!!growth&&!growth.still,pulsePending:!!growth&&growth.stamp===null,pulseReplay:!!growth?.replay,agent:JSON.parse(JSON.stringify(gpuSession?gpuSession.agent??null:lastAgent)),gpu:gpuSession?.info?JSON.parse(JSON.stringify(gpuSession.info)):null
+});
+function packedEngine(weights,initialState){
+ const gpu=weights.uploadCodes&&!window.GenesisPilot?.preferCPU()?navigator.gpu:null;
+ const engine=SNN.create(weights,{onTick:recordSpike,initialState,gpu,backendFactory:packedBackend,
+  onBackend:name=>{if(activeSnn===engine){snnBackend=name+' · '+n+' neurones';showEngine();}}});
+ return engine;
+}
+function agentLimits(){
+ return {budget:Number(document.getElementById('weight-budget').value)||1536,
+  minBits:Number(document.getElementById('weight-floor').value)||2};
+}
+function voteKey(vote){
+ if(!vote)return '';
+ const {budget,minBits}=agentLimits();
+ return [Math.round(globalThis.GenesisRecruitment.demand(vote.activity,budget)/64),minBits].join('/');
+}
+function clearLiveVotes(){
+ recentPolicy.length=0;liveVoteCount=0;liveVoteKey='';liveCheck=voiceTick;
+}
+async function runSnnAgent(trigger='manual'){
+ const online=trigger==='live',automatic=trigger!=='manual';
+ if(snnDecide.disabled||gpuSession||external||capture)return;
+ if(window.GenesisPilot?.isAdaptive()){snnDecision.textContent='Désactive le cycle pour tester le vote de référence.';return;}
+ const source=shape?shape.frames.map(frame=>G.projectState(frame,frame.length/80)):recentPolicy.slice();
+ const vote=G.routeAgent(source);
+ if(!vote){snnDecision.textContent='Pas assez de spikes observés pour adapter le réseau.';return;}
+ const {budget,minBits}=agentLimits(),epoch=configEpoch,policy=policyEpoch;
+ const stale=()=>epoch!==configEpoch||policy!==policyEpoch||gpuSession||external||capture||window.GenesisPilot?.isAdaptive()||
+  (trigger==='event'&&!document.getElementById('snn-auto').checked)||
+  budget!==agentLimits().budget||minBits!==agentLimits().minBits||
+  (online&&(shape||!document.getElementById('snn-autolive').checked));
+ snnDecide.disabled=true;
+ snnDecision.textContent='Évaluation de la précision et du nombre de neurones…';
+ try{
+  const settings={
+   base:model.revision?G.trainedBase(defaultWeights,model):defaultWeights,
+   target,activity:vote.activity,budget,minBits,stale,wait:()=>new Promise(resolve=>setTimeout(resolve,0)),
+   now:()=>performance.now()
+  };
+  let result=await globalThis.GenesisRecruitment.select(settings);
+  if(stale()){snnDecision.textContent='Évaluation annulée après un changement de réglage.';return;}
+  if(!result){snnDecision.textContent='Aucun profil admissible. Réseau conservé.';return;}
+  let comparison=null,retention=null;
+  const original=activeSnn.state.slice();
+  for(let round=0;round<2;round++){
+   const next=result.check.effective;
+   comparison=await comparePopulations(W,next,original,mode,stale);
+   if(stale()){snnDecision.textContent='Comparaison annulée après un changement de réglage.';return;}
+   retention=memory.guard(W,next,SNN);
+   if(retention.ok&&(!automatic||comparison?.accept))break;
+   if(round===1||n===20&&result.size===20)break;
+   // Compare an economical alternative, not only the largest feasible network.
+   const second=await globalThis.GenesisRecruitment.select({...settings,maxSize:Math.min(n,result.size)-1});
+   if(stale())return;
+   if(!second)break;
+   result=second;
+  }
+  const {size,allowance,worst,check,bands,detected}=result;
+  const summaryTrial=comparison?describeTrial(comparison):'Séquence trop courte pour une comparaison.';
+  lastAgent={budget,allowance,minBits,worst,disagreement:check.dis,rateDrift:check.rateDrift,radiusDrift:check.diff,
+    detected:detected.length,sensitive:check.sensitive.length,links:detected.slice(0,32),
+    comparison,retention,trigger,applied:false};
+  if(!retention.ok||automatic&&!comparison?.accept){
+   snnDecision.textContent='Réseau conservé. '+(!retention.ok?'Protection des souvenirs. ':'')+summaryTrial;
+   return false;
+  }
+  const label='mix-'+bands.join(',');
+  if(n!==size||precision!==label){
+   const initialState=globalThis.GenesisRecruitment.transfer(activeSnn.state,size);
+   const candidate=packedEngine(check.effective,initialState);
+   const before=n;
+   configEpoch++;activeSnn.releaseGPU();W=check.effective;n=size;precision=label;
+   activeSnn=candidate;snnBackend='JavaScript · '+n+' neurones';
+   nSelect.value=String(n);formatSetting=fmtSelect.value='auto';
+   clearLiveVotes();
+   refreshQuestionShape();refreshMatrix();showEngine();
+   worldUI?.invalidate('Poids mixtes modifiés. Réentraîne le prédicteur du laboratoire.');
+   liveWorld=makeLiveWorld();pauseWorld();
+   document.getElementById('capture-spikes').textContent='Capturer '+Math.min(G.CAPTURE,Math.floor(614400/n))+' pas';
+   resized(before,n);
+  }
+  lastAgent.applied=true;
+  const summary=['INT2','INT4','INT8','FP16'].filter(x=>bands.includes(x)).map(x=>bands.filter(y=>y===x).length+' × '+x).join(' · ');
+  precisionInfo.textContent='Groupes · '+summary+' · '+W.payloadBytes+' octets de poids · calcul Q10.';
+  snnDecision.textContent=vote.active+'/20 groupes actifs · '+n+' neurones · '+W.payloadBytes+' / '+allowance+
+   ' octets mobilisables sur '+budget+' · désaccord '+fmt(100*check.dis)+' % · '+fmt(worst,2)+' ms/pas sur sonde. '+
+   detected.length+' liens sensibles · '+retention.checked+' souvenirs vérifiés. '+(automatic?'':'Réglage ponctuel. ')+summaryTrial;
+  return true;
+ }catch(err){snnDecision.textContent='Erreur d’adaptation · '+String(err.message||err);}
+ finally{snnDecide.disabled=false;}
+}

@@ -5,10 +5,14 @@
  const groups=host.GenesisFaceReadout.groups;
  function validate(s){
   if(!s||s.schema!==2||!['live','replay'].includes(s.source)||!Number.isSafeInteger(s.observedAt)||s.observedAt<0)throw Error('Observation v2 invalide');
-  if(!Array.isArray(s.rates)||s.rates.length!==groups.length||s.rates.some(x=>!Number.isFinite(x)||x<0||x>1)||!Number.isFinite(s.coactivity)||s.coactivity<0||s.coactivity>1)throw Error('Taux invalides');
+  const gpu=s.engine==='webgpu-8192';
+  if(gpu&&s.neurons!==undefined&&(!Number.isInteger(s.neurons)||s.neurons<1||s.neurons>8192))throw Error('Effectif WebGPU invalide');
+  if(gpu&&s.precision!==undefined&&!['INT2/4/8','INT2','INT4','INT8','FP32'].includes(s.precision))throw Error('Format WebGPU invalide');
+  if(!Array.isArray(s.rates)||s.rates.length!==groups.length||s.rates.some(x=>!Number.isFinite(x)||x<0||x>1))throw Error('Taux invalides');
+  if(gpu?s.source!=='live'||s.coactivity!==null:!Number.isFinite(s.coactivity)||s.coactivity<0||s.coactivity>1)throw Error('Coactivité invalide');
   if(JSON.stringify(s.groups)!==JSON.stringify(groups))throw Error('Groupes incompatibles');
   const rates=s.rates.slice(),mesh=host.GenesisHendecahedron.mesh(rates),audit=host.GenesisHendecahedron.audit(mesh);
-  return {schema:2,source:s.source,observedAt:s.observedAt,rates,coactivity:s.coactivity,groups:groups.map(a=>a.slice()),audit};
+  return {schema:2,source:s.source,...(gpu?{engine:s.engine,windowMs:100,neurons:s.neurons??8192,precision:s.precision??'FP32'}:{}),observedAt:s.observedAt,rates,coactivity:s.coactivity,groups:groups.map(a=>a.slice()),audit};
  }
  function encode(s){const {audit,...measurement}=validate(s);return JSON.stringify({schema:1,kind:'genesis.face-observation',measurement},null,2);}
  function decode(text){

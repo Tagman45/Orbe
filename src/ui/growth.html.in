@@ -1,0 +1,8 @@
+<div class="growth-controls">
+ <button type="button" id="growth-adjust" aria-label="Ajuster N, le nombre de neurones, selon l’activité du réseau" title="Demander au SNN d’ajuster le nombre de neurones selon son activité">
+  <svg aria-hidden="true" width="21" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M1 10h5l3-8 5 16 3-8h6"/></svg>
+  Ajuster N
+ </button>
+ <button type="button" id="growth-replay" hidden>↻ Revoir le pulse</button>
+</div>
+<output id="growth-note" role="status" hidden></output>

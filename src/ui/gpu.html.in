@@ -1,0 +1,24 @@
+<details class="diag"><summary>Topologie WebGPU</summary>
+ <div class="diag-row">
+  <label>Poids
+   <select id="gpu-format">
+    <option value="0">Mixte INT2 / INT4 / INT8</option>
+    <option value="8">INT8</option><option value="4">INT4</option>
+    <option value="2">INT2</option><option value="32">FP32 · témoin</option>
+   </select>
+  </label>
+  <label>Population initiale
+   <select id="gpu-population">
+    <option value="8192">8 192</option><option value="6144">6 144</option><option value="4096">4 096</option>
+   </select>
+  </label>
+ </div>
+ <div class="diag-row">
+  <button type="button" id="gpu-switch">Activer WebGPU</button>
+  <select id="gpu-drive" aria-label="Stimulation"><option>Vague</option><option>Bruit</option><option>Sans stimulation</option></select>
+ </div>
+ <label><input id="gpu-plastic" type="checkbox" checked> Plasticité STDP de session</label>
+ <label><input id="gpu-world" type="checkbox"> Adapter la population avec le World Model</label>
+ <p>Le GPU réserve 8 192 places. Il compare deux populations sous la même stimulation. Les neurones en veille conservent leurs poids. Arrêter la session libère ces poids.</p>
+ <p id="gpu-report"></p><p id="gpu-memory"></p><p id="gpu-comparison" role="status"></p>
+</details>

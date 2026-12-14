@@ -1,0 +1,121 @@
+let gpuSession=null;
+function mountGPU(start,shader){
+ const get=id=>document.getElementById(id);
+ const button=get('gpu-switch'),report=get('gpu-report'),driveMenu=get('gpu-drive');
+ if(!button)return;
+ function leave(message){
+  const old=gpuSession;gpuSession=null;old?.stop?.();
+  button.disabled=false;button.textContent='Activer WebGPU';
+  report.textContent=message;
+  liveWorld=old.classicWorld;internalFrames=[];resetVoiceWindow();showCounters();showEngine();
+  if(old.ready)resized(old.graph.n,n);
+  get('gpu-memory').textContent=get('gpu-comparison').textContent='';
+  for(const [element,disabled] of old.locked)element.disabled=disabled;
+  for(const [element,hidden] of old.panels)element.hidden=hidden;
+  say('Orbe','Retour au réseau local.');
+ }
+ button.onclick=async()=>{
+  if(gpuSession){leave('Simulation WebGPU arrêtée.');return;}
+  if(shape||external||capture){report.textContent='Reviens au direct et termine la capture avant l’activation.';return;}
+  const N=8192,K=19,format=Number(get('gpu-format').value),population=Number(get('gpu-population').value)||N;
+  if(snnDecide.disabled||maxButton.disabled||get('world-train').disabled||window.GenesisPilot?.isAdaptive()){
+   report.textContent='Termine le réglage ou désactive le cycle adaptatif avant la bascule.';return;
+  }
+  const session={frame:new Float32Array(80),precision:format===32?'FP32':format?'INT'+format:'INT2/4/8',graph:{n:population,synapses:0,edges:[]},end:leave,
+   classicWorld:liveWorld,locked:[],panels:[],ready:false};
+  for(const id of ['gpu-format','gpu-population','cycle-enable','reset-learning','remember-good','remember-review','world-train','world-predict','world-compare','world-observe','world-contract','world-reset','world-action','snapshot-d2']){
+   const element=get(id);if(!element)continue;
+   session.locked.push([element,element.disabled]);element.disabled=true;
+  }
+  for(const id of ['diagnostics','agent-box','world-score','world-state','world-explanation','world-readout']){
+   const element=get(id);session.panels.push([element,element.hidden]);element.hidden=true;
+  }
+  policyEpoch++;
+  gpuSession=session;liveWorld=makeLiveWorld();internalFrames=[];resetVoiceWindow();showCounters();
+  showEngine();
+  button.disabled=true;report.textContent='Initialisation WebGPU…';
+  const fail=e=>{if(gpuSession===session)leave('WebGPU indisponible · '+(e.message||e));};
+  let trial=null,nextDirection=1,waitWindows=0,trialKey='';
+  const auto=get('gpu-world'),plastic=get('gpu-plastic'),comparison=get('gpu-comparison');
+  comparison.textContent='';
+  const groups=globalThis.GenesisFaceReadout.groups;
+  function sample(a){
+   const sizes=a.slice(27,47),counts=a.slice(67,87);
+   const sum=(group,values)=>group.reduce((s,i)=>s+values[i],0);
+   const spikes=groups.map(g=>sum(g,counts));
+   const opportunities=groups.map(g=>100*sum(g,sizes));
+   const faceRates=spikes.map((x,i)=>x/opportunities[i]);
+   return {sizes,counts,spikes,opportunities,faceRates};
+  }
+  function receive(tick,a,b,info){
+   if(gpuSession!==session)return;
+   const {sizes,counts,spikes,opportunities,faceRates}=sample(a);
+   const links=[];
+   for(let j=0;j<400;j++)if(a[87+j])links.push({
+    from:Math.floor(j/20),to:j%20,count:a[87+j],weight:a[487+j]/65536
+   });
+   session.graph.edges=links;session.graph.synapses=links.reduce((s,x)=>s+x.count,0);
+   session.fired=a.slice(47,67).reduce((s,x)=>s+x,0);
+   session.sizes=sizes;session.info=info;
+   session.graph.n=info.neurons;
+   if(!session.ready){session.ready=true;resized(n,info.neurons);}
+   const bands=info.precisionCounts.map((v,i)=>v?numberFR.format(v)+' '+['INT2','INT4','INT8','FP32'][i]:'').filter(Boolean).join(' · ');
+   report.textContent=tick+' ms · '+numberFR.format(a[26])+' impulsions · '+a[25]+' recâblages · '+a[11]+' simplexes D11';
+   get('gpu-memory').textContent=bands+' · '+info.sensitive+' liens sensibles · '+(info.weightBytes/1024)+' Kio de poids réservés · '+
+    ((info.bytes+info.trialBytes)/1048576).toFixed(2)+' Mio de tampons'+(b?' (essai inclus)':'')+'.';
+   showCounters();
+   if(!tick)return;
+   const frame=new Float32Array(80);
+   const rates=Array.from(counts,(x,i)=>x/(sizes[i]*100)),peak=Math.max(...rates);
+   rates.forEach((v,i)=>{frame[4*i+2]=v;frame[4*i+3]=peak?SNN.Q*v/peak:0;});
+   session.frame=frame;internalFrames.push(frame);if(internalFrames.length>48)internalFrames.shift();voiceTick++;
+   eduRates={faceRates,source:'Direct',time:Date.now(),coactivity:null,detail:{steps:100,spikes,opportunities,copies:null}};
+   eduEpoch=configEpoch;faceWindowHistory.push(faceRates);if(faceWindowHistory.length>100)faceWindowHistory.shift();
+   const key='gpu-'+driveMenu.selectedIndex+'-'+Number(plastic.checked);
+   predictLive(key,faceRates);
+   say('WebGPU · '+numberFR.format(info.neurons)+' neurones',report.textContent);
+   if(b){
+    if(!auto.checked||trialKey!==key||!trial){
+     trial=null;waitWindows=0;comparison.textContent='Essai annulé après changement des réglages.';
+     session.info.trialBytes=0;return {finish:true,accept:false};
+    }
+    trial.observe(key,faceRates,sample(b).faceRates);
+    comparison.textContent='Comparaison en parallèle · '+trial.seen+' / '+trial.length+' fenêtres';
+    const result=trial.result();if(!result)return;
+    session.agent=result;trial=null;waitWindows=0;
+    comparison.textContent=describeTrial(result);
+    session.info.trialBytes=0;
+    if(result.accept){
+     session.graph.n=session.info.neurons=result.after;
+     session.fired=null;session.graph.edges=[];session.graph.synapses=0;
+     liveWorld=makeLiveWorld();resetVoiceWindow();showEngine();
+     resized(result.before,result.after);
+    }
+    return {finish:true,accept:result.accept};
+   }
+   if(!auto.checked){waitWindows=0;return;}
+   if(++waitWindows<6||!session.fired)return;
+   const current=info.neurons,step=N/8;
+   if(current===N)nextDirection=-1;
+   if(current<=N/2)nextDirection=1;
+   const next=current+nextDirection*step;
+   nextDirection*=-1;
+   trial=makeWorldTrial(current,next);trialKey=key;
+   comparison.textContent='World Model · essai de '+numberFR.format(next)+' neurones.';
+   return {tryPopulation:next};
+  }
+  try{
+   const stop=await start({shader,format,population,receive,fail,plastic:()=>plastic.checked,drive:()=>driveMenu.selectedIndex});
+   if(gpuSession!==session){stop();return;}
+   session.stop=stop;button.disabled=false;button.textContent='Revenir au SNN habituel';
+  }catch(e){fail(e);}
+ };
+ get('question-form').addEventListener('submit',e=>{
+  if(!gpuSession)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  say('WebGPU','Pour poser une question, reviens au SNN habituel dans Fonctions → Réseau.');
+ },true);
+ get('controls').addEventListener('click',e=>{
+  if(gpuSession){e.stopImmediatePropagation();say('WebGPU','Choisis la stimulation dans Fonctions → Réseau.');}
+ },true);
+}

@@ -20,7 +20,7 @@ function tokens(c){
  check(same(Object.keys(m.profiles||{}),keys)&&same(Object.keys(m.labels||{}),keys),'mode order');
  check(keys.every(k=>{const a=m.profiles[k];return Array.isArray(a)&&a.length===4&&a.slice(0,3).every(x=>range(x,0,1))&&ids(a[3],20)&&typeof m.labels[k]==='string'&&m.labels[k].length>0&&m.labels[k].length<=80;}),'mode profile');
  check(Array.isArray(m.worldLabels)&&m.worldLabels.length===8&&m.worldLabels.every(x=>typeof x==='string'&&x.length>0&&x.length<=80),'world labels');
- check(same(p.formats,['auto','q10',2,4,8])&&same(p.mixed,['FP16','FP8','INT4']),'precision');
+ check(same(p.formats,['auto','q10',2,4,8])&&same(p.mixed,['FP16','FP8','INT8','INT4','INT2']),'precision');
  return {'network.capacityCount':n.capacityCount,'network.stride':n.stride,'network.q':n.q,'network.stepsPerSecond':n.stepsPerSecond,'network.windowSteps':n.windowSteps,'network.captureSteps':n.captureSteps,'network.sizes':n.sizes,'network.links':n.links,'network.alpha':n.alpha,'network.colors':n.colors,'faces.groups':f.groups.map(g=>g.neurons),'faces.legacyGroups':f.groups.slice(0,10).map(g=>g.neurons),'faces.colors':f.groups.map(g=>g.color),'faces.hubs':f.coactivity.hubs,'modes.profiles':m.profiles,'modes.labels':m.labels,'modes.actions':Object.keys(m.profiles),'modes.worldLabels':m.worldLabels,'precision.formats':p.formats};
 }
 module.exports={tokens};

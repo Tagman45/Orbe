@@ -3,9 +3,33 @@
 (function(host){
 'use strict';
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s),norm=a=>Math.hypot(...a);
-const normals=Array.from({length:10},(_,i)=>{const a=2*Math.PI*(i%5)/5+(i<5?0:Math.PI),r=i<5?.8:.6;return [r*Math.cos(a),r*Math.sin(a),i<5?.6:-.8];}).concat([[0,0,1]]);
-function hull(top){
- const h=normals.map((_,i)=>i===10?top:1),vertices=[];
+// Spread the support planes on the sphere and balance their normals.
+// Zero sum is necessary for a closed shell with identical areas.
+function directions(){
+ const unit=p=>scale(p,1/norm(p)),angle=Math.PI*(3-Math.sqrt(5));
+ let dirs=Array.from({length:11},(_,i)=>{
+  const z=1-(2*i+1)/11,r=Math.sqrt(1-z*z);
+  return [r*Math.cos(i*angle),r*Math.sin(i*angle),z];
+ });
+ for(let step=0;step<120;step++){
+  dirs=dirs.map((p,i)=>{
+   const force=[0,0,0];
+   for(let j=0;j<dirs.length;j++)if(i!==j){
+    const d=sub(p,dirs[j]),dist=norm(d);
+    for(let k=0;k<3;k++)force[k]+=d[k]/dist**3;
+   }
+   return unit(p.map((x,k)=>x+.06*force[k]));
+  });
+ }
+ for(let step=0;step<40;step++){
+  const center=dirs.reduce((s,p)=>s.map((x,k)=>x+p[k]/11),[0,0,0]);
+  dirs=dirs.map(p=>unit(sub(p,center)));
+ }
+ return dirs;
+}
+const normals=directions();
+function hull(base,offsets){
+ const h=normals.map((_,i)=>base[i]+(offsets?.[i]??0)),vertices=[];
  for(let i=0;i<11;i++)for(let j=i+1;j<11;j++)for(let k=j+1;k<11;k++){
   const a=cross(normals[j],normals[k]),b=cross(normals[k],normals[i]),c=cross(normals[i],normals[j]),d=dot(normals[i],a);
   if(Math.abs(d)<1e-10)continue;
@@ -23,9 +47,13 @@ function hull(top){
  });
  return {vertices,faces,h};
 }
-let lo=.6,hi=.8;
-for(let i=0;i<60;i++){const t=(lo+hi)/2,m=hull(t);if(m.faces[0].area<m.faces[5].area)lo=t;else hi=t;}
-const m=hull((lo+hi)/2),radius=Math.max(...m.vertices.map(norm));
+const supports=normals.map(()=>1);
+for(let step=0;step<100;step++){
+ const areas=hull(supports).faces.map(f=>f.area),avg=areas.reduce((s,v)=>s+v,0)/11;
+ if(Math.max(...areas)-Math.min(...areas)<1e-14)break;
+ for(let i=0;i<11;i++)supports[i]+=.15*(areas[i]-avg);
+}
+const m=hull(supports),radius=Math.max(...m.vertices.map(norm));
 m.vertices=m.vertices.map(p=>scale(p,1/radius));m.h=m.h.map(x=>x/radius);m.faces=m.faces.map(f=>({...f,h:f.h/radius,area:f.area/(radius*radius)}));
 function audit(mesh=m){
  const edges=new Map(),areas=[];let residual=0,excess=-Infinity,volume=0;
@@ -66,5 +94,23 @@ function graph(weights,values){
  else for(let i=0;i<n;i++)for(let j=0;j<n;j++)add(i,j,values[i*n+j]);
  return {n,copies,edges:[...sums.values()].sort((a,b)=>a.from-b.from||a.to-b.to),synapses:[...sums.values()].reduce((s,e)=>s+e.count,0)};
 }
-host.GenesisEqualShell=Object.freeze({mesh:m,audit,proof,positions,inside,read,graph});
+// Start from the equal-area solid. Reduce deformation until every face stays balanced.
+function balanced(rates){
+ if(!rates)return m;
+ if(rates.length!==11||Array.from(rates).some(x=>!Number.isFinite(x)||x<0||x>1))throw RangeError('11 rates');
+ for(let gain=.16;gain>.001;gain/=2){
+  const mesh=hull(supports,Array.from(rates,x=>gain*Math.sqrt(x)));
+  const areas=mesh.faces.map(f=>f.area);
+  if(Math.max(...areas)>1.35*Math.min(...areas))continue;
+  // Do not let a transient burst split a junction or create a long point.
+  const radii=mesh.vertices.map(norm);
+  if(mesh.vertices.length!==18||Math.max(...radii)>1.24*Math.min(...radii))continue;
+  mesh.vertices=mesh.vertices.map(p=>scale(p,1/radius));
+  mesh.h=mesh.h.map(x=>x/radius);
+  mesh.faces=mesh.faces.map(f=>({...f,h:mesh.h[f.i],area:f.area/(radius*radius)}));
+  return mesh;
+ }
+ return m;
+}
+host.GenesisEqualShell=Object.freeze({mesh:m,balanced,audit,proof,positions,inside,read,graph});
 })(globalThis);
