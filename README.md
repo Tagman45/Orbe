@@ -81,3 +81,5 @@ L’Orbe montre d’abord ses 11 zones et ce que ses propres spikes lui font sig
 Dans le laboratoire, **Adapter en direct après un vote stable** active l’adaptation sur les observations du SNN. Le banc local refuse les candidats qui dégradent trop les spikes, le rayon ou le temps par pas. Le poids est stocké sous forme de véritable bloc FP16/FP8/INT4 ; le pas CPU décompresse seulement les poids des spikes entrants et accumule en Q10. Détails et limites : [audit](reports/ORBE_AUTOPORTRAIT_PRECISION_2026-12-14.md).
 
 [Widgets iOS/Android : données et intégration native](reports/ORBE_WIDGETS_MOBILE_2026-12-14.md). Le site expose un instantané en lecture seule ; les widgets natifs ne sont pas inclus.
+
+À droite de l’Orbe, le compteur affiche le total du SNN, les neurones distincts qui ont émis et la source de la vue. « Actifs » couvre 12 pas en direct ou tout le passage en rejeu. `0` signifie silence mesuré ; `—` signifie donnée non disponible. Les 420 particules du dessin ne font pas partie du total.
