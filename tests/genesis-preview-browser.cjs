@@ -1,0 +1,68 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const root = path.join(__dirname, '../versions/genesis-adaptive-20261214');
+const prefix = 'genesis.preview.20261214.';
+const queueKey = prefix + 'genesis-adaptive-v1';
+const weightsKey = prefix + 'genesis.orbe.local-links.v1';
+const allowed = new Set(['index.html','adaptive-runtime.js','adaptive-ui.js','llm-worker.js']);
+const server = http.createServer(async(req,res)=>{
+  const name = new URL(req.url,'http://localhost').pathname.slice(1) || 'index.html';
+  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
+  try{const data=await fs.readFile(path.join(root,name));res.writeHead(200,{'Content-Type':name.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8'});res.end(data);}
+  catch(e){res.writeHead(500);res.end(String(e));}
+});
+(async()=>{
+  let browser;
+  try{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base='http://127.0.0.1:'+server.address().port;
+    browser=await chromium.launch({headless:true});
+    await fs.mkdir('test-results/genesis',{recursive:true});
+    for(const expectAccepted of [false,true]){
+      const context=await browser.newContext({viewport:{width:393,height:852},deviceScaleFactor:3,isMobile:true,hasTouch:true});
+      const errors=[],external=[];
+      await context.route('**/*',route=>{
+        if(new URL(route.request().url()).origin===base)return route.continue();
+        external.push(route.request().url());return route.abort();
+      });
+      // Exercise deterministic CPU reference and explicit missing-WebGPU fallback.
+      await context.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined,configurable:true}));
+      const page=await context.newPage();page.on('pageerror',err=>errors.push(String(err)));
+      const by=id=>page.locator('#'+id);
+      await page.goto(base);
+      await page.waitForFunction(()=>window.GenesisPilot&&window.GenesisInspect);
+      const canvas=await by('cv').boundingBox();
+      assert(canvas&&canvas.width>=365&&canvas.height>=400,'large mobile canvas');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
+      await page.waitForFunction(()=>Number(document.getElementById('stat-fired').textContent)>0);
+      assert.equal(await by('cycle-badge').textContent(),'Cycle inactif');
+      await by('zoom-in').click();assert.equal(await by('zoom-value').textContent(),'125 %');
+      await by('zoom-reset').click();assert.equal(await by('zoom-value').textContent(),'100 %');
+      await by('cv').tap({position:{x:canvas.width/2,y:canvas.height/2}});
+      assert.equal(await by('edu-inspector').evaluate(e=>e.open),true,'tap opens face inspector');
+      await by('edu-inspector').locator('summary').first().click();
+      await by('orbe-menu-5').click();await by('llm-load').click();
+      assert.match(await by('llm-status').textContent(),/WebGPU\/Worker absent/);
+      await by('orbe-menu-4').click();await by('cycle-mode').selectOption('wake');await by('cycle-enable').check();
+      const question=expectAccepted?"Comment une batterie stocke-t-elle l'énergie ?":"Pourquoi une étoile brille ?";
+      await by('question').fill(question);await by('question-form').locator('button').click();
+      assert.match(await by('question-result').textContent(),/Zones les plus actives/);
+      await by('orbe-menu-3').click();await by('learn-local').check();await by('remember-good').click();await by('remember-good').click();
+      const queued=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),queueKey);
+      assert.equal(queued.queue.length,1);assert.equal(queued.queue[0].status,'pending');
+      await by('back-live').click();await by('orbe-menu-4').click();await by('cycle-mode').selectOption('nrem');
+      const status=expectAccepted?'accepted':'rejected';
+      await page.waitForFunction(({key,status})=>JSON.parse(localStorage.getItem(key)||'{}').queue?.[0]?.status===status,{key:queueKey,status},{timeout:20000});
+      const revision=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'{}').revision??0,weightsKey);
+      assert.equal(revision,expectAccepted?1:0);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('genesis.orbe.local-links.v1')),null,'stable memory untouched');
+      assert.deepEqual(errors,[],'no uncaught page error');assert.deepEqual(external,[],'no external requests before LLM opt-in');
+      await page.screenshot({path:'test-results/genesis/'+status+'.png',fullPage:true});
+      console.log(JSON.stringify({scenario:status,revision,canvas:{width:canvas.width,height:canvas.height},pageErrors:errors,externalRequests:external}));
+      await context.close();
+    }
+  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(err=>{console.error(err);process.exitCode=1;});
