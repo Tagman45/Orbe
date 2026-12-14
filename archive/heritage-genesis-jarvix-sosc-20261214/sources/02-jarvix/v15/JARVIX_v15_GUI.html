@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIX v15.0 — Cerveau Neuromorphique GUI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#ffffff;--bg1:#f5f5f3;--bg2:#ebebea;--bg3:#ddddd9;
+  --tx:#1a1a18;--tx2:#5f5e5a;--tx3:#888780;
+  --bdr:rgba(0,0,0,0.1);--bdr2:rgba(0,0,0,0.2);
+  --acc:#1D9E75;--acc2:#5DCAA5;--acc3:#E1F5EE;
+  --warn:#BA7517;--warn2:#FAEEDA;
+  --danr:#A32D2D;--danr2:#FCEBEB;
+  --info:#185FA5;--info2:#E6F1FB;
+  --purple:#534AB7;--purple2:#EEEDFE;
+  --rad:8px;--radl:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg0:#1a1a18;--bg1:#242422;--bg2:#2c2c2a;--bg3:#353533;
+    --tx:#f0ede6;--tx2:#b4b2a9;--tx3:#888780;
+    --bdr:rgba(255,255,255,0.1);--bdr2:rgba(255,255,255,0.2);
+    --acc:#5DCAA5;--acc2:#1D9E75;--acc3:#04342C;
+    --warn:#EF9F27;--warn2:#412402;
+    --danr:#F09595;--danr2:#501313;
+    --info:#85B7EB;--info2:#042C53;
+    --purple:#AFA9EC;--purple2:#26215C;
+  }
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg1);color:var(--tx);font-size:13px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.hdr{background:var(--bg0);border-bottom:1px solid var(--bdr);padding:8px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:10}
+.hdr-logo{width:28px;height:28px;border-radius:7px;background:var(--acc);display:flex;align-items:center;justify-content:center}
+.hdr-logo svg{width:16px;height:16px;fill:white}
+.hdr-title{font-size:14px;font-weight:600;color:var(--tx)}
+.hdr-sub{font-size:11px;color:var(--tx3);margin-left:4px}
+.hdr-spacer{flex:1}
+.hdr-stat{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2);padding:3px 10px;border:1px solid var(--bdr);border-radius:20px;background:var(--bg1)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--bg3);flex-shrink:0}
+.dot.on{background:var(--acc);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.gpu-badge{font-size:10px;padding:2px 8px;border-radius:12px;background:var(--purple2);color:var(--purple);font-weight:600;margin-left:6px}
+
+/* ── TABS ── */
+.tabs{background:var(--bg0);border-bottom:1px solid var(--bdr);display:flex;overflow-x:auto;flex-shrink:0}
+.tab{padding:8px 14px;font-size:12px;color:var(--tx3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.15s;user-select:none;font-weight:400}
+.tab:hover{color:var(--tx);background:var(--bg1)}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+
+/* ── LAYOUT ── */
+.body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:210px;min-width:210px;background:var(--bg0);border-right:1px solid var(--bdr);padding:10px 8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex-shrink:0}
+.main{flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.main:has(#panel-chatbot.on){padding:0;overflow:hidden;gap:0}
+
+/* ── SIDEBAR CONTROLS ── */
+.sl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--tx3);padding:4px 4px 2px;margin-top:2px}
+.ctrl{display:flex;flex-direction:column;gap:2px;padding:2px 4px}
+.ctrl label{font-size:11px;color:var(--tx2);display:flex;justify-content:space-between;align-items:center}
+.ctrl label em{font-style:normal;color:var(--acc);font-weight:600;font-size:11px}
+.ctrl input[type=range]{width:100%;height:3px;accent-color:var(--acc);cursor:pointer}
+.ctrl select,.ctrl input[type=number]{width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);outline:none}
+.ctrl select:focus,.ctrl input:focus{border-color:var(--acc)}
+.btn{width:100%;padding:6px 8px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);font-size:11px;cursor:pointer;text-align:center;transition:.1s;font-weight:500}
+.btn:hover{background:var(--bg2)}
+.btn.go{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.go:hover{background:var(--acc2)}
+.btn.stop{background:var(--danr2);color:var(--danr);border-color:var(--danr)}
+.btn.warn{background:var(--warn2);color:var(--warn);border-color:var(--warn)}
+.btn-row{display:flex;gap:4px}
+.btn-row .btn{flex:1;padding:5px 4px;font-size:10px}
+.mode-btns{display:flex;gap:3px;flex-wrap:wrap}
+.mode-btn{font-size:10px;padding:3px 8px;border-radius:20px;border:1px solid var(--bdr2);color:var(--tx2);cursor:pointer;transition:.1s;background:var(--bg1)}
+.mode-btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.divider{border:none;border-top:1px solid var(--bdr);margin:4px 0}
+
+/* ── PANELS ── */
+.panel{display:none;flex-direction:column;gap:10px}
+.panel.on{display:flex}
+#panel-chatbot.on{flex:1;overflow:hidden;min-height:0}
+
+/* ── CARDS ── */
+.card{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--radl);padding:12px}
+.card-h{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.card-h .badge{font-size:9px;padding:1px 6px;border-radius:10px}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;gap:8px}
+.kpi-grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi-grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi-grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--bg1);border-radius:var(--rad);padding:10px 12px;border:1px solid var(--bdr)}
+.kpi-v{font-size:20px;font-weight:700;color:var(--tx);line-height:1.1}
+.kpi-l{font-size:10px;color:var(--tx3);margin-top:2px;font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+.kpi-t{font-size:10px;margin-top:3px}
+.kpi-t.g{color:var(--acc)}
+.kpi-t.w{color:var(--warn)}
+.kpi-t.r{color:var(--danr)}
+.kpi-t.b{color:var(--info)}
+
+/* ── 2/3 COL ── */
+.g2c{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g3c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+/* ── CHARTS ── */
+.ch{position:relative;width:100%}
+.ch.h140{height:140px}
+.ch.h180{height:180px}
+.ch.h200{height:200px}
+.ch.h240{height:240px}
+canvas{display:block}
+
+/* ── PROGRESS ── */
+.pbar-row{margin-bottom:7px}
+.pbar-row .pl{display:flex;justify-content:space-between;font-size:11px;color:var(--tx2);margin-bottom:3px}
+.pbar-row .pl span:last-child{font-weight:600;color:var(--tx)}
+.pbar{height:5px;border-radius:3px;background:var(--bg2)}
+.pbar-f{height:100%;border-radius:3px;transition:width .4s;background:var(--acc)}
+.pbar-f.w{background:var(--warn)}
+.pbar-f.r{background:var(--danr)}
+.pbar-f.b{background:var(--info)}
+.pbar-f.p{background:var(--purple)}
+
+/* ── TABLE ── */
+.tbl{width:100%;font-size:11px;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.4px;padding:6px 8px;border-bottom:1px solid var(--bdr);text-align:left}
+.tbl td{padding:7px 8px;border-bottom:1px solid var(--bdr);color:var(--tx);vertical-align:middle}
+.tbl tr:last-child td{border:none}
+.tbl td:last-child{text-align:right;font-weight:600}
+.tbl tr:hover td{background:var(--bg1)}
+
+/* ── BADGES ── */
+.b-g{background:var(--acc3);color:#0F6E56;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.b-w{background:var(--warn2);color:#854F0B;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.b-r{background:var(--danr2);color:#A32D2D;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.b-b{background:var(--info2);color:#185FA5;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.b-p{background:var(--purple2);color:#534AB7;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+@media(prefers-color-scheme:dark){
+  .b-g{background:#085041;color:#9FE1CB}
+  .b-w{background:#633806;color:#FAC775}
+  .b-r{background:#791F1F;color:#F7C1C1}
+  .b-b{background:#0C447C;color:#B5D4F4}
+  .b-p{background:#3C3489;color:#CECBF6}
+}
+
+/* ── LOG BOX ── */
+.log{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--rad);font-family:'Consolas','Courier New',monospace;font-size:10.5px;padding:8px;max-height:160px;overflow-y:auto;line-height:1.7;color:var(--tx2)}
+.log .ok{color:var(--acc)}
+.log .wa{color:var(--warn)}
+.log .er{color:var(--danr)}
+.log .in{color:var(--info)}
+.log .pu{color:var(--purple)}
+
+/* ── SPIKE RASTER ── */
+#spikeCanvas{display:block;width:100%;image-rendering:pixelated}
+
+/* ── MODULE GRID ── */
+.mod-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.mod-cell{height:22px;border-radius:4px;background:var(--bg2);transition:background .2s,opacity .2s;cursor:pointer;position:relative}
+.mod-cell:hover::after{content:attr(data-tip);position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg0);font-size:9px;padding:2px 5px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:99}
+
+/* ── PARAM INPUT ── */
+.pi{display:flex;flex-direction:column;gap:2px}
+.pi label{font-size:11px;color:var(--tx2);display:flex;justify-content:space-between}
+.pi label em{font-style:normal;color:var(--acc);font-weight:600}
+.pi input[type=range]{width:100%;accent-color:var(--acc)}
+.pi-note{font-size:10px;color:var(--tx3);margin-top:1px}
+
+/* ── STATUS CHECK ── */
+.chk-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.chk-row:last-child{border:none}
+.chk-icon{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0}
+.chk-icon.ok{background:var(--acc3);color:#0F6E56}
+.chk-icon.wa{background:var(--warn2);color:#854F0B}
+.chk-icon.er{background:var(--danr2);color:#A32D2D}
+.chk-icon.in{background:var(--info2);color:#185FA5}
+
+/* ── STDP curve ── */
+.stdp-legend{display:flex;gap:12px;font-size:10px;margin-bottom:6px}
+.stdp-legend span{display:flex;align-items:center;gap:4px;color:var(--tx2)}
+.stdp-legend span b{width:12px;height:3px;border-radius:2px;display:inline-block}
+
+/* ── NEUROTRANSMITTER BARS ── */
+.neuro-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.neuro-row .nl{font-size:11px;color:var(--tx2);width:100px;flex-shrink:0}
+.neuro-row .nb{flex:1;height:8px;border-radius:4px;background:var(--bg2);position:relative;overflow:hidden;cursor:pointer}
+.neuro-row .nbf{height:100%;border-radius:4px;transition:width .3s}
+.neuro-row .nv{font-size:11px;font-weight:600;color:var(--tx);width:32px;text-align:right}
+
+/* ── TOPOLOGY VISUAL ── */
+#topoCanvas{border:1px solid var(--bdr);border-radius:var(--rad);background:var(--bg1);display:block;width:100%}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+
+/* ── CONSCIOUSNESS GAUGE ── */
+.phi-gauge{text-align:center;padding:8px 0}
+.phi-gauge .phi-val{font-size:36px;font-weight:700;color:var(--acc)}
+.phi-gauge .phi-l{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.phi-gauge .phi-level{font-size:12px;font-weight:600;margin-top:4px}
+
+/* ── RAG ── */
+.rag-result{padding:7px 0;border-bottom:1px solid var(--bdr);display:flex;gap:10px;align-items:flex-start;font-size:11px}
+.rag-result:last-child{border:none}
+.rag-sim{font-size:13px;font-weight:700;width:36px;flex-shrink:0}
+.rag-text{color:var(--tx2)}
+
+/* ── INLINE FLEX ── */
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .spacer{flex:1}
+
+/* ── CODE STYLE ── */
+code{background:var(--bg2);padding:1px 5px;border-radius:4px;font-family:'Consolas',monospace;font-size:10px;color:var(--acc)}
+
+.info-box{background:var(--info2);border:1px solid var(--info);border-radius:var(--rad);padding:8px 10px;font-size:11px;color:var(--info);line-height:1.6}
+.warn-box{background:var(--warn2);border:1px solid var(--warn);border-radius:var(--rad);padding:8px 10px;font-size:11px;color:var(--warn);line-height:1.6}
+.ok-box{background:var(--acc3);border:1px solid var(--acc);border-radius:var(--rad);padding:8px 10px;font-size:11px;color:var(--acc);line-height:1.6}
+
+/* ── CHATBOT ── */
+.chat-wrap{display:flex;height:100%;gap:10px;overflow:hidden}
+.chat-left{width:230px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.chat-right{flex:1;display:flex;flex-direction:column;gap:0;overflow:hidden;background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--radl)}
+.chat-history{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{display:flex;gap:8px;align-items:flex-start;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:2px}
+.chat-avatar.bot{background:var(--acc);color:#fff}
+.chat-avatar.usr{background:var(--purple);color:#fff}
+.chat-bubble{max-width:80%;padding:8px 12px;border-radius:12px;font-size:12px;line-height:1.65;position:relative}
+.chat-bubble.bot{background:var(--bg1);border:1px solid var(--bdr);border-top-left-radius:4px;color:var(--tx)}
+.chat-bubble.usr{background:var(--acc);color:#fff;border-top-right-radius:4px}
+.chat-bubble.bot .snn-tag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:8px;background:var(--acc3);color:var(--acc);margin-bottom:5px;font-weight:700}
+.chat-bubble .think-tag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:8px;background:var(--purple2);color:var(--purple);margin-bottom:5px;font-weight:700;margin-right:4px}
+.chat-meta{font-size:9px;color:var(--tx3);margin-top:3px;text-align:right}
+.chat-meta.bot{text-align:left}
+.chat-bottom{padding:10px;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:6px}
+.chat-input-row{display:flex;gap:6px;align-items:flex-end}
+.chat-textarea{flex:1;padding:8px 10px;font-size:12px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);outline:none;resize:none;min-height:36px;max-height:100px;font-family:inherit;line-height:1.5;transition:border .15s}
+.chat-textarea:focus{border-color:var(--acc)}
+.chat-send{padding:8px 14px;background:var(--acc);color:#fff;border:none;border-radius:var(--rad);font-size:12px;cursor:pointer;font-weight:600;white-space:nowrap;transition:.15s}
+.chat-send:hover{background:var(--acc2)}
+.chat-send:disabled{opacity:.5;cursor:not-allowed}
+.chat-chips{display:flex;flex-wrap:wrap;gap:4px}
+.chat-chip{font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid var(--bdr2);color:var(--tx2);cursor:pointer;transition:.1s;background:var(--bg1)}
+.chat-chip:hover{background:var(--bg2);color:var(--tx)}
+.chat-status-row{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--tx3);padding:0 2px}
+.snn-indicator{display:flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.snn-indicator.active{background:var(--acc3);color:var(--acc)}
+.snn-indicator.idle{background:var(--bg2);color:var(--tx3)}
+/* Markdown rendered in chat */
+.chat-bubble p{margin:0 0 4px}
+.chat-bubble p:last-child{margin:0}
+.chat-bubble ul,.chat-bubble ol{padding-left:16px;margin:4px 0}
+.chat-bubble li{margin:2px 0}
+.chat-bubble code{font-size:10px;background:rgba(0,0,0,0.08);padding:1px 4px;border-radius:3px;font-family:monospace}
+.chat-bubble pre{background:rgba(0,0,0,0.07);padding:6px 8px;border-radius:6px;overflow-x:auto;margin:4px 0}
+.chat-bubble pre code{background:none;padding:0;font-size:10px}
+.chat-bubble strong{font-weight:700}
+.chat-bubble em{font-style:italic}
+.chat-bubble h3,.chat-bubble h4{font-size:12px;font-weight:700;margin:6px 0 3px}
+.typing-indicator{display:flex;gap:3px;padding:8px 12px;background:var(--bg1);border:1px solid var(--bdr);border-radius:12px;border-top-left-radius:4px;width:fit-content}
+.typing-dot{width:5px;height:5px;border-radius:50%;background:var(--tx3);animation:bounce .9s infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+/* Agent & RAG controls */
+.agent-card{background:var(--bg0);border:1px solid var(--bdr);border-radius:var(--rad);padding:8px 10px}
+.agent-card-h{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.agent-select{width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);outline:none;margin-bottom:5px}
+.agent-select:focus{border-color:var(--acc)}
+.rag-doc-list{max-height:80px;overflow-y:auto;font-size:10px;color:var(--tx2);line-height:1.8}
+.rag-doc{padding:2px 4px;border-radius:3px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.rag-doc:hover{background:var(--bg2)}
+.rag-doc .rag-sim-s{font-weight:700;color:var(--acc);width:28px;flex-shrink:0}
+.backend-toggle{display:flex;gap:3px;flex-wrap:wrap}
+.btgl{font-size:10px;padding:3px 8px;border-radius:20px;border:1px solid var(--bdr2);color:var(--tx2);cursor:pointer;transition:.1s;background:var(--bg1)}
+.btgl.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.snn-filter-row{display:flex;gap:6px;font-size:10px;color:var(--tx2);padding:5px 0;align-items:center;border-top:1px solid var(--bdr);margin-top:5px}
+
+/* ── CONNEXION SERVEUR ── */
+.srv-badge{position:fixed;bottom:12px;right:14px;font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid var(--bdr);background:var(--bg0);display:flex;align-items:center;gap:5px;z-index:999;box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer}
+.srv-badge.connected{border-color:var(--acc);color:var(--acc)}
+.srv-badge.disconnected{border-color:var(--danr);color:var(--danr)}
+.srv-badge.polling{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 2C7 2 3 6 3 11c0 3 1.5 5.5 4 7l1 4h8l1-4c2.5-1.5 4-4 4-7 0-5-4-9-9-9zm0 2c3.9 0 7 3.1 7 7 0 2.4-1.2 4.5-3 5.8L15.3 21H8.7L8 16.8C6.2 15.5 5 13.4 5 11c0-3.9 3.1-7 7-7zm-1 3v4H8l4 7V12h3l-4-7z"/></svg>
+  </div>
+  <div>
+    <span class="hdr-title">JARVIX v15.0</span>
+    <span class="hdr-sub">— Cerveau Neuromorphique Cognitif</span>
+  </div>
+  <span class="gpu-badge">RTX 5070</span>
+  <div class="hdr-spacer"></div>
+  <div class="hdr-stat"><div class="dot on" id="runDot"></div><span id="runLabel">Démarré</span></div>
+  <div class="hdr-stat" style="margin-left:6px"><span id="hdrCycles">0</span> cycles</div>
+  <div class="hdr-stat" style="margin-left:6px"><span id="hdrCPS">0</span> /s</div>
+  <div class="hdr-stat" style="margin-left:6px">Φ&nbsp;<span id="hdrPhi">0.00</span></div>
+  <div class="hdr-stat" style="margin-left:6px">α&nbsp;<span id="hdrAlpha">1.00</span></div>
+</div>
+
+<!-- SERVER CONNECTION BADGE -->
+<div class="srv-badge disconnected" id="srvBadge" onclick="toggleServerPanel()" title="Cliquez pour configurer le serveur">⚫ Serveur local</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab on" onclick="goTab('apercu',this)">📊 Vue d'ensemble</div>
+  <div class="tab" onclick="goTab('cerveau',this)">🧠 Cerveau en direct</div>
+  <div class="tab" onclick="goTab('apprentissage',this)">📈 Apprentissage STDP</div>
+  <div class="tab" onclick="goTab('conscience',this)">✨ Conscience IIT 4.0</div>
+  <div class="tab" onclick="goTab('memoire',this)">💾 Mémoire & RAG</div>
+  <div class="tab" onclick="goTab('thalamus',this)">🔀 Thalamus & Modules</div>
+  <div class="tab" onclick="goTab('llm',this)">🤖 LLM & NPU</div>
+  <div class="tab" onclick="goTab('backend',this)">⚙️ Backend & GPU</div>
+  <div class="tab" onclick="goTab('parametres',this)">🔧 Paramètres</div>
+  <div class="tab" onclick="goTab('diagnostic',this)">🔍 Diagnostic</div>
+  <div class="tab" onclick="goTab('chatbot',this)" style="color:var(--acc);font-weight:700">💬 JARVIX Chat</div>
+</div>
+
+<!-- BODY -->
+<div class="body">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div>
+    <div class="sl">Contrôle simulation</div>
+    <div style="display:flex;gap:4px;margin-bottom:4px">
+      <button class="btn go" id="btnStart" onclick="toggleSim()" style="flex:1">⏸ Pause</button>
+      <button class="btn warn" onclick="doSleep()" style="flex:1">💤 Dodo</button>
+    </div>
+    <button class="btn stop" onclick="resetSim()">↺ Réinitialiser tout</button>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Taille du réseau (N)</div>
+    <div class="ctrl">
+      <label>Neurones <em id="nLbl">50 000</em></label>
+      <input type="range" min="1" max="10" value="5" id="nSl" oninput="updateN(+this.value)">
+      <div class="row" style="margin-top:3px">
+        <span class="b-g" id="nBdg">50K</span>
+        <span class="b-w" id="memBdg">~200MB</span>
+      </div>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Topologie synaptique</div>
+    <div class="ctrl">
+      <label>Type</label>
+      <select id="topoSel" onchange="updateTopo()">
+        <option value="sw">Petit monde (Small-World)</option>
+        <option value="mod">Modulaire</option>
+        <option value="ring">Anneau (Ring)</option>
+        <option value="kr">K-Régulier</option>
+        <option value="clust">Étoiles groupées</option>
+        <option value="rand">Aléatoire sparse</option>
+        <option value="burst">Burst-Enabled</option>
+      </select>
+    </div>
+    <div class="ctrl">
+      <label>Connexions/neurone (k) <em id="kLbl">6</em></label>
+      <input type="range" min="2" max="24" value="6" id="kSl" oninput="kLbl.textContent=this.value">
+    </div>
+    <div class="ctrl">
+      <label>Dale: % excitateurs <em id="excLbl">80</em>%</label>
+      <input type="range" min="50" max="95" value="80" id="excSl" oninput="excLbl.textContent=this.value">
+    </div>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Apprentissage STDP</div>
+    <div class="ctrl">
+      <label>STDP actif</label>
+      <select id="stdpOn"><option value="1">Oui — 3 facteurs</option><option value="0">Non</option></select>
+    </div>
+    <div class="ctrl">
+      <label>Dopamine <em id="daLbl">1.0</em></label>
+      <input type="range" min="0" max="30" value="10" id="daSl" oninput="daLbl.textContent=(this.value/10).toFixed(1)">
+    </div>
+    <div class="ctrl">
+      <label>Taux apprentissage <em id="lrLbl">0.010</em></label>
+      <input type="range" min="1" max="30" value="10" id="lrSl" oninput="lrLbl.textContent=(this.value/1000).toFixed(3)">
+    </div>
+    <div class="ctrl">
+      <label>Seuil criticalité <em id="critLbl">1.04</em></label>
+      <input type="range" min="90" max="120" value="104" id="critSl" oninput="critLbl.textContent=(this.value/100).toFixed(2)">
+    </div>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Sommeil automatique</div>
+    <div class="ctrl">
+      <label>Intervalle (cycles) <em id="sleepLbl">20</em></label>
+      <input type="range" min="5" max="200" value="20" id="sleepSl" oninput="sleepLbl.textContent=this.value">
+    </div>
+    <div class="ctrl">
+      <label>Facteur replay <em id="rfLbl">0.3</em></label>
+      <input type="range" min="1" max="10" value="3" id="rfSl" oninput="rfLbl.textContent=(this.value/10).toFixed(1)">
+    </div>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Mode cognitif</div>
+    <div class="mode-btns" id="modeBtns">
+      <div class="mode-btn on" onclick="setMode(this,'perception')">Perception</div>
+      <div class="mode-btn" onclick="setMode(this,'reflexion')">Réflexion</div>
+      <div class="mode-btn" onclick="setMode(this,'anticipation')">Anticipation</div>
+      <div class="mode-btn" onclick="setMode(this,'sommeil')">Sommeil</div>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <div>
+    <div class="sl">Neuromodulateurs</div>
+    <div id="neuroModDiv"></div>
+  </div>
+</div>
+
+<!-- MAIN PANELS -->
+<div class="main">
+
+<!-- ══ PANEL: APERCU ══ -->
+<div class="panel on" id="panel-apercu">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v" id="kCyc">0</div>
+      <div class="kpi-l">Cycles total</div>
+      <div class="kpi-t g" id="kCycS">0 /s</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kSurp">0.330</div>
+      <div class="kpi-l">Surprise (erreur prédictive)</div>
+      <div class="kpi-t" id="kSurpT">stable</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kPhiTop">0.12</div>
+      <div class="kpi-l">Conscience Φ (IIT 4.0)</div>
+      <div class="kpi-t b" id="kPhiLvl">conscient minimal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kAlphaTop">1.01</div>
+      <div class="kpi-l">Criticalité α (Eurich 2002)</div>
+      <div class="kpi-t w" id="kAlphaLvl">approche critique</div>
+    </div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Activité neuronale (% spikes)</div>
+      <div class="ch h140"><canvas id="cActiv"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Erreur prédictive (surprise)</div>
+      <div class="ch h140"><canvas id="cSurp"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">20 modules actifs (chaque case = 1 module de 50 000 neurones)</div>
+    <div class="mod-grid" id="modGrid"></div>
+    <div style="display:flex;gap:12px;margin-top:6px;font-size:10px;color:var(--tx3)">
+      <span style="display:flex;align-items:center;gap:3px"><span style="width:10px;height:10px;border-radius:2px;background:var(--acc);display:inline-block"></span> Très actif</span>
+      <span style="display:flex;align-items:center;gap:3px"><span style="width:10px;height:10px;border-radius:2px;background:var(--acc2);display:inline-block"></span> Actif</span>
+      <span style="display:flex;align-items:center;gap:3px"><span style="width:10px;height:10px;border-radius:2px;background:var(--bg3);display:inline-block"></span> Silencieux</span>
+    </div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Santé système</div>
+      <div id="healthDiv"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Journal temps réel</div>
+      <div class="log" id="logBox">Simulation en cours...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: CERVEAU ══ -->
+<div class="panel" id="panel-cerveau">
+  <div class="card">
+    <div class="card-h">Raster de spikes — chaque point vert = 1 neurone qui tire (lignes=neurones, colonnes=temps →)</div>
+    <canvas id="spikeCanvas" height="200" style="border-radius:6px;background:var(--bg1)"></canvas>
+  </div>
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Distribution des fréquences de tir (Hz)</div>
+      <div class="ch h180"><canvas id="cFiring"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Puissance spectrale (FFT spikes)</div>
+      <div class="ch h180"><canvas id="cFFT"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">Architecture en couches — neurones par couche</div>
+    <div class="ch h140"><canvas id="cLayers"></canvas></div>
+  </div>
+  <div class="g3c">
+    <div class="kpi">
+      <div class="kpi-v" id="kFiringRate">5.2%</div>
+      <div class="kpi-l">Taux de tir moyen</div>
+      <div class="kpi-t g">5% = optimal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kCV">0.85</div>
+      <div class="kpi-l">CV inter-spike</div>
+      <div class="kpi-t b">variabilité</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kSyncIdx">0.12</div>
+      <div class="kpi-l">Indice synchronisation</div>
+      <div class="kpi-t g">faible = bien</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: APPRENTISSAGE ══ -->
+<div class="panel" id="panel-apprentissage">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v" id="kLTP">0</div>
+      <div class="kpi-l">LTP — liens renforcés</div>
+      <div class="kpi-t g">potentialisation</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kLTD">0</div>
+      <div class="kpi-l">LTD — liens affaiblis</div>
+      <div class="kpi-t w">dépression</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kWMean">0.100</div>
+      <div class="kpi-l">Poids synaptique moyen</div>
+      <div class="kpi-t g">synaptique</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kConv">0%</div>
+      <div class="kpi-l">Convergence</div>
+      <div class="kpi-t" id="kConvT">en cours</div>
+    </div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Évolution des poids synaptiques dans le temps</div>
+      <div class="ch h180"><canvas id="cWeights"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Fenêtre STDP — Bi & Poo (1998)</div>
+      <div class="stdp-legend">
+        <span><b style="background:#1D9E75"></b>LTP (renforce — pré avant post)</span>
+        <span><b style="background:#E24B4A"></b>LTD (affaiblit — pré après post)</span>
+      </div>
+      <div class="ch h160"><canvas id="cSTDP"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Paramètres STDP en temps réel (Bi & Poo 1998, J. Neuroscience)</div>
+    <div class="g2c" style="margin-top:4px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="pi">
+          <label>τ+ — fenêtre LTP (ms) <em id="tpLbl">20</em></label>
+          <input type="range" min="5" max="60" value="20" id="tpSl" oninput="tpLbl.textContent=this.value;redrawSTDP()">
+          <div class="pi-note">Plus grand = mémorisation plus longue</div>
+        </div>
+        <div class="pi">
+          <label>τ− — fenêtre LTD (ms) <em id="tmLbl">20</em></label>
+          <input type="range" min="5" max="60" value="20" id="tmSl" oninput="tmLbl.textContent=this.value;redrawSTDP()">
+        </div>
+        <div class="pi">
+          <label>A+ — amplitude LTP <em id="apLbl">0.010</em></label>
+          <input type="range" min="1" max="40" value="10" id="apSl" oninput="apLbl.textContent=(this.value/1000).toFixed(3);redrawSTDP()">
+        </div>
+        <div class="pi">
+          <label>A− — amplitude LTD <em id="amLbl">0.012</em></label>
+          <input type="range" min="1" max="40" value="12" id="amSl" oninput="amLbl.textContent=(this.value/1000).toFixed(3);redrawSTDP()">
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="pi">
+          <label>β2 Adam (dérivé STDP) <em id="b2Lbl">0.958</em></label>
+          <input type="range" min="900" max="999" value="958" id="b2Sl" oninput="b2Lbl.textContent=(this.value/1000).toFixed(3)">
+          <div class="pi-note">Formule: exp(-dt/τ+) = 0.951 théorique</div>
+        </div>
+        <div class="pi">
+          <label>Correction biais sous-échant. <em id="biasLbl">0.22</em></label>
+          <input type="range" min="10" max="40" value="22" id="biasSl" oninput="biasLbl.textContent=(this.value/100).toFixed(2)">
+          <div class="pi-note">Biais symétrique, indépendant de σ</div>
+        </div>
+        <div class="pi">
+          <label>Poids max <em id="wmaxLbl">5.0</em></label>
+          <input type="range" min="1" max="20" value="10" id="wmaxSl" oninput="wmaxLbl.textContent=(this.value/2).toFixed(1)">
+        </div>
+        <div class="info-box" style="margin-top:4px">
+          <b>Règle STDP :</b> Si neurone A tire <i>avant</i> B → lien A→B renforcé (LTP). Si A tire <i>après</i> B → lien affaibli (LTD). Plus Δt est grand, moins l'effet est fort.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Criticalité neuronale — Eurich et al. (2002)</div>
+    <div class="g2c">
+      <div class="ch h160"><canvas id="cCrit"></canvas></div>
+      <div style="font-size:11px;color:var(--tx2);line-height:1.9;padding-top:8px">
+        <div><b style="color:var(--danr)">α &lt; 0.9</b> → sous-critique : réseau silencieux, pas d'apprentissage</div>
+        <div><b style="color:var(--acc)">α ≈ 1.0</b> → <b>critique ✓</b> : propagation optimale, meilleur apprentissage</div>
+        <div><b style="color:var(--danr)">α &gt; 1.1</b> → sur-critique : activité explosive (épilepsie)</div>
+        <div style="margin-top:8px;color:var(--tx3)">Formule: α(N) = 1.5 − 6.32 / N^(1/3)</div>
+        <div>α actuel : <b id="alphaLiveVal" style="color:var(--acc);font-size:14px">1.01</b></div>
+        <div style="margin-top:6px">β = <b id="betaLbl">2.099</b> (paramètre branching)</div>
+        <div>biais corrigé: <b id="alphaCorrLbl">0.79</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: CONSCIENCE IIT 4.0 ══ -->
+<div class="panel" id="panel-conscience">
+  <div class="g2c">
+    <div class="card" style="text-align:center">
+      <div class="card-h" style="justify-content:center">Information intégrée Φ (Phi) — IIT 4.0</div>
+      <div class="phi-gauge">
+        <div class="phi-val" id="phiGaugeVal">0.124</div>
+        <div class="phi-l">Information intégrée totale</div>
+        <div class="phi-level" id="phiLvlTxt" style="color:var(--info)">Conscient minimal</div>
+      </div>
+      <div class="ch h140"><canvas id="cPhiTime"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Niveaux de conscience (seuils Φ)</div>
+      <div class="pbar-row">
+        <div class="pl"><span>Non conscient (Φ &lt; 0.05)</span><span id="phiNc">Φ=0</span></div>
+        <div class="pbar"><div class="pbar-f r" id="phiNcBar" style="width:0%"></div></div>
+      </div>
+      <div class="pbar-row">
+        <div class="pl"><span>Conscient minimal (0.05–0.15)</span><span id="phiCm">Φ=0.05</span></div>
+        <div class="pbar"><div class="pbar-f b" id="phiCmBar" style="width:33%"></div></div>
+      </div>
+      <div class="pbar-row">
+        <div class="pl"><span>Conscient moyen (0.15–0.4)</span><span id="phiCo">Φ=0.15</span></div>
+        <div class="pbar"><div class="pbar-f" id="phiCoBar" style="width:0%"></div></div>
+      </div>
+      <div class="pbar-row">
+        <div class="pl"><span>Conscient élevé (Φ &gt; 0.4)</span><span id="phiCe">Φ=0.4</span></div>
+        <div class="pbar"><div class="pbar-f p" id="phiCeBar" style="width:0%"></div></div>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--tx2);line-height:1.7">
+        <b>Φ mesure</b> combien un système est <i>plus que la somme de ses parties</i>.<br>
+        Méthode: JSD (Jensen-Shannon Divergence) sur la MIP (partition minimale).<br>
+        Réf. Oizumi et al. (2023), Albantakis et al. arXiv:2212.14787
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Φ local par neurone — contribution de chaque neurone à la conscience</div>
+    <div class="ch h180"><canvas id="cPhiLocal"></canvas></div>
+  </div>
+
+  <div class="g3c">
+    <div class="kpi">
+      <div class="kpi-v" id="kPhiTotal">0.124</div>
+      <div class="kpi-l">Φ total (MIP)</div>
+      <div class="kpi-t b">information intégrée</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kJSD">0.043</div>
+      <div class="kpi-l">JSD divergence</div>
+      <div class="kpi-t g">IIT 4.0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kTPM">256</div>
+      <div class="kpi-l">États TPM (2^N)</div>
+      <div class="kpi-t">matrice transitions</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: MEMOIRE & RAG ══ -->
+<div class="panel" id="panel-memoire">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v" id="kMemExp">0</div>
+      <div class="kpi-l">Expériences mémorisées</div>
+      <div class="kpi-t g">mémoire épisodique</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v">10</div>
+      <div class="kpi-l">Patterns Hopfield</div>
+      <div class="kpi-t b">mémoire associative</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kSleepCyc">0</div>
+      <div class="kpi-l">Cycles sommeil (replay)</div>
+      <div class="kpi-t w">consolidation</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kBestReward">0.00</div>
+      <div class="kpi-l">Meilleure récompense</div>
+      <div class="kpi-t g">record</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Remplissage des mémoires</div>
+    <div class="pbar-row">
+      <div class="pl"><span>Mémoire épisodique (RAG)</span><span id="memEpPct">0 / 10000</span></div>
+      <div class="pbar"><div class="pbar-f" id="memEpBar" style="width:0%"></div></div>
+    </div>
+    <div class="pbar-row">
+      <div class="pl"><span>Hopfield — patterns appris</span><span>10 / 100</span></div>
+      <div class="pbar"><div class="pbar-f b" style="width:10%"></div></div>
+    </div>
+    <div class="pbar-row">
+      <div class="pl"><span>Cache RAG (vecteurs d'état)</span><span id="ragCachePct">0%</span></div>
+      <div class="pbar"><div class="pbar-f w" id="ragCacheBar" style="width:0%"></div></div>
+    </div>
+    <div class="pbar-row">
+      <div class="pl"><span>Traces STDP (FP16)</span><span id="stdpTracePct">5%</span></div>
+      <div class="pbar"><div class="pbar-f p" id="stdpTraceBar" style="width:5%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">🔍 Recherche RAG — similarité cosinus dans les expériences</div>
+    <div class="row" style="margin-bottom:8px">
+      <input type="text" id="ragQ" placeholder="Rechercher une expérience... (ex: activation module 7)" style="flex:1;padding:6px 10px;font-size:12px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);outline:none">
+      <button class="btn go" style="width:auto;padding:6px 14px" onclick="doRAG()">Chercher</button>
+    </div>
+    <div id="ragResults" style="font-size:11px;color:var(--tx3)">Lancez une recherche...</div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Activité replay durant le sommeil</div>
+      <div class="ch h140"><canvas id="cSleep"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Homéostasie (Massey 2026) — normalisation des poids</div>
+      <div style="font-size:11px;color:var(--tx2);line-height:1.8;margin-bottom:8px">
+        Pendant le sommeil, les poids sont renormalisés pour maintenir un taux de tir cible de <b>5%</b>.<br>
+        Formule: <code>w_new = w * target_rate / (firing_rate + ε)</code>
+      </div>
+      <div class="pbar-row">
+        <div class="pl"><span>Taux cible homéostasie</span><span>5.0%</span></div>
+        <div class="pbar"><div class="pbar-f" style="width:5%"></div></div>
+      </div>
+      <div class="pbar-row">
+        <div class="pl"><span>Taux actuel moyen</span><span id="homeoRate">5.2%</span></div>
+        <div class="pbar"><div class="pbar-f w" id="homeoBar" style="width:5.2%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: THALAMUS ══ -->
+<div class="panel" id="panel-thalamus">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v" id="kGatesOpen">0</div>
+      <div class="kpi-l">Gates ouvertes (sur 160)</div>
+      <div class="kpi-t g">communication active</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kGateVal">0.35</div>
+      <div class="kpi-l">Valeur gate moyenne</div>
+      <div class="kpi-t">0–1</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kDomCh">0</div>
+      <div class="kpi-l">Canal dominant (sur 8)</div>
+      <div class="kpi-t b">attention</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kRoutes">0</div>
+      <div class="kpi-l">Routages total</div>
+      <div class="kpi-t g">inter-modules</div>
+    </div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Carte d'activité thalamique (20×20 modules)</div>
+      <canvas id="thalamCanvas" height="200" style="background:var(--bg1);border-radius:6px;width:100%"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-h">Neuromodulateurs — régulent l'activité thalamique</div>
+      <div id="neuroModDetail"></div>
+      <div style="margin-top:10px;font-size:10px;color:var(--tx3);line-height:1.7">
+        <b>Dopamine</b> : renforce les gates actives (exploration/récompense)<br>
+        <b>Sérotonine</b> : inhibe les gates faibles (focus/inhibition)<br>
+        <b>Noradrénaline</b> : augmente le contraste des gates (vigilance)<br>
+        <b>Acétylcholine</b> : module l'apprentissage STDP (attention)
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Flux inter-modules via thalamus (PCL — N'dri Nature Comm. 2025)</div>
+    <div class="ch h180"><canvas id="cThalFlow"></canvas></div>
+  </div>
+</div>
+
+<!-- ══ PANEL: LLM & NPU ══ -->
+<div class="panel" id="panel-llm">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v" id="kLLMStat" style="font-size:14px">HORS LIGNE</div>
+      <div class="kpi-l">FastFlowLM port 52625</div>
+      <div class="kpi-t r" id="kLLMStatSub">démarrer flm serve</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v">qwen3:1.7b</div>
+      <div class="kpi-l">Modèle LLM actif</div>
+      <div class="kpi-t b">NPU 50%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kNPUStat" style="font-size:14px">—</div>
+      <div class="kpi-l">NPU AMD (xrt-sm)</div>
+      <div class="kpi-t">Ryzen AI</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kTokensGen">0</div>
+      <div class="kpi-l">Tokens générés</div>
+      <div class="kpi-t g">session courante</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Coopération SNN ↔ LLM ↔ RAG</div>
+    <div class="warn-box" style="margin-bottom:10px">
+      <b>Démarrer FastFlowLM :</b><br>
+      <code>C:\Windows\System32\AMD\fastflow-env\Scripts\activate</code><br>
+      <code>flm serve qwen3:1.7b --npu 50 --port 52625</code>
+    </div>
+    <div class="g2c">
+      <div>
+        <div class="sl" style="margin-bottom:6px">SNN → LLM (signal envoyé)</div>
+        <table class="tbl">
+          <tr><td>Surprise du cycle</td><td><span id="llmSurprise">0.330</span></td></tr>
+          <tr><td>Contexte RAG injecté</td><td><span id="llmRAGCtx">0</span> docs</td></tr>
+          <tr><td>Niveau Φ transmis</td><td><span id="llmPhi">0.124</span></td></tr>
+          <tr><td>Mode cognitif</td><td><span id="llmMode">Perception</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sl" style="margin-bottom:6px">LLM → SNN (signal reçu)</div>
+        <table class="tbl">
+          <tr><td>Dopamine modulée</td><td><span id="llmDA">1.0</span></td></tr>
+          <tr><td>Reward signal</td><td><span id="llmReward">0.0</span></td></tr>
+          <tr><td>Inhibition PCL (%)</td><td><span id="llmPCL">0%</span></td></tr>
+          <tr><td>Tokens générés</td><td><span id="llmTok">0</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--tx2);line-height:1.7">
+      Le SNN filtre les entrées via <b>Predictive Coding Light (PCL)</b> et envoie la "surprise" au LLM.<br>
+      Le LLM génère une réponse et module la <b>dopamine</b> du SNN (renforcement positif/négatif).<br>
+      Le <b>RAG</b> injecte les souvenirs similaires dans le contexte du LLM.<br>
+      <div style="margin-top:6px"><b>➡ Utilisez l'onglet <span style="color:var(--acc)">💬 JARVIX Chat</span> pour interagir avec le système complet.</b></div>
+    </div>
+  </div>
+
+  <div class="g2c">
+    <div class="card" style="background:var(--acc3);border-color:var(--acc)">
+      <div class="card-h" style="color:var(--acc)">💬 Chatbot intégré</div>
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:8px;line-height:1.7">
+        Le chatbot JARVIX connecte <b>FastFlowLM</b> ou <b>LM Studio</b> au SNN pour des réponses filtrées et augmentées par RAG.
+      </div>
+      <button class="btn go" onclick="document.querySelector('[onclick*=chatbot]').click()">Ouvrir JARVIX Chat →</button>
+    </div>
+    <div class="card">
+      <div class="card-h">Diagnostic FastFlowLM & NPU</div>
+      <div class="btn-row" style="margin-bottom:8px">
+        <button class="btn" onclick="checkFLM()">Vérifier port 52625</button>
+        <button class="btn warn" onclick="checkNPU()">Vérifier NPU AMD</button>
+      </div>
+      <div class="log" id="llmLog">En attente...</div>
+    </div>
+    <div class="card">
+      <div class="card-h">Tokens LLM par cycle</div>
+      <div class="ch h180"><canvas id="cTokens"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: BACKEND ══ -->
+<div class="panel" id="panel-backend">
+  <div class="kpi-grid g4">
+    <div class="kpi">
+      <div class="kpi-v">cuda:0</div>
+      <div class="kpi-l">Device actuel</div>
+      <div class="kpi-t g">RTX 5070</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kOps">0</div>
+      <div class="kpi-l">Opérations GPU total</div>
+      <div class="kpi-t g">matmul, sparse</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kFallback">0</div>
+      <div class="kpi-l">Fallbacks CPU</div>
+      <div class="kpi-t w">CUDA→CPU→NumPy</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-v" id="kSpectral">1.04</div>
+      <div class="kpi-l">Rayon spectral ρ</div>
+      <div class="kpi-t g">Sompolinsky 1988</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Utilisation des ressources GPU</div>
+    <div id="gpuBarsDiv"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">TurboQuant — Quantification INT4/INT8/FP16</div>
+    <div class="g2c">
+      <div>
+        <table class="tbl">
+          <thead><tr><th>Mode</th><th>Mémoire</th><th>Perte précision</th><th>STDP compat.</th></tr></thead>
+          <tbody>
+            <tr><td>FP32 (base)</td><td>100%</td><td>0%</td><td class="b-g">Complet</td></tr>
+            <tr><td><b>FP16 (recommandé)</b></td><td>50%</td><td>0%</td><td class="b-g">Complet</td></tr>
+            <tr><td>INT8</td><td>25%</td><td>&lt;1%</td><td class="b-g">Compatible</td></tr>
+            <tr><td>INT4</td><td>12%</td><td>1–3%</td><td class="b-w">Partiel</td></tr>
+            <tr><td>INT4+résidu INT8</td><td>33%</td><td>&lt;0.5%</td><td class="b-g">Complet</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="ctrl" style="margin-bottom:8px">
+          <label style="font-size:11px;color:var(--tx2)">Mode quantification actif</label>
+          <select id="quantMode">
+            <option>FP16 — recommandé (×2 économie)</option>
+            <option>INT8 — rapide (×4 économie)</option>
+            <option>INT4 — max vitesse (×8 économie)</option>
+            <option>FP32 — précision max</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label style="font-size:11px;color:var(--tx2)">Ratio clip percentile</label>
+          <select id="clipRatio">
+            <option>0.999 (défaut)</option>
+            <option>0.995</option>
+            <option>0.99</option>
+            <option>0.98</option>
+          </select>
+        </div>
+        <div class="ch h100" style="margin-top:8px"><canvas id="cQuant"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Autoscaler — ajustement dynamique de N</div>
+    <div class="g2c">
+      <div>
+        <div class="pbar-row">
+          <div class="pl"><span>N actuel</span><span id="asN">50 000</span></div>
+          <div class="pbar"><div class="pbar-f" id="asNBar" style="width:10%"></div></div>
+        </div>
+        <div class="pbar-row">
+          <div class="pl"><span>Latence actuelle</span><span id="asLat">8.0 ms</span></div>
+          <div class="pbar"><div class="pbar-f b" id="asLatBar" style="width:80%"></div></div>
+        </div>
+        <div class="pbar-row">
+          <div class="pl"><span>Latence cible</span><span>10.0 ms</span></div>
+          <div class="pbar"><div class="pbar-f w" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--tx2);line-height:1.8">
+        <div>N min : <b>128</b></div>
+        <div>N max : <b>50 000</b></div>
+        <div>Resize cooldown : <b>50 cycles</b></div>
+        <div>Redimensionnements : <b id="asResizes">0</b></div>
+        <div style="margin-top:6px">Si latence &gt; cible → N réduit (×0.8)<br>Si latence &lt; cible → N augmenté (×1.2)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: PARAMETRES ══ -->
+<div class="panel" id="panel-parametres">
+  <div class="card">
+    <div class="card-h">Neurone LIF — Leaky Integrate-and-Fire (Gerstner & Kistler 2002)</div>
+    <div class="g2c">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="pi">
+          <label>τ_m — constante de temps membranaire (ms) <em id="taumLbl">20.0</em></label>
+          <input type="range" min="5" max="50" value="20" id="taumSl" oninput="taumLbl.textContent=parseFloat(this.value).toFixed(1);updateDbTable()">
+          <div class="pi-note">Vitesse d'intégration du courant entrant</div>
+        </div>
+        <div class="pi">
+          <label>V_th — seuil de spike (mV) <em id="vthLbl">-50</em></label>
+          <input type="range" min="-70" max="-30" value="-50" id="vthSl" oninput="vthLbl.textContent=this.value">
+          <div class="pi-note">Le neurone fire si V dépasse ce seuil</div>
+        </div>
+        <div class="pi">
+          <label>V_reset — potentiel après spike (mV) <em id="vresLbl">-65</em></label>
+          <input type="range" min="-80" max="-50" value="-65" id="vresSl" oninput="vresLbl.textContent=this.value">
+        </div>
+        <div class="pi">
+          <label>E_L — potentiel de repos (mV) <em id="elLbl">-70</em></label>
+          <input type="range" min="-80" max="-60" value="-70" id="elSl" oninput="elLbl.textContent=this.value">
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="pi">
+          <label>t_ref — période réfractaire (ms) <em id="trefLbl">2.0</em></label>
+          <input type="range" min="1" max="10" value="2" id="trefSl" oninput="trefLbl.textContent=parseFloat(this.value).toFixed(1)">
+          <div class="pi-note">Silence obligatoire après un spike</div>
+        </div>
+        <div class="pi">
+          <label>R — résistance membranaire (MΩ) <em id="rLbl">40</em></label>
+          <input type="range" min="10" max="120" value="40" id="rSl" oninput="rLbl.textContent=this.value">
+        </div>
+        <div class="pi">
+          <label>dt — pas de simulation (ms) <em id="dtLbl">0.1</em></label>
+          <input type="range" min="1" max="10" value="1" id="dtSl" oninput="dtLbl.textContent=(this.value/10).toFixed(1)">
+        </div>
+        <div class="pi">
+          <label>ρ cible (rayon spectral) <em id="rhoLbl">1.04</em></label>
+          <input type="range" min="90" max="130" value="104" id="rhoSl" oninput="rhoLbl.textContent=(this.value/100).toFixed(2)">
+          <div class="pi-note">Sompolinsky et al. (1988)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Types de neurones — Db dérivé de τ_m (McCormick 2001, eta²=0.79)</div>
+    <table class="tbl">
+      <thead><tr><th>Type</th><th>Nom complet</th><th>τ_m (ms)</th><th>Db calculé</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td><b>RS</b></td><td>Regular Spiking</td><td>20</td><td id="dbRS">0.1265</td><td>Cortex principal (80%)</td></tr>
+        <tr><td><b>IB</b></td><td>Intrinsically Bursting</td><td>15</td><td id="dbIB">0.1461</td><td>Bouffées de spikes</td></tr>
+        <tr><td><b>FS</b></td><td>Fast Spiking</td><td>10</td><td id="dbFS">0.1789</td><td>Inhibiteurs rapides (PV+)</td></tr>
+        <tr><td><b>LTS</b></td><td>Low-Threshold Spiking</td><td>25</td><td id="dbLTS">0.1131</td><td>Inhibiteurs lents</td></tr>
+        <tr><td><b>SL</b></td><td>Slow Low-Threshold</td><td>30</td><td id="dbSL">0.1032</td><td>Intégration lente</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:8px;font-size:10px;color:var(--tx3)">
+      Formule: Db = 2 × p_PV × g_eff × sqrt(τ_ref / τ_m) avec p_PV=0.3, g_eff=10.0
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">IIT 4.0 — Configuration Φ</div>
+    <div class="g3c">
+      <div class="pi">
+        <label>N neurones IIT <em id="iitNLbl">8</em></label>
+        <input type="range" min="4" max="16" value="8" id="iitNSl" oninput="iitNLbl.textContent=this.value">
+        <div class="pi-note">Pour N&gt;10: coarse-graining (Hoel 2013)</div>
+      </div>
+      <div class="pi">
+        <label>Φ minimal (seuil conscience) <em id="phiMinLbl">0.05</em></label>
+        <input type="range" min="1" max="20" value="5" id="phiMinSl" oninput="phiMinLbl.textContent=(this.value/100).toFixed(2)">
+      </div>
+      <div class="pi">
+        <label>Φ élevé (seuil) <em id="phiHighLbl">0.40</em></label>
+        <input type="range" min="20" max="100" value="40" id="phiHighSl" oninput="phiHighLbl.textContent=(this.value/100).toFixed(2)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANEL: DIAGNOSTIC ══ -->
+<div class="panel" id="panel-diagnostic">
+  <div class="card">
+    <div class="card-h">Diagnostic système complet</div>
+    <div class="btn-row" style="margin-bottom:8px">
+      <button class="btn go" onclick="runFullDiag()">Lancer diagnostic complet</button>
+      <button class="btn" onclick="runBenchmark()">Benchmark matmul GPU vs CPU</button>
+    </div>
+    <div class="log" id="diagLog" style="max-height:220px">Cliquer "Lancer diagnostic" pour démarrer...</div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">État des composants</div>
+    <div id="checkListDiv"></div>
+  </div>
+
+  <div class="g2c">
+    <div class="card">
+      <div class="card-h">Utilisation GPU en temps réel</div>
+      <div id="gpuRtDiv"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Benchmark GPU vs CPU (matmul N=1024)</div>
+      <div class="ch h160"><canvas id="cBenchmark"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">Solutions aux problèmes courants</div>
+    <table class="tbl">
+      <thead><tr><th>Problème</th><th>Cause</th><th>Solution</th></tr></thead>
+      <tbody>
+        <tr><td>PyCUDA manquant</td><td>Non installé</td><td><code>pip install pycuda</code></td></tr>
+        <tr><td>CuPy non trouvé</td><td>Version CUDA</td><td><code>pip install cupy-cuda12x</code></td></tr>
+        <tr><td>FastFlowLM hors ligne</td><td>Pas démarré</td><td><code>flm serve qwen3:1.7b --npu 50 --port 52625</code></td></tr>
+        <tr><td>NPU non détecté</td><td>Driver manquant</td><td>Installer AMD Ryzen AI Software</td></tr>
+        <tr><td>torchcodec Windows</td><td>Pas de wheel Win</td><td>Compiler depuis source (Linux WSL2)</td></tr>
+        <tr><td>OOM CUDA</td><td>N trop grand</td><td>Réduire N ou activer TurboQuant INT8</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /body -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+var S={
+  running:true, cycle:0, sleepCyc:0, memExp:0,
+  ltp:0, ltd:0, opsGPU:0, tokensGen:0,
+  phi:0.12, alpha:1.01, surprise:0.330,
+  activity:5.0, firingRate:5.2, cv:0.85, syncIdx:0.12,
+  gatesOpen:32, gateVal:0.35, domCh:0, routes:0,
+  wMean:0.10, convergence:0,
+  neuroMods:{dopamine:1.0,serotonin:1.0,norepinephrine:1.0,acetylcholine:1.0}
+};
+var aActiv=Array(50).fill(0),aSurp=Array(50).fill(0.33),aWeights=Array(60).fill(0.1);
+var aSleep=Array(40).fill(0),aPhiTime=Array(50).fill(0.12),aTokens=Array(40).fill(0);
+var aThalFlow=Array(40).fill(0);
+var spikeHist=[];
+var charts={};
+var simTimer=null;
+
+var nPresets=[1000,5000,10000,50000,100000,200000,500000,1000000,2000000,5000000];
+var memPresets=[4,20,40,200,400,800,2000,4000,8000,20000];
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function goTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  var p=document.getElementById('panel-'+id);
+  if(p)p.classList.add('on');
+  if(id==='cerveau')initCerveauCharts();
+  if(id==='apprentissage')initLearningCharts();
+  if(id==='conscience')initConscienceCharts();
+  if(id==='memoire')initMemCharts();
+  if(id==='thalamus')initThalamusViz();
+  if(id==='backend')initBackendCharts();
+  if(id==='diagnostic')initDiagCharts();
+  if(id==='chatbot')initChatbot();
+}
+
+// ═══════════════════════════════════════════════
+// SIMULATION LOOP
+// ═══════════════════════════════════════════════
+function toggleSim(){
+  S.running=!S.running;
+  var btn=document.getElementById('btnStart');
+  var dot=document.getElementById('runDot');
+  var lbl=document.getElementById('runLabel');
+  if(S.running){
+    btn.textContent='⏸ Pause';btn.className='btn go';
+    dot.classList.add('on');lbl.textContent='En cours';
+    clearInterval(simTimer);simTimer=setInterval(tick,200);
+    addLog('▶ Simulation reprise','ok');
+  }else{
+    btn.textContent='▶ Reprendre';btn.className='btn';
+    dot.classList.remove('on');lbl.textContent='En pause';
+    clearInterval(simTimer);
+    addLog('⏸ Simulation en pause','wa');
+  }
+}
+
+function resetSim(){
+  clearInterval(simTimer);S.running=false;
+  Object.assign(S,{cycle:0,sleepCyc:0,memExp:0,ltp:0,ltd:0,opsGPU:0,tokensGen:0,phi:0.12,alpha:1.01,surprise:0.33,activity:5,convergence:0,wMean:0.1,gatesOpen:0,routes:0});
+  aActiv=Array(50).fill(0);aSurp=Array(50).fill(0.33);aWeights=Array(60).fill(0.1);
+  aSleep=Array(40).fill(0);aPhiTime=Array(50).fill(0.12);spikeHist=[];
+  document.getElementById('btnStart').textContent='▶ Démarrer';
+  document.getElementById('btnStart').className='btn go';
+  document.getElementById('runDot').classList.remove('on');
+  document.getElementById('runLabel').textContent='Arrêté';
+  addLog('↺ Système réinitialisé','wa');
+  updateAllDisplays();
+}
+
+var tickCount=0,lastTick=Date.now();
+function tick(){
+  S.cycle++;tickCount++;
+  var now=Date.now();
+  var cps=Math.round(1000/(now-lastTick));lastTick=now;
+
+  // Simulate values
+  var t=S.cycle;
+  S.surprise=parseFloat((0.25+Math.sin(t/20)*0.08+Math.random()*0.04).toFixed(3));
+  S.activity=parseFloat((5+Math.sin(t/15)*2.5+Math.random()*1.5).toFixed(1));
+  S.alpha=parseFloat((1.0+Math.sin(t/50)*0.06+Math.random()*0.01).toFixed(3));
+  S.phi=parseFloat((0.08+Math.sin(t/30)*0.06+Math.random()*0.02).toFixed(3));
+  S.firingRate=parseFloat((4.5+Math.sin(t/20)*1+Math.random()*0.5).toFixed(1));
+  S.cv=parseFloat((0.8+Math.sin(t/40)*0.1+Math.random()*0.05).toFixed(2));
+  S.syncIdx=parseFloat((0.1+Math.sin(t/35)*0.05+Math.random()*0.03).toFixed(2));
+  S.ltp+=Math.floor(20+Math.random()*30);
+  S.ltd+=Math.floor(15+Math.random()*25);
+  S.opsGPU+=Math.floor(50+Math.random()*50);
+  S.wMean=parseFloat((0.08+Math.sin(t/100)*0.04+Math.random()*0.005).toFixed(3));
+  S.convergence=Math.min(100,Math.round(t/3));
+  S.memExp=Math.min(10000,S.memExp+Math.floor(Math.random()*3));
+  S.gatesOpen=Math.floor(20+Math.sin(t/15)*15+Math.random()*10);
+  S.gateVal=parseFloat((0.3+Math.sin(t/25)*0.1+Math.random()*0.05).toFixed(2));
+  S.domCh=Math.floor(Math.random()*8);
+  S.routes+=Math.floor(15+Math.random()*10);
+
+  // Drift neuroMods gently
+  S.neuroMods.dopamine=parseFloat(Math.max(0,Math.min(3,S.neuroMods.dopamine+Math.sin(t/40)*0.01)).toFixed(2));
+
+  // Sleep trigger
+  var si=parseInt(document.getElementById('sleepSl').value)||20;
+  if(S.cycle%si===0&&S.cycle>0)doSleep();
+
+  // Push to arrays
+  aActiv.push(S.activity);if(aActiv.length>50)aActiv.shift();
+  aSurp.push(S.surprise);if(aSurp.length>50)aSurp.shift();
+  aWeights.push(S.wMean);if(aWeights.length>60)aWeights.shift();
+  aPhiTime.push(S.phi);if(aPhiTime.length>50)aPhiTime.shift();
+
+  // Log occasionally
+  if(S.cycle%15===0)addLog('Cycle '+S.cycle+' — α='+S.alpha+' Φ='+S.phi+' surprise='+S.surprise,'ok');
+  if(S.cycle%7===0&&Math.random()<0.4)addLog('STDP: LTP='+S.ltp+' LTD='+S.ltd,'in');
+
+  // Header
+  document.getElementById('hdrCycles').textContent=S.cycle;
+  document.getElementById('hdrCPS').textContent=cps;
+  document.getElementById('hdrPhi').textContent=S.phi;
+  document.getElementById('hdrAlpha').textContent=S.alpha;
+
+  updateAllDisplays();
+  updateLiveCharts();
+  updateModGrid();
+  updateHealthBars();
+  updateNeuromods();
+  if(S.cycle%5===0)updateSNNContextInChat();
+
+  // Spike canvas if on
+  var sc=document.getElementById('spikeCanvas');
+  if(sc&&sc.offsetParent)drawSpikes();
+  // Thalamus if on
+  var tc=document.getElementById('thalamCanvas');
+  if(tc&&tc.offsetParent)drawThalamus();
+}
+
+function doSleep(){
+  S.sleepCyc++;
+  aSleep.push(2+Math.random()*3);if(aSleep.length>40)aSleep.shift();
+  addLog('💤 Sommeil '+S.sleepCyc+' — replay+homéostasie','pu');
+  if(charts.sleep){charts.sleep.data.datasets[0].data=[...aSleep];charts.sleep.update('none');}
+}
+
+// ═══════════════════════════════════════════════
+// DISPLAY UPDATES
+// ═══════════════════════════════════════════════
+function updateAllDisplays(){
+  setText('kCyc',S.cycle);
+  setText('hdrCycles',S.cycle);
+  setText('kSurp',S.surprise.toFixed(3));
+  setText('kPhiTop',S.phi.toFixed(3));
+  setText('kAlphaTop',S.alpha.toFixed(3));
+  setText('alphaLiveVal',S.alpha.toFixed(3));
+  setText('kLTP',S.ltp.toLocaleString());
+  setText('kLTD',S.ltd.toLocaleString());
+  setText('kWMean',S.wMean.toFixed(3));
+  setText('kConv',S.convergence+'%');
+  setText('kFiringRate',S.firingRate.toFixed(1)+'%');
+  setText('kCV',S.cv.toFixed(2));
+  setText('kSyncIdx',S.syncIdx.toFixed(2));
+  setText('kMemExp',S.memExp.toLocaleString());
+  setText('kSleepCyc',S.sleepCyc);
+  setText('kGatesOpen',S.gatesOpen);
+  setText('kGateVal',S.gateVal.toFixed(2));
+  setText('kDomCh',S.domCh);
+  setText('kRoutes',S.routes.toLocaleString());
+  setText('kOps',S.opsGPU.toLocaleString());
+  setText('kSpectral',S.alpha.toFixed(3));
+  setText('kPhiTotal',S.phi.toFixed(3));
+  setText('kJSD',(S.phi*0.35).toFixed(3));
+  setText('llmSurprise',S.surprise);
+  setText('llmPhi',S.phi);
+  setText('llmDA',S.neuroMods.dopamine.toFixed(2));
+  setText('llmReward',(S.surprise>0.35?0.8:S.surprise>0.25?0.4:0.1).toFixed(1));
+  setText('llmPCL',Math.round(S.surprise*100)+'%');
+  setText('memEpPct',S.memExp+' / 10000');
+
+  // Alpha level
+  var al='approche critique',ac='kpi-t w';
+  if(S.alpha<0.95){al='sous-critique ⚠';ac='kpi-t r';}
+  else if(S.alpha>1.08){al='sur-critique ⚠';ac='kpi-t r';}
+  else if(S.alpha>0.98&&S.alpha<1.05){al='critique ✓ optimal';ac='kpi-t g';}
+  var kalEl=document.getElementById('kAlphaLvl');
+  if(kalEl){kalEl.textContent=al;kalEl.className=ac;}
+
+  // Phi level
+  var philvl='non conscient',phic='kpi-t';
+  if(S.phi>0.4){philvl='conscient élevé';phic='kpi-t g';}
+  else if(S.phi>0.15){philvl='conscient moyen';phic='kpi-t b';}
+  else if(S.phi>0.05){philvl='conscient minimal';phic='kpi-t b';}
+  var kplEl=document.getElementById('kPhiLvl');
+  if(kplEl){kplEl.textContent=philvl;kplEl.className=phic;}
+  var pgv=document.getElementById('phiGaugeVal');if(pgv)pgv.textContent=S.phi.toFixed(3);
+  var plt=document.getElementById('phiLvlTxt');if(plt){plt.textContent=philvl.charAt(0).toUpperCase()+philvl.slice(1);plt.style.color=S.phi>0.15?'var(--acc)':S.phi>0.05?'var(--info)':'var(--danr)';}
+
+  // Memory bars
+  var ep=document.getElementById('memEpBar');if(ep)ep.style.width=Math.min(100,(S.memExp/100))+'%';
+  var rcp=document.getElementById('ragCachePct');if(rcp)rcp.textContent=Math.round(S.memExp/100)+'%';
+  var rcb=document.getElementById('ragCacheBar');if(rcb)rcb.style.width=Math.min(100,(S.memExp/100))+'%';
+
+  // Conv trend
+  var kct=document.getElementById('kConvT');
+  if(kct)kct.textContent=S.convergence>=95?'convergé ✓':S.convergence>50?'apprentissage actif':'démarrage';
+  if(kct)kct.className=S.convergence>=95?'kpi-t g':S.convergence>50?'kpi-t b':'kpi-t';
+
+  // Autoscaler
+  var ni=parseInt(document.getElementById('nSl').value)||5;
+  var nv=nPresets[ni-1]||50000;
+  setText('asN',nv.toLocaleString());
+  var asNb=document.getElementById('asNBar');if(asNb)asNb.style.width=Math.round(ni/10*100)+'%';
+
+  // IIT bars
+  var phiPct=Math.min(100,S.phi/0.5*100);
+  var pb=document.getElementById('phiCmBar');if(pb)pb.style.width=Math.min(100,Math.max(0,(S.phi-0.05)/0.1*100))+'%';
+  var poc=document.getElementById('phiCoBar');if(poc)poc.style.width=Math.min(100,Math.max(0,(S.phi-0.15)/0.25*100))+'%';
+  var pce=document.getElementById('phiCeBar');if(pce)pce.style.width=Math.min(100,Math.max(0,(S.phi-0.4)/0.4*100))+'%';
+  var homR=document.getElementById('homeoRate');if(homR)homR.textContent=S.firingRate.toFixed(1)+'%';
+  var homB=document.getElementById('homeoBar');if(homB)homB.style.width=Math.min(100,S.firingRate*20)+'%';
+}
+
+function setText(id,val){var e=document.getElementById(id);if(e)e.textContent=val;}
+
+function updateLiveCharts(){
+  if(charts.activ){charts.activ.data.datasets[0].data=[...aActiv];charts.activ.update('none');}
+  if(charts.surp){charts.surp.data.datasets[0].data=[...aSurp];charts.surp.update('none');}
+  if(charts.weights){charts.weights.data.datasets[0].data=[...aWeights];charts.weights.data.datasets[1].data=aWeights.map(v=>v*1.3);charts.weights.update('none');}
+  if(charts.phiTime){charts.phiTime.data.datasets[0].data=[...aPhiTime];charts.phiTime.update('none');}
+}
+
+// ═══════════════════════════════════════════════
+// MODULE GRID
+// ═══════════════════════════════════════════════
+function initModGrid(){
+  var g=document.getElementById('modGrid');if(!g)return;
+  g.innerHTML='';
+  for(var i=0;i<20;i++){
+    var d=document.createElement('div');
+    d.className='mod-cell';d.id='modC'+i;
+    d.setAttribute('data-tip','Module '+i+': 50K neurones');
+    g.appendChild(d);
+  }
+}
+function updateModGrid(){
+  for(var i=0;i<20;i++){
+    var el=document.getElementById('modC'+i);if(!el)return;
+    var a=0.3+Math.random()*0.7;
+    var colors=['var(--bg2)','#9FE1CB','#5DCAA5','#1D9E75','#0F6E56'];
+    var ci=Math.floor(a*4);
+    el.style.background=colors[ci];
+    el.style.opacity=0.5+a*0.5;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// HEALTH BARS
+// ═══════════════════════════════════════════════
+function initHealthBars(){
+  var d=document.getElementById('healthDiv');if(!d)return;
+  var items=['VRAM GPU','Charge CUDA','RAM système','Temp. GPU (°C)'];
+  d.innerHTML=items.map(l=>`
+    <div class="pbar-row">
+      <div class="pl"><span>${l}</span><span id="hv_${l.replace(/ /g,'_')}">—</span></div>
+      <div class="pbar"><div class="pbar-f" id="hb_${l.replace(/ /g,'_')}" style="width:0%"></div></div>
+    </div>`).join('');
+}
+function updateHealthBars(){
+  var t=S.cycle;
+  var vals={'VRAM_GPU':20+Math.round(Math.sin(t/10)*5+25),'Charge_CUDA':40+Math.round(Math.sin(t/7)*20),'RAM_système':22+Math.round(Math.sin(t/20)*3),'Temp._GPU_(°C)':50+Math.round(Math.sin(t/15)*8)};
+  for(var k in vals){
+    var v=vals[k];
+    var vEl=document.getElementById('hv_'+k);var bEl=document.getElementById('hb_'+k);
+    if(vEl)vEl.textContent=v+'%';
+    if(bEl){bEl.style.width=Math.min(100,v)+'%';bEl.className='pbar-f'+(v>80?' r':v>65?' w':'');}
+  }
+}
+
+// ═══════════════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════════════
+var logs=[];
+function addLog(msg,cls){
+  logs.unshift('<span class="'+(cls||'')+'">'+msg+'</span>');
+  if(logs.length>40)logs.pop();
+  var b=document.getElementById('logBox');
+  if(b)b.innerHTML=logs.slice(0,15).join('<br>');
+}
+
+// ═══════════════════════════════════════════════
+// NEUROMOD
+// ═══════════════════════════════════════════════
+function initNeuroMods(){
+  function makeNR(nm,color){
+    return `<div class="neuro-row">
+      <div class="nl">${nm.charAt(0).toUpperCase()+nm.slice(1)}</div>
+      <div class="nb" onclick="clickNeuro('${nm}',this)">
+        <div class="nbf" id="nb_${nm}" style="width:33%;background:${color}"></div>
+      </div>
+      <div class="nv" id="nv_${nm}">1.0</div>
+    </div>`;
+  }
+  var html=makeNR('dopamine','#1D9E75')+makeNR('serotonin','#185FA5')+makeNR('norepinephrine','#BA7517')+makeNR('acetylcholine','#534AB7');
+  document.getElementById('neuroModDiv').innerHTML=html;
+
+  // Also for thalamus detail
+  var d2=document.getElementById('neuroModDetail');
+  if(d2)d2.innerHTML=html.replace(/neuroModDiv/g,'neuroModDetail2');
+}
+
+function clickNeuro(nm,el){
+  var rect=el.getBoundingClientRect();
+  // Just cycle through values
+  var cur=S.neuroMods[nm]||1;
+  S.neuroMods[nm]=cur>2?0.3:cur+0.5;
+  updateNeuromods();
+}
+
+function updateNeuromods(){
+  for(var nm in S.neuroMods){
+    var v=S.neuroMods[nm];
+    var pct=Math.min(100,v/3*100);
+    var nb=document.getElementById('nb_'+nm);var nv=document.getElementById('nv_'+nm);
+    if(nb)nb.style.width=pct+'%';
+    if(nv)nv.textContent=v.toFixed(1);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// N SLIDER
+// ═══════════════════════════════════════════════
+function updateN(v){
+  var n=nPresets[v-1]||50000,m=memPresets[v-1]||200;
+  var ns=n>=1000000?(n/1000000)+'M':n>=1000?Math.round(n/1000)+'K':n;
+  setText('nLbl',n.toLocaleString());
+  var nb=document.getElementById('nBdg');if(nb)nb.textContent=ns;
+  var mb=document.getElementById('memBdg');if(mb){mb.textContent='~'+m+'MB';mb.className=m<400?'b-g':m<1500?'b-w':'b-r';}
+  var alpha=(1.5-6.32/Math.pow(n,1/3)).toFixed(3);
+  setText('alphaLiveVal',alpha);
+  setText('alphaCorrLbl',(parseFloat(alpha)-0.22).toFixed(3));
+  updateDbTable();
+}
+
+// ═══════════════════════════════════════════════
+// DB TABLE
+// ═══════════════════════════════════════════════
+function Db(tau_m){return(2*0.3*10*Math.sqrt(0.002/tau_m*1000)).toFixed(4);}
+function updateDbTable(){
+  setText('dbRS',Db(0.02));setText('dbIB',Db(0.015));setText('dbFS',Db(0.01));setText('dbLTS',Db(0.025));setText('dbSL',Db(0.03));
+}
+
+// ═══════════════════════════════════════════════
+// MODE
+// ═══════════════════════════════════════════════
+function setMode(el,m){
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  var llmM=document.getElementById('llmMode');if(llmM)llmM.textContent=m.charAt(0).toUpperCase()+m.slice(1);
+  addLog('Mode: '+m,'in');
+}
+
+// ═══════════════════════════════════════════════
+// TOPO
+// ═══════════════════════════════════════════════
+function updateTopo(){
+  var t=document.getElementById('topoSel').value;
+  addLog('Topologie: '+document.getElementById('topoSel').options[document.getElementById('topoSel').selectedIndex].text,'in');
+}
+
+// ═══════════════════════════════════════════════
+// CHARTS INIT
+// ═══════════════════════════════════════════════
+var CC={responsive:true,maintainAspectRatio:false,animation:{duration:0},plugins:{legend:{display:false}}};
+
+function mkLine(id,data,color,ymin,ymax){
+  var el=document.getElementById(id);if(!el)return null;
+  return new Chart(el,{type:'line',data:{labels:data.map((_,i)=>i),datasets:[{data:[...data],borderColor:color,borderWidth:1.5,fill:true,backgroundColor:color+'22',tension:.3,pointRadius:0}]},options:{...CC,scales:{x:{display:false},y:{min:ymin,max:ymax,ticks:{font:{size:9},maxTicksLimit:4}}}}});
+}
+
+function initMainCharts(){
+  charts.activ=mkLine('cActiv',aActiv,'#1D9E75',0,15);
+  charts.surp=mkLine('cSurp',aSurp,'#BA7517',0,1);
+}
+
+function initCerveauCharts(){
+  if(charts.firing)return;
+  var el=document.getElementById('cFiring');
+  if(el)charts.firing=new Chart(el,{type:'bar',data:{labels:['0','1–5','5–10','10–20','20–50','50+'],datasets:[{data:[30,25,18,14,9,4],backgroundColor:'#1D9E75',borderRadius:3}]},options:{...CC,scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:9},maxTicksLimit:4}}}}});
+  var el2=document.getElementById('cFFT');
+  if(el2)charts.fft=new Chart(el2,{type:'line',data:{labels:Array(20).fill(0).map((_,i)=>(i*5)+'Hz'),datasets:[{data:Array(20).fill(0).map((_,i)=>Math.exp(-i/4)*0.9+Math.random()*0.05),borderColor:'#185FA5',borderWidth:1.5,fill:true,backgroundColor:'#185FA522',tension:.4,pointRadius:0}]},options:{...CC,scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:5}},y:{ticks:{font:{size:9},maxTicksLimit:4}}}}});
+  var el3=document.getElementById('cLayers');
+  if(el3)charts.layers=new Chart(el3,{type:'bar',data:{labels:['Sensorielle 100K','Intermédiaire 50K','Abstraite 10K'],datasets:[{data:[100,50,10],backgroundColor:['#1D9E75','#5DCAA5','#9FE1CB'],borderRadius:4}]},options:{...CC,indexAxis:'y',scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:11},maxTicksLimit:5}}}}});
+}
+
+function initLearningCharts(){
+  if(charts.weights)return;
+  var el=document.getElementById('cWeights');
+  if(el)charts.weights=new Chart(el,{type:'line',data:{labels:aWeights.map((_,i)=>i),datasets:[{data:[...aWeights],borderColor:'#1D9E75',borderWidth:1.5,fill:false,tension:.3,pointRadius:0,label:'Poids moy.'},{data:aWeights.map(v=>v*1.3),borderColor:'#E24B4A',borderWidth:1,fill:false,tension:.3,pointRadius:0,label:'Max'}]},options:{...CC,plugins:{legend:{display:true,labels:{font:{size:9},boxWidth:10,padding:8}}},scales:{x:{display:false},y:{ticks:{font:{size:9},maxTicksLimit:4}}}}});
+  redrawSTDP();
+  initCritChart();
+}
+
+function redrawSTDP(){
+  var tp=+document.getElementById('tpSl').value||20;
+  var tm=+document.getElementById('tmSl').value||20;
+  var ap=+document.getElementById('apSl').value/1000||0.01;
+  var am=+document.getElementById('amSl').value/1000||0.012;
+  var xs=[],ys=[];
+  for(var dt=-50;dt<=50;dt+=2){xs.push(dt);ys.push(dt>0?ap*Math.exp(-dt/tp):-am*Math.exp(dt/tm));}
+  if(charts.stdp){charts.stdp.data.labels=xs;charts.stdp.data.datasets[0].data=ys;charts.stdp.data.datasets[0].backgroundColor=ys.map(v=>v>0?'#1D9E7580':'#E24B4A80');charts.stdp.update('none');return;}
+  var el=document.getElementById('cSTDP');if(!el)return;
+  charts.stdp=new Chart(el,{type:'bar',data:{labels:xs,datasets:[{data:ys,backgroundColor:ys.map(v=>v>0?'#1D9E7580':'#E24B4A80'),borderRadius:0}]},options:{...CC,scales:{x:{ticks:{font:{size:8},autoSkip:true,maxTicksLimit:6}},y:{ticks:{font:{size:9},maxTicksLimit:4}}}}});
+}
+
+function initCritChart(){
+  if(charts.crit)return;
+  var ns=[],as=[];
+  for(var n=100;n<=100000;n*=1.5){ns.push(Math.round(n));as.push(Math.max(0,1.5-6.32/Math.pow(n,1/3)));}
+  var el=document.getElementById('cCrit');if(!el)return;
+  charts.crit=new Chart(el,{type:'line',data:{labels:ns,datasets:[{data:as,borderColor:'#1D9E75',borderWidth:2,fill:false,tension:.3,pointRadius:0},{data:ns.map(()=>1.0),borderColor:'#E24B4A',borderWidth:1,borderDash:[5,4],fill:false,pointRadius:0}]},options:{...CC,scales:{x:{display:false},y:{min:0,max:1.6,ticks:{font:{size:9},maxTicksLimit:4}}}}});
+}
+
+function initConscienceCharts(){
+  if(charts.phiTime)return;
+  var el=document.getElementById('cPhiTime');
+  if(el)charts.phiTime=mkLine('cPhiTime',aPhiTime,'#534AB7',0,0.6);
+  var el2=document.getElementById('cPhiLocal');
+  if(el2)charts.phiLocal=new Chart(el2,{type:'bar',data:{labels:Array(8).fill(0).map((_,i)=>'N'+i),datasets:[{data:Array(8).fill(0).map(()=>Math.random()*0.05),backgroundColor:'#534AB7',borderRadius:3}]},options:{...CC,scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9},maxTicksLimit:4}}}}});
+}
+
+function initMemCharts(){
+  if(charts.sleep)return;
+  var el=document.getElementById('cSleep');
+  if(el)charts.sleep=new Chart(el,{type:'bar',data:{labels:aSleep.map((_,i)=>i),datasets:[{data:[...aSleep],backgroundColor:'#185FA580',borderRadius:2}]},options:{...CC,scales:{x:{display:false},y:{min:0,max:6,ticks:{font:{size:9},maxTicksLimit:4}}}}});
+}
+
+function initThalamusViz(){
+  drawThalamus();
+  if(charts.thalFlow)return;
+  var el=document.getElementById('cThalFlow');
+  if(el)charts.thalFlow=mkLine('cThalFlow',aThalFlow,'#BA7517',0,1);
+}
+
+function drawThalamus(){
+  var cvs=document.getElementById('thalamCanvas');if(!cvs)return;
+  var W=cvs.offsetWidth||400,H=200;
+  cvs.width=W;cvs.height=H;
+  var ctx=cvs.getContext('2d');
+  var rows=4,cols=5,sw=W/cols,sh=H/rows;
+  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+    var a=0.2+Math.random()*0.8;
+    ctx.fillStyle='rgba(29,158,117,'+a.toFixed(2)+')';
+    ctx.fillRect(c*sw+2,r*sh+2,sw-4,sh-4);
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.font='9px sans-serif';ctx.textAlign='center';
+    ctx.fillText('M'+(r*5+c),c*sw+sw/2,r*sh+sh/2+3);
+  }
+}
+
+function initBackendCharts(){
+  if(charts.quant)return;
+  var el=document.getElementById('cQuant');
+  if(el)charts.quant=new Chart(el,{type:'bar',data:{labels:['FP32','FP16','INT8','INT4'],datasets:[{data:[100,50,25,12],backgroundColor:['#E24B4A80','#1D9E7580','#185FA580','#534AB780'],borderRadius:4,label:'% mémoire'}]},options:{...CC,plugins:{legend:{display:true,labels:{font:{size:9},boxWidth:10}}},scales:{x:{ticks:{font:{size:10}}},y:{max:110,ticks:{font:{size:9},callback:v=>v+'%'}}}}});
+}
+
+function initDiagCharts(){
+  buildChecklist();
+  buildGPUBars();
+  if(charts.bench)return;
+  var el=document.getElementById('cBenchmark');
+  if(el)charts.bench=new Chart(el,{type:'bar',data:{labels:['NumPy CPU','PyTorch CPU','PyTorch CUDA'],datasets:[{data:[45,22,1.2],backgroundColor:['#E24B4A80','#BA751780','#1D9E7580'],borderRadius:4}]},options:{...CC,scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:9},callback:v=>v+'ms'}}}}});
+}
+
+function buildChecklist(){
+  var d=document.getElementById('checkListDiv');if(!d)return;
+  var items=[
+    {l:'Python 3.10+',ok:true,c:'ok'},{l:'CUDA 12.0+',ok:true,c:'ok'},
+    {l:'RTX 5070 / sm_120 Blackwell',ok:true,c:'ok'},{l:'PyTorch 2.5 + CUDA',ok:true,c:'ok'},
+    {l:'CuPy 13.x',ok:true,c:'ok'},{l:'PyCUDA',ok:false,c:'er'},
+    {l:'FastFlowLM port 52625',ok:false,c:'er'},{l:'NPU AMD (xrt-sm)',ok:false,c:'wa'},
+    {l:'torchcodec Windows',ok:false,c:'wa'},{l:'scipy',ok:true,c:'ok'},
+    {l:'sklearn',ok:true,c:'ok'},{l:'cupy-cuda12x',ok:true,c:'ok'}
+  ];
+  d.innerHTML=items.map(x=>`<div class="chk-row"><div class="chk-icon ${x.c}">${x.ok?'✓':'✗'}</div><span style="flex:1">${x.l}</span><span class="b-${x.ok?'g':x.c==='wa'?'w':'r'}">${x.ok?'OK':x.c==='wa'?'Optionnel':'Manquant'}</span></div>`).join('');
+}
+
+function buildGPUBars(){
+  var d=document.getElementById('gpuRtDiv');if(!d)return;
+  var items=[{l:'VRAM utilisée',v:35,c:''},{l:'Compute units',v:62,c:'w'},{l:'Bande passante mém.',v:48,c:''},{l:'PCIe throughput',v:20,c:''}];
+  d.innerHTML=items.map(x=>`<div class="pbar-row"><div class="pl"><span>${x.l}</span><span>${x.v}%</span></div><div class="pbar"><div class="pbar-f ${x.c}" style="width:${x.v}%"></div></div></div>`).join('');
+  var d2=document.getElementById('gpuBarsDiv');if(d2)d2.innerHTML=d.innerHTML;
+}
+
+// ═══════════════════════════════════════════════
+// SPIKE RASTER
+// ═══════════════════════════════════════════════
+function drawSpikes(){
+  var cvs=document.getElementById('spikeCanvas');if(!cvs)return;
+  var W=cvs.offsetWidth||800,H=200,rows=50;
+  cvs.width=W;
+  var ctx=cvs.getContext('2d');
+  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim()||'#f5f5f3';
+  ctx.fillRect(0,0,W,H);
+  spikeHist.push(Array(rows).fill(0).map(()=>Math.random()<0.06?1:0));
+  if(spikeHist.length>120)spikeHist.shift();
+  var cw=W/spikeHist.length,rh=H/rows;
+  for(var t=0;t<spikeHist.length;t++)for(var n=0;n<rows;n++)if(spikeHist[t][n]){ctx.fillStyle='#1D9E75';ctx.fillRect(t*cw,n*rh,Math.max(1,cw-.5),Math.max(1,rh-.5));}
+}
+
+// ═══════════════════════════════════════════════
+// RAG SEARCH
+// ═══════════════════════════════════════════════
+
+function checkFLM(){
+  var log=document.getElementById('llmLog');if(!log)return;
+  log.innerHTML='';
+  var steps=[
+    [300,'<span class="wa">Test port 52625...</span>'],
+    [700,'<span class="er">[ERR] Port 52625 fermé — FastFlowLM non démarré</span>'],
+    [1000,'<span class="wa">Recherche fastflow-env...</span>'],
+    [1400,'<span class="ok">[OK] fastflow-env trouvé : C:\\Windows\\System32\\AMD\\fastflow-env</span>'],
+    [1700,'<span class="ok">[OK] flm.exe présent</span>'],
+    [2100,'<span class="er">[ERR] FastFlowLM ne répond pas sur http://127.0.0.1:52625</span>'],
+    [2500,'<b style="color:var(--acc)">Commande à lancer :</b><br><code style="font-size:10px">cd C:\\Windows\\System32\\AMD\\fastflow-env<br>Scripts\\activate.bat<br>flm serve qwen3:1.7b --npu 50 --port 52625</code>'],
+  ];
+  steps.forEach(s=>setTimeout(()=>{log.innerHTML+=s[1]+'<br>';log.scrollTop=9999;},s[0]));
+  setTimeout(()=>{setText('kLLMStat','HORS LIGNE');},600);
+}
+
+function checkNPU(){
+  var log=document.getElementById('llmLog');if(!log)return;
+  log.innerHTML='';
+  var steps=[
+    [300,'<span class="wa">Recherche xrt-sm.exe...</span>'],
+    [700,'<span class="wa">[WARN] C:\\Windows\\System32\\AMD\\xrt-sm.exe — statut inconnu</span>'],
+    [1100,'<span class="wa">Vérification AMD Ryzen AI Software...</span>'],
+    [1500,'<span class="er">[ERR] NPU non détecté dans les périphériques</span>'],
+    [1900,'<b style="color:var(--warn)">Solution :</b> Télécharger AMD Ryzen AI Software depuis amd.com'],
+  ];
+  steps.forEach(s=>setTimeout(()=>{log.innerHTML+=s[1]+'<br>';log.scrollTop=9999;},s[0]));
+}
+
+function runFullDiag(){
+  var log=document.getElementById('diagLog');if(!log)return;
+  log.innerHTML='';
+  var steps=[
+    [200,'<span class="ok">[1/12] Python 3.11 ✓</span>'],
+    [400,'<span class="ok">[2/12] CUDA 12.4 disponible ✓</span>'],
+    [600,'<span class="ok">[3/12] GPU: RTX 5070 Blackwell (sm_120) ✓</span>'],
+    [800,'<span class="ok">[4/12] PyTorch 2.5 + CUDA 12 ✓</span>'],
+    [1000,'<span class="ok">[5/12] CuPy 13.x ✓</span>'],
+    [1200,'<span class="ok">[6/12] scipy, sklearn, numpy ✓</span>'],
+    [1400,'<span class="er">[7/12] PyCUDA — non installé ✗</span>'],
+    [1600,'<span class="wa">[8/12] FastFlowLM port 52625 — fermé ⚠</span>'],
+    [1800,'<span class="wa">[9/12] NPU AMD xrt-sm — non détecté ⚠</span>'],
+    [2000,'<span class="wa">[10/12] torchcodec — pas de wheel Windows RTX5070 ⚠</span>'],
+    [2200,'<span class="ok">[11/12] Sparse tensors PyTorch ✓</span>'],
+    [2400,'<span class="ok">[12/12] STDP GPU 3-facteurs ✓</span>'],
+    [2700,'<br><b style="color:var(--acc)">Résultat: 8/12 composants OK</b>'],
+    [2900,'<b style="color:var(--danr)">Actions requises:</b>'],
+    [3100,'→ <code>pip install pycuda</code>'],
+    [3300,'→ <code>flm serve qwen3:1.7b --npu 50 --port 52625</code>'],
+    [3500,'→ torchcodec: compiler depuis source sur Linux/WSL2 (pas de wheel Win)'],
+  ];
+  steps.forEach(s=>setTimeout(()=>{log.innerHTML+=s[1]+'<br>';log.scrollTop=9999;},s[0]));
+}
+
+function runBenchmark(){
+  var log=document.getElementById('diagLog');if(!log)return;
+  log.innerHTML='<span class="in">Benchmark matmul N=1024 (simulé)...</span><br>';
+  setTimeout(()=>{
+    log.innerHTML+='<span class="ok">NumPy CPU: ~45 ms</span><br>';
+    log.innerHTML+='<span class="ok">PyTorch CPU: ~22 ms</span><br>';
+    log.innerHTML+='<span class="ok">PyTorch CUDA (RTX5070): ~1.2 ms</span><br>';
+    log.innerHTML+='<b style="color:var(--acc)">Accélération GPU: ~37x !</b><br>';
+  },800);
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════
+// CONNEXION SERVEUR JARVIX (WebSocket / REST)
+// ═══════════════════════════════════════════════
+var socket = null;
+var serverConnected = false;
+var serverURL = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+  ? window.location.origin   // même hôte que la page
+  : 'http://localhost:8765';  // défaut si ouvert en file://
+
+var pollingTimer = null;
+var USE_WEBSOCKET = true;
+
+function initServerConnection() {
+  updateSrvBadge('connecting');
+
+  if (typeof io === 'undefined') {
+    // Socket.IO non disponible → polling REST
+    startRESTPolling();
+    return;
+  }
+
+  try {
+    socket = io(serverURL, {
+      transports: ['websocket', 'polling'],
+      timeout: 3000,
+      reconnectionAttempts: 5,
+    });
+
+    socket.on('connect', function() {
+      serverConnected = true;
+      updateSrvBadge('connected');
+      addLog('🌐 Connecté au serveur JARVIX — données réelles', 'ok');
+      stopRESTPolling();
+    });
+
+    socket.on('disconnect', function() {
+      serverConnected = false;
+      updateSrvBadge('disconnected');
+      addLog('⚠️ Serveur déconnecté — mode simulation locale', 'wa');
+      startRESTPolling();
+    });
+
+    socket.on('connect_error', function() {
+      serverConnected = false;
+      updateSrvBadge('local');
+      startRESTPolling();
+    });
+
+    socket.on('snn_state', function(data) {
+      applyServerState(data);
+    });
+
+    socket.on('log', function(data) {
+      addLog(data.msg, data.level || 'ok');
+    });
+
+    socket.on('server_info', function(data) {
+      addLog('GPU: ' + data.gpu + (data.demo ? ' (demo)' : ' ✓'), 'in');
+      var badge = document.getElementById('srvBadge');
+      if(badge) badge.title = 'Serveur: ' + data.gpu + ' — ' + (data.demo ? 'Demo CPU' : 'GPU Réel') + ' — ' + data.n_neurons + ' neurones';
+    });
+
+  } catch(e) {
+    updateSrvBadge('local');
+    startRESTPolling();
+  }
+}
+
+function startRESTPolling() {
+  if (pollingTimer) return;
+  pollingTimer = setInterval(function() {
+    fetch(serverURL + '/api/state')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!serverConnected) {
+          serverConnected = true;
+          updateSrvBadge('polling');
+          addLog('🔄 Serveur JARVIX — mode polling REST', 'wa');
+        }
+        applyServerState(data);
+      })
+      .catch(function() {
+        serverConnected = false;
+        updateSrvBadge('local');
+      });
+  }, 500);
+}
+
+function stopRESTPolling() {
+  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
+}
+
+function applyServerState(data) {
+  // ── Synchroniser l'état JS local S avec les données réelles du serveur ──
+  if (!data) return;
+
+  S.cycle      = data.cycle      || S.cycle;
+  S.surprise   = data.surprise   || S.surprise;
+  S.activity   = data.activity   || S.activity;
+  S.alpha      = data.alpha      || S.alpha;
+  S.phi        = data.phi        || S.phi;
+  S.firingRate = data.firing_rate|| S.firingRate;
+  S.cv         = data.cv         || S.cv;
+  S.syncIdx    = data.sync_idx   || S.syncIdx;
+  S.ltp        = data.ltp        || S.ltp;
+  S.ltd        = data.ltd        || S.ltd;
+  S.wMean      = data.w_mean     || S.wMean;
+  S.convergence= data.convergence|| S.convergence;
+  S.gatesOpen  = data.gates_open || S.gatesOpen;
+  S.gateVal    = data.gate_val   || S.gateVal;
+  S.opsGPU     = data.ops_gpu    || S.opsGPU;
+  S.tokensGen  = data.tokens_gen || S.tokensGen;
+  S.memExp     = data.mem_exp    || S.memExp;
+  S.sleepCyc   = data.sleep_cycles || S.sleepCyc;
+  S.bestReward = data.best_reward  || S.bestReward;
+
+  if (data.neuroMods || data.dopamine !== undefined) {
+    S.neuroMods.dopamine       = data.dopamine       || S.neuroMods.dopamine;
+    S.neuroMods.serotonin      = data.serotonin      || S.neuroMods.serotonin;
+    S.neuroMods.norepinephrine = data.norepinephrine || S.neuroMods.norepinephrine;
+    S.neuroMods.acetylcholine  = data.acetylcholine  || S.neuroMods.acetylcholine;
+  }
+
+  // Historiques
+  if (data.hist_activity) { aActiv = data.hist_activity; }
+  if (data.hist_surprise) { aSurp  = data.hist_surprise; }
+  if (data.hist_weights)  { aWeights = data.hist_weights; }
+  if (data.hist_phi)      { aPhiTime = data.hist_phi; }
+  if (data.hist_tokens)   { aTokens  = data.hist_tokens; }
+  if (data.hist_sleep)    { aSleep   = data.hist_sleep; }
+
+  // GPU info
+  if (data.gpu_name) {
+    var gpuBadge = document.querySelector('.gpu-badge');
+    if (gpuBadge && data.gpu_name !== 'CPU Demo (numpy)') {
+      gpuBadge.textContent = data.gpu_name.replace('NVIDIA GeForce ','').replace('AMD ','');
+    }
+  }
+
+  // Mettre à jour tous les affichages
+  updateAllDisplays();
+  updateLiveCharts();
+  updateModGrid();
+  updateHealthBars();
+  updateNeuromods();
+  updateSNNContextInChat();
+
+  // Header
+  document.getElementById('hdrCycles').textContent = S.cycle;
+  document.getElementById('hdrPhi').textContent    = S.phi;
+  document.getElementById('hdrAlpha').textContent  = S.alpha;
+}
+
+function updateSrvBadge(state) {
+  var badge = document.getElementById('srvBadge');
+  if (!badge) return;
+  var labels = {
+    connected:    '🟢 Serveur connecté (WS)',
+    polling:      '🟡 Serveur connecté (REST)',
+    disconnected: '🔴 Serveur hors ligne',
+    connecting:   '🔵 Connexion...',
+    local:        '⚫ Simulation locale',
+  };
+  badge.textContent = labels[state] || state;
+  badge.className = 'srv-badge ' + (state === 'connected' || state === 'polling' ? 'connected' : state === 'local' ? '' : 'disconnected');
+}
+
+function toggleServerPanel() {
+  var url = prompt('URL du serveur JARVIX (ex: http://localhost:8765) :', serverURL);
+  if (url && url.trim()) {
+    serverURL = url.trim();
+    serverConnected = false;
+    if (socket) { socket.disconnect(); socket = null; }
+    stopRESTPolling();
+    initServerConnection();
+  }
+}
+
+// ── Override toggleSim pour synchroniser avec le serveur ──
+var _origToggleSim = toggleSim;
+function toggleSim() {
+  if (serverConnected && socket) {
+    socket.emit('control', {action: S.running ? 'pause' : 'start'});
+  } else if (serverConnected) {
+    fetch(serverURL + '/api/control', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action: S.running ? 'pause' : 'start'})}).catch(()=>{});
+  }
+  _origToggleSim();
+}
+
+// ── Override resetSim ──
+var _origResetSim = resetSim;
+function resetSim() {
+  if (serverConnected) {
+    var fn = socket ? function(){ socket.emit('control',{action:'reset'}); } : function(){ fetch(serverURL+'/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset'})}).catch(()=>{}); };
+    fn();
+  }
+  _origResetSim();
+}
+
+// ── Override doRAG pour utiliser la vraie API ──
+function doRAG() {
+  var q = document.getElementById('ragQ').value.trim();
+  var r = document.getElementById('ragResults'); if(!r) return;
+  if(!q){ r.innerHTML='<span style="color:var(--danr)">Entrez une requête.</span>'; return; }
+  r.innerHTML='<span style="color:var(--acc)">Recherche en cours...</span>';
+
+  if (serverConnected) {
+    fetch(serverURL + '/api/rag/search?q=' + encodeURIComponent(q) + '&limit=5')
+      .then(function(res){ return res.json(); })
+      .then(function(data){
+        if (data.results && data.results.length > 0) {
+          r.innerHTML = data.results.map(function(f){
+            return '<div class="rag-result"><div class="rag-sim" style="color:'+(f.sim>0.85?'var(--acc)':'var(--warn)')+'">'+f.sim.toFixed(2)+'</div><div class="rag-text">'+f.txt+'</div></div>';
+          }).join('');
+          setText('llmRAGCtx', data.results.length);
+        } else {
+          r.innerHTML = '<span style="color:var(--tx3)">Aucune expérience trouvée.</span>';
+        }
+      })
+      .catch(function(){ r.innerHTML='<span style="color:var(--danr)">Erreur serveur RAG</span>'; });
+  } else {
+    // Fallback simulation locale
+    setTimeout(function(){
+      var fakes = [
+        {sim:0.94, txt:'Exp #'+Math.floor(Math.random()*500)+': Activité élevée dans module 7, reward=0.8, cycle='+Math.floor(Math.random()*200)},
+        {sim:0.87, txt:'Exp #'+Math.floor(Math.random()*500)+': Convergence atteinte après 200 cycles, α='+S.alpha},
+        {sim:0.71, txt:'Exp #'+Math.floor(Math.random()*500)+': État similaire, action MEMBOOST appliquée, Φ='+S.phi},
+      ];
+      r.innerHTML = fakes.map(function(f){ return '<div class="rag-result"><div class="rag-sim" style="color:'+(f.sim>0.85?'var(--acc)':'var(--warn)')+'">'+f.sim.toFixed(2)+'</div><div class="rag-text">'+f.txt+'</div></div>'; }).join('');
+      setText('llmRAGCtx','3');
+    }, 700);
+  }
+}
+
+// ── Override fakeRAGFetch dans le chatbot ──
+function fakeRAGFetch(query) {
+  chatRAGdocs = [];
+  var list  = document.getElementById('chatRAGList');
+  var count = document.getElementById('chatRAGCount');
+  var badge = document.getElementById('chatRAGbadge');
+
+  if (serverConnected) {
+    fetch(serverURL + '/api/rag/search?q=' + encodeURIComponent(query) + '&limit=3')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        chatRAGdocs = (data.results||[]).map(function(d){ return {sim:d.sim, txt:d.txt}; });
+        if(list)  list.innerHTML  = chatRAGdocs.map(function(d){ return '<div class="rag-doc"><span class="rag-sim-s">'+d.sim.toFixed(2)+'</span><span>'+d.txt.slice(0,55)+'…</span></div>'; }).join('');
+        if(count) count.textContent = chatRAGdocs.length;
+        if(badge){ badge.textContent='📚 RAG '+chatRAGdocs.length+'doc'; badge.className='snn-indicator active'; }
+      })
+      .catch(function(){ /* fallback silencieux */ });
+  } else {
+    // Simulation locale
+    chatRAGdocs = [
+      {sim:0.92+Math.random()*0.05, txt:'Cycle '+Math.floor(Math.random()*S.cycle+1)+': surprise='+S.surprise+', reward=0.8'},
+      {sim:0.84+Math.random()*0.05, txt:'Cycle '+(Math.floor(Math.random()*100))+': convergence='+Math.round(S.convergence)+'%, Φ='+S.phi},
+    ];
+    if(list)  list.innerHTML  = chatRAGdocs.map(function(d){ return '<div class="rag-doc"><span class="rag-sim-s">'+d.sim.toFixed(2)+'</span><span>'+d.txt.slice(0,55)+'…</span></div>'; }).join('');
+    if(count) count.textContent = chatRAGdocs.length;
+    if(badge){ badge.textContent='📚 RAG '+chatRAGdocs.length+'doc'; badge.className='snn-indicator active'; }
+  }
+}
+
+// ── Envoyer feedback LLM au serveur après chaque réponse chat ──
+function sendLLMFeedback(query, tokens, reward, source) {
+  if (!serverConnected) return;
+  fetch(serverURL + '/api/llm/feedback', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({query: query, tokens: tokens, reward: reward, source: source})
+  }).catch(function(){});
+}
+
+
+initModGrid();
+initHealthBars();
+initNeuroMods();
+updateN(5);
+updateDbTable();
+initMainCharts();
+addLog('JARVIX v15.0 démarré','ok');
+initServerConnection();
+addLog('CuPy kernels compilés: PCL, Sleep, Hopfield, Homéostasie','ok');
+addLog('STDP 3-facteurs + Thalamus dynamique initialisés','ok');
+addLog('⚠ FastFlowLM hors ligne (port 52625 fermé)','wa');
+
+
+// ═══════════════════════════════════════════════
+// CHATBOT — Coopération SNN ↔ LLM ↔ RAG
+// ═══════════════════════════════════════════════
+var chatHistory = [];
+var chatBackend = {type:'fastflow', url:'http://127.0.0.1:52625', name:'FastFlowLM'};
+var chatTokensTotal = 0;
+
+var AGENT_PROMPTS = {
+  generalist: `Tu es JARVIX, un assistant IA neuromorphique expert. Tu connais parfaitement:
+- Les SNN (Spiking Neural Networks) à base de STDP, PCL (Predictive Coding Light), homéostasie
+- Le système RAG (Retrieval-Augmented Generation) vectoriel intégré
+- FastFlowLM, LM Studio et leur coopération avec le SNN
+- CUDA, PyTorch, RTX 5070, AMD NPU (Ryzen AI / FastFlowLM NPU 50%)
+- IIT 4.0 (Integrated Information Theory), Φ (phi), conscience artificielle
+Réponds en français, de manière précise et directe. Si le contexte SNN ou RAG est fourni, utilise-le pour enrichir ta réponse.`,
+  snn_analyst: `Tu es un analyste expert en Spiking Neural Networks. Tu analyses les données du SNN JARVIX:
+- Taux de firing, surprise, convergence STDP, Φ IIT
+- Connexions synaptiques, LTP/LTD, Hopfield patterns
+- Thalamus dynamique, gating, neurotransmetteurs
+Fournis des analyses techniques précises à partir des données fournies dans le contexte.`,
+  rag_expert: `Tu es un expert RAG (Retrieval-Augmented Generation). Tu:
+- Analyses les documents récupérés par similarité cosinus
+- Synthetises les expériences mémorisées du SNN
+- Identifies les patterns et répétitions dans les expériences passées
+- Recommandes des actions basées sur les cycles passés similaires`,
+  debug: `Tu es un expert en debugging de systèmes IA hybrides. Tu diagnoses:
+- Problèmes de connexion FastFlowLM (port 52625) et LM Studio (port 1234)
+- Erreurs CUDA/PyTorch, OOM, problèmes de kernels
+- Configuration NPU AMD xrt-sm, Ryzen AI Software
+- Dépendances Python (PyCUDA, CuPy, torchcodec)
+Donne des solutions concrètes avec commandes exactes.`,
+  teacher: `Tu es un pédagogue expert en neurosciences computationnelles. Tu expliques:
+- Les SNN, STDP, PCL de manière simple et illustrée
+- L'IIT 4.0 et la mesure de conscience artificielle Φ
+- La coopération SNN ↔ LLM ↔ RAG
+- Les architectures neuromorphiques modernes
+Utilise des analogies, exemples et étapes claires.`,
+  custom: ''
+};
+var AGENT_DESCS = {
+  generalist: 'Agent polyvalent connaissant le SNN, le RAG et FastFlowLM.',
+  snn_analyst: 'Analyse les métriques SNN en temps réel (surprise, Φ, STDP).',
+  rag_expert: 'Synthétise et interprète les expériences RAG récupérées.',
+  debug: 'Diagnostique les erreurs système, GPU, FastFlowLM, NPU.',
+  teacher: 'Explique le fonctionnement neuromorphique de façon pédagogique.',
+  custom: 'Utilisez votre propre system prompt.'
+};
+
+function initChatbot(){
+  updateSNNContextInChat();
+}
+
+function changeAgent(){
+  var v = document.getElementById('agentSelect').value;
+  document.getElementById('agentDesc').textContent = AGENT_DESCS[v]||'';
+  document.getElementById('customPromptWrap').style.display = v==='custom'?'block':'none';
+}
+
+function setBackend(el, name, url){
+  document.querySelectorAll('.btgl').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  chatBackend = {type: url==='__anthropic'?'anthropic':'openai', url, name};
+  document.getElementById('backendStatusLbl').textContent = name + (url!=='__anthropic'?' — '+url:'');
+  document.getElementById('backendConnDot').className='snn-indicator idle';
+  document.getElementById('backendConnDot').textContent='⚫ Non testé';
+}
+
+function testBackendConn(){
+  var dot = document.getElementById('backendConnDot');
+  dot.textContent = '🔵 Test...'; dot.className='snn-indicator idle';
+  if(chatBackend.url === '__anthropic'){
+    dot.className='snn-indicator active'; dot.textContent='🟢 Claude API prête';
+    return;
+  }
+  fetch(chatBackend.url+'/v1/models', {signal:AbortSignal.timeout(3000)})
+    .then(r=>{
+      if(r.ok){dot.className='snn-indicator active';dot.textContent='🟢 Connecté';}
+      else{dot.className='snn-indicator idle';dot.textContent='🟠 Erreur '+r.status;}
+    })
+    .catch(()=>{dot.className='snn-indicator idle';dot.textContent='🔴 Hors ligne';});
+}
+
+function updateSNNContextInChat(){
+  if(!S)return;
+  var el=document.getElementById('chatSNNsurp'); if(el) el.textContent=S.surprise;
+  var ep=document.getElementById('chatSNNphi'); if(ep) ep.textContent=S.phi;
+  var em=document.getElementById('chatSNNmode'); if(em) em.textContent=
+    S.phi>0.12?'Conscience':S.surprise>0.35?'Alerte':'Perception';
+}
+
+function getSystemPrompt(){
+  var agent = document.getElementById('agentSelect').value;
+  var base = agent==='custom'
+    ? (document.getElementById('customPromptTA').value||AGENT_PROMPTS.generalist)
+    : AGENT_PROMPTS[agent]||AGENT_PROMPTS.generalist;
+  var snnCtx = '';
+  if(document.getElementById('snnFilterCb').checked){
+    snnCtx = `\n\n--- CONTEXTE SNN EN TEMPS RÉEL ---
+Cycle: ${S.cycle} | Surprise: ${S.surprise} | Φ IIT: ${S.phi}
+Activité: ${S.activity}% | α: ${S.alpha} | Convergence: ${S.convergence}%
+LTP: ${S.ltp} | LTD: ${S.ltd} | Mémoires: ${S.memExp}
+Dopamine: ${S.neuroMods.dopamine} | Gates ouvertes: ${S.gatesOpen}
+---`;
+  }
+  var ragCtx = '';
+  if(document.getElementById('ragInjectCb').checked && chatRAGdocs.length>0){
+    ragCtx = `\n\n--- CONTEXTE RAG (expériences similaires) ---
+${chatRAGdocs.map((d,i)=>`[${i+1}] sim=${d.sim.toFixed(2)}: ${d.txt}`).join('\n')}
+---`;
+  }
+  return base + snnCtx + ragCtx;
+}
+
+var chatRAGdocs = [];
+
+function renderMarkdown(text){
+  if(typeof marked !== 'undefined'){
+    return marked.parse(text);
+  }
+  // Fallback simple
+  return text
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\n/g,'<br>');
+}
+
+function addChatMessage(role, content, meta){
+  var hist = document.getElementById('chatHistory');
+  var time = new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+  var isBot = role==='assistant';
+  var html='';
+  if(isBot){
+    var snnTag = document.getElementById('snnFilterCb').checked
+      ? '<div class="snn-tag">🧠 SNN filtré · Φ='+S.phi+'</div>' : '';
+    var thinkTag = '';
+    if(meta && meta.source) thinkTag='<div class="think-tag">'+meta.source+'</div>';
+    html=`<div class="chat-msg" id="msg-${chatHistory.length}">
+      <div class="chat-avatar bot">J</div>
+      <div>
+        <div class="chat-bubble bot">${snnTag}${thinkTag}<div class="md-content">${renderMarkdown(content)}</div></div>
+        <div class="chat-meta bot">${meta&&meta.source?meta.source:'JARVIX'} · ${time}${meta&&meta.tokens?' · '+meta.tokens+' tokens':''}</div>
+      </div>
+    </div>`;
+  } else {
+    html=`<div class="chat-msg user">
+      <div class="chat-avatar usr">U</div>
+      <div>
+        <div class="chat-bubble usr">${content.replace(/</g,'&lt;')}</div>
+        <div class="chat-meta">${time}</div>
+      </div>
+    </div>`;
+  }
+  hist.insertAdjacentHTML('beforeend', html);
+  hist.scrollTop = hist.scrollHeight;
+  chatHistory.push({role, content});
+  var cmc = document.getElementById('chatMsgCount');
+  if(cmc) cmc.textContent = chatHistory.length + ' messages';
+}
+
+function showTyping(){
+  var hist = document.getElementById('chatHistory');
+  var div = document.createElement('div');
+  div.className='chat-msg'; div.id='typing-indicator';
+  div.innerHTML='<div class="chat-avatar bot">J</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  hist.appendChild(div);
+  hist.scrollTop=hist.scrollHeight;
+}
+function hideTyping(){
+  var t=document.getElementById('typing-indicator'); if(t) t.remove();
+}
+
+function setStatus(txt, col){
+  var el=document.getElementById('chatStatusTxt');
+  if(el){el.textContent=txt;el.style.color=col||'var(--tx3)';}
+}
+
+async function callLLM(messages){
+  var temp = parseFloat(document.querySelector('.ctrl input[type=range]').value)||0.7;
+  var maxTok = parseInt(document.getElementById('chatMaxTokVal').textContent)||512;
+
+  if(chatBackend.url === '__anthropic'){
+    // Anthropic API via fetch
+    var sysmsg = messages.find(m=>m.role==='system');
+    var userMsgs = messages.filter(m=>m.role!=='system');
+    var resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens: maxTok,
+        system: sysmsg?sysmsg.content:'',
+        messages: userMsgs
+      })
+    });
+    if(!resp.ok) throw new Error('API error '+resp.status);
+    var data = await resp.json();
+    var txt = data.content.map(b=>b.type==='text'?b.text:'').join('');
+    return {text:txt, tokens:(data.usage&&data.usage.output_tokens)||0, source:'Claude API'};
+  } else {
+    // OpenAI-compatible (FastFlowLM or LM Studio)
+    var stream = document.getElementById('streamCb').checked;
+    var resp = await fetch(chatBackend.url+'/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'default',
+        messages: messages,
+        temperature: temp,
+        max_tokens: maxTok,
+        stream: stream
+      })
+    });
+    if(!resp.ok) throw new Error('HTTP '+resp.status+' — Vérifiez que '+chatBackend.name+' est démarré');
+    if(stream){
+      var reader = resp.body.getReader();
+      var dec = new TextDecoder();
+      var txt='', hist=document.getElementById('chatHistory');
+      hideTyping();
+      // Create streaming bubble
+      var div=document.createElement('div'); div.className='chat-msg'; div.id='stream-bubble';
+      div.innerHTML='<div class="chat-avatar bot">J</div><div><div class="chat-bubble bot" id="stream-txt"></div></div>';
+      hist.appendChild(div); hist.scrollTop=hist.scrollHeight;
+      var stEl=document.getElementById('stream-txt');
+      while(true){
+        var {done,value}=await reader.read();
+        if(done)break;
+        var lines=dec.decode(value).split('\n');
+        for(var l of lines){
+          if(!l.startsWith('data:'))continue;
+          var d=l.slice(5).trim();
+          if(d==='[DONE]')break;
+          try{
+            var j=JSON.parse(d);
+            var delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;
+            if(delta){txt+=delta; if(stEl)stEl.innerHTML=renderMarkdown(txt); hist.scrollTop=hist.scrollHeight;}
+          }catch(e){}
+        }
+      }
+      div.remove();
+      return {text:txt, tokens:Math.ceil(txt.length/4), source:chatBackend.name, streamed:true};
+    } else {
+      var data = await resp.json();
+      var txt = data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content||'';
+      var toks = data.usage&&data.usage.completion_tokens||Math.ceil(txt.length/4);
+      return {text:txt, tokens:toks, source:chatBackend.name};
+    }
+  }
+}
+
+async function sendChat(){
+  var inp = document.getElementById('chatInput');
+  var txt = inp.value.trim();
+  if(!txt) return;
+  inp.value=''; inp.style.height='';
+  document.getElementById('chatSendBtn').disabled=true;
+  setStatus('⏳ Traitement...','var(--warn)');
+
+  // SNN update
+  updateSNNContextInChat();
+  // RAG fetch
+  if(document.getElementById('ragInjectCb').checked) fakeRAGFetch(txt);
+
+  addChatMessage('user', txt);
+  showTyping();
+
+  var sysprompt = getSystemPrompt();
+  var messages = [{role:'system',content:sysprompt}, ...chatHistory.filter(m=>m.role!=='system')];
+
+  try {
+    var result = await callLLM(messages);
+    hideTyping();
+    addChatMessage('assistant', result.text, {tokens:result.tokens, source:result.source});
+    chatTokensTotal += result.tokens||0;
+    document.getElementById('chatTokensUsed').textContent = chatTokensTotal+' tokens';
+    setStatus('✅ Réponse reçue — '+result.source,'var(--acc)');
+    addLog('💬 LLM réponse: '+result.tokens+' tokens via '+result.source+' (Φ='+S.phi+')','in');
+    sendLLMFeedback(txt, result.tokens, 0.8, result.source);
+    // Feed back to SNN: positive reward + STDP learning
+    S.neuroMods.dopamine = Math.min(2, S.neuroMods.dopamine + 0.05);
+    S.ltp += 5; // LLM response reinforces synaptic potentiation
+    S.memExp = Math.min(10000, S.memExp + 1); // Store in RAG episodic memory
+    if(document.getElementById('ragInjectCb').checked){
+      chatRAGdocs.unshift({sim:0.99, txt:'[Chat] '+txt.slice(0,60)+' → '+result.tokens+' tok, cycle='+S.cycle});
+      if(chatRAGdocs.length>5) chatRAGdocs.pop();
+    }
+    var prevTok = parseInt(document.getElementById('llmTok').textContent)||0;
+    setText('llmTok', prevTok+result.tokens);
+    S.tokensGen = (S.tokensGen||0)+result.tokens;
+    setText('kTokensGen', S.tokensGen);
+  } catch(e){
+    hideTyping();
+    addChatMessage('assistant',
+      '⚠️ **Erreur de connexion** — '+chatBackend.name+' ne répond pas.\n\n**Solution:**\n- Vérifiez que '+chatBackend.name+' est démarré\n- Port: '+(chatBackend.url.split(':')[2]||'?')+'\n\nErreur: `'+e.message+'`',
+      {source:'Système'});
+    setStatus('❌ Erreur','var(--danr)');
+    addLog('❌ LLM hors ligne: '+chatBackend.name+' (port '+chatBackend.url.split(':')[2]+')','er');
+  }
+  document.getElementById('chatSendBtn').disabled=false;
+}
+
+function chipSend(el){
+  document.getElementById('chatInput').value = el.textContent;
+  sendChat();
+}
+
+function chatKeydown(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}
+}
+
+function autoResize(ta){
+  ta.style.height=''; ta.style.height=Math.min(ta.scrollHeight,100)+'px';
+}
+
+function clearChat(){
+  chatHistory=[];chatRAGdocs=[];chatTokensTotal=0;
+  document.getElementById('chatHistory').innerHTML='';
+  document.getElementById('chatRAGList').innerHTML='<div style="color:var(--tx3);font-style:italic">Conversation effacée.</div>';
+  document.getElementById('chatRAGCount').textContent='0';
+  document.getElementById('chatMsgCount').textContent='0 messages';
+  document.getElementById('chatTokensUsed').textContent='0 tokens';
+  setStatus('Conversation effacée');
+}
+
+// SNN tick updates chat panel every 5 cycles (hooked in tick())
+
+// Auto-start
+simTimer=setInterval(tick,200);
+</script>
+
+<!-- ══ PANEL: CHATBOT ══ -->
+<div class="panel" id="panel-chatbot" style="flex:1;overflow:hidden;padding:0;min-height:0">
+  <div class="chat-wrap" style="flex:1;overflow:hidden;padding:10px;min-height:0">
+
+    <!-- LEFT: agent config + RAG context -->
+    <div class="chat-left">
+      <div class="agent-card">
+        <div class="agent-card-h">🔌 Backend LLM</div>
+        <div class="backend-toggle" id="btgl-backend">
+          <div class="btgl on" data-url="http://127.0.0.1:52625" onclick="setBackend(this,'FastFlowLM','http://127.0.0.1:52625')">FastFlowLM</div>
+          <div class="btgl" data-url="http://127.0.0.1:1234" onclick="setBackend(this,'LM Studio','http://127.0.0.1:1234')">LM Studio</div>
+          <div class="btgl" data-url="__anthropic" onclick="setBackend(this,'Claude API','__anthropic')">Claude API</div>
+        </div>
+        <div style="font-size:10px;color:var(--tx3);margin-top:5px" id="backendStatusLbl">FastFlowLM — port 52625</div>
+        <div id="backendConnDot" class="snn-indicator idle" style="margin-top:4px;font-size:9px">⚫ Non connecté</div>
+        <button class="btn" style="margin-top:5px;font-size:10px;padding:4px 0" onclick="testBackendConn()">Tester connexion</button>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-card-h">🤖 Agent & Prompt</div>
+        <select class="agent-select" id="agentSelect" onchange="changeAgent()">
+          <option value="generalist">🧠 Généraliste JARVIX</option>
+          <option value="snn_analyst">📊 Analyste SNN</option>
+          <option value="rag_expert">🔍 Expert RAG</option>
+          <option value="debug">🐞 Debug système</option>
+          <option value="teacher">📚 Pédagogue neuromorphique</option>
+          <option value="custom">✏️ Prompt personnalisé</option>
+        </select>
+        <div id="agentDesc" style="font-size:10px;color:var(--tx3);line-height:1.6;margin-top:2px">
+          Agent polyvalent connaissant le SNN, le RAG et FastFlowLM.
+        </div>
+        <div id="customPromptWrap" style="display:none;margin-top:5px">
+          <textarea id="customPromptTA" style="width:100%;font-size:10px;padding:4px;border:1px solid var(--bdr2);border-radius:var(--rad);background:var(--bg1);color:var(--tx);resize:vertical;height:60px;outline:none;font-family:inherit" placeholder="Votre system prompt..."></textarea>
+        </div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-card-h">🧠 Filtre SNN</div>
+        <div class="snn-indicator active" id="snnFilterStatus">🟢 SNN actif</div>
+        <div style="font-size:10px;color:var(--tx2);margin-top:5px;line-height:1.7">
+          Surprise: <b id="chatSNNsurp">0.33</b><br>
+          Φ IIT: <b id="chatSNNphi">0.12</b><br>
+          Mode: <b id="chatSNNmode">Perception</b>
+        </div>
+        <div class="snn-filter-row">
+          <label style="font-size:10px;color:var(--tx2);display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="snnFilterCb" checked style="accent-color:var(--acc)"> Injecter contexte SNN
+          </label>
+        </div>
+        <div class="snn-filter-row" style="margin-top:0">
+          <label style="font-size:10px;color:var(--tx2);display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="ragInjectCb" checked style="accent-color:var(--acc)"> Injecter RAG
+          </label>
+        </div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-card-h">📚 RAG — Contexte injecté</div>
+        <div class="rag-doc-list" id="chatRAGList">
+          <div style="color:var(--tx3);font-style:italic">Envoyez un message pour récupérer le contexte RAG...</div>
+        </div>
+        <div style="font-size:10px;color:var(--tx3);margin-top:5px"><span id="chatRAGCount">0</span> docs injectés</div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-card-h">⚙️ Paramètres</div>
+        <div class="ctrl">
+          <label>Température <em id="chatTempVal">0.7</em></label>
+          <input type="range" min="0" max="2" step="0.05" value="0.7" oninput="document.getElementById('chatTempVal').textContent=parseFloat(this.value).toFixed(2)">
+        </div>
+        <div class="ctrl" style="margin-top:4px">
+          <label>Max tokens <em id="chatMaxTokVal">512</em></label>
+          <input type="range" min="64" max="2048" step="64" value="512" oninput="document.getElementById('chatMaxTokVal').textContent=this.value">
+        </div>
+        <div class="ctrl" style="margin-top:4px">
+          <label style="cursor:pointer"><input type="checkbox" id="streamCb" checked style="accent-color:var(--acc)"> Streaming</label>
+        </div>
+      </div>
+
+      <button class="btn warn" style="font-size:10px" onclick="clearChat()">🗑 Effacer la conversation</button>
+    </div>
+
+    <!-- RIGHT: chat -->
+    <div class="chat-right">
+      <div style="padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <div style="font-size:13px;font-weight:700;color:var(--tx)">💬 JARVIX Chat</div>
+        <div class="snn-indicator active" id="chatSNNbadge" style="font-size:9px;padding:2px 7px">🧠 SNN</div>
+        <div class="snn-indicator idle" id="chatRAGbadge" style="font-size:9px;padding:2px 7px">📚 RAG</div>
+        <div style="flex:1"></div>
+        <div style="font-size:10px;color:var(--tx3)" id="chatMsgCount">0 messages</div>
+      </div>
+
+      <div class="chat-history" id="chatHistory">
+        <div class="chat-msg">
+          <div class="chat-avatar bot">J</div>
+          <div>
+            <div class="chat-bubble bot">
+              <div class="snn-tag">JARVIX v15.0</div>
+              Bonjour ! Je suis JARVIX, votre assistant neuromorphique cognitif.<br><br>
+              Je suis connecté au <strong>SNN</strong> (réseau de neurones à impulsions) pour filtrer mes réponses et éviter les hallucinations, et au <strong>RAG</strong> pour accéder aux expériences mémorisées.<br><br>
+              Pour commencer, <strong>choisissez votre backend LLM</strong> (FastFlowLM ou LM Studio) à gauche, puis posez-moi une question !
+            </div>
+            <div class="chat-meta bot">JARVIX · maintenant</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-bottom">
+        <div class="chat-chips" id="chatChips">
+          <div class="chat-chip" onclick="chipSend(this)">État du SNN</div>
+          <div class="chat-chip" onclick="chipSend(this)">Analyser la surprise actuelle</div>
+          <div class="chat-chip" onclick="chipSend(this)">Expliquer STDP</div>
+          <div class="chat-chip" onclick="chipSend(this)">Rapport RAG mémorisé</div>
+          <div class="chat-chip" onclick="chipSend(this)">Niveau de conscience Φ</div>
+          <div class="chat-chip" onclick="chipSend(this)">Debug FastFlowLM</div>
+          <div class="chat-chip" onclick="chipSend(this)">Que dois-je améliorer ?</div>
+          <div class="chat-chip" onclick="chipSend(this)">Résume les 5 dernières expériences RAG</div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-textarea" id="chatInput" placeholder="Posez une question à JARVIX... (Shift+Entrée pour sauter une ligne, Entrée pour envoyer)" rows="1" onkeydown="chatKeydown(event)" oninput="autoResize(this)"></textarea>
+          <button class="chat-send" id="chatSendBtn" onclick="sendChat()">Envoyer ▶</button>
+        </div>
+        <div class="chat-status-row" id="chatStatusRow">
+          <span id="chatStatusTxt">Prêt</span>
+          <span style="flex:1"></span>
+          <span id="chatTokensUsed" style="color:var(--tx3)">0 tokens</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>

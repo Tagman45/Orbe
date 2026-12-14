@@ -1,0 +1,36 @@
+# JARVIX v15.0 — Dépendances Python
+# Installation : pip install -r requirements.txt
+
+# ── Core ──────────────────────────────────────────────────────────────────────
+numpy>=1.24.0
+scipy>=1.11.0
+
+# ── Deep Learning ─────────────────────────────────────────────────────────────
+torch>=2.1.0
+torchvision>=0.16.0
+
+# ── GPU (choisir selon votre CUDA) ────────────────────────────────────────────
+# CUDA 12.x (RTX 5070 / RTX 4090) :
+cupy-cuda12x>=13.0.0
+# CUDA 11.x :
+# cupy-cuda11x>=13.0.0
+
+# ── Serveur GUI ───────────────────────────────────────────────────────────────
+flask>=3.0.0
+flask-cors>=4.0.0
+flask-socketio>=5.3.0
+python-socketio>=5.10.0
+eventlet>=0.35.0
+
+# ── Optionnel : RAG vectoriel rapide ─────────────────────────────────────────
+# faiss-cpu>=1.7.4        # CPU
+# faiss-gpu>=1.7.4        # GPU
+
+# ── Optionnel : monitoring système ───────────────────────────────────────────
+psutil>=5.9.0
+
+# ── Optionnel : FastFlowLM / LM Studio (API OpenAI-compatible) ───────────────
+# requests>=2.31.0        # déjà dans stdlib via urllib
+
+# ── Dev / Tests ───────────────────────────────────────────────────────────────
+pytest>=7.4.0

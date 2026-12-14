@@ -1,0 +1,38 @@
+# JARVIX v2 — requirements corrigés
+# Installation :
+#   pip install -r requirements_v2.txt
+
+# ── Core ──────────────────────────────────────────────────────────────────────
+numpy>=1.24
+scipy>=1.11
+
+# ── SNN / Deep Learning ───────────────────────────────────────────────────────
+torch>=2.0                      # CUDA 12+ recommandé pour RTX 5070
+snntorch>=0.9                   # SNN avec surrogate gradient
+
+# ── RAG — USearch remplace FAISS ──────────────────────────────────────────────
+usearch>=2.9                    # HNSW vectoriel, 4-8× plus rapide que FAISS CPU
+sentence-transformers>=2.7      # all-MiniLM-L6-v2 local (384 dims)
+# NB: usearch fonctionne CPU et GPU sans configuration spéciale
+
+# ── Vision / Flow ─────────────────────────────────────────────────────────────
+opencv-python>=4.8              # FlowSupervisor (Farneback, NVDEC si dispo)
+Pillow>=10.0
+
+# ── API & Serveur ─────────────────────────────────────────────────────────────
+fastapi>=0.110
+uvicorn[standard]>=0.27
+flask>=3.0
+flask-cors>=4.0
+flask-socketio>=5.3
+aiohttp>=3.9
+pydantic>=2.0
+python-multipart>=0.0.6
+
+# ── Utils ─────────────────────────────────────────────────────────────────────
+psutil>=5.9
+scikit-learn>=1.4               # TF-IDF fallback si sbert absent
+
+# ── Optionnel (performances supplémentaires) ──────────────────────────────────
+# cupy-cuda12x         # GPU NumPy (si CUDA 12+)
+# faiss-gpu            # Alternative FAISS (remplacé par usearch)
