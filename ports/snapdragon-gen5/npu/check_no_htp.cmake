@@ -1,0 +1,5 @@
+execute_process(COMMAND "${PROBE}" --htp RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+if(NOT rc EQUAL 2 OR NOT err MATCHES "reference-only build; no accelerator backend" OR NOT out MATCHES "REFERENCE_PASS" OR out MATCHES "GRAPH_NUMERICAL_PASS")
+  message(FATAL_ERROR "HTP refusal contract failed: rc=${rc}; stdout=${out}; stderr=${err}")
+endif()
+message(STATUS "HTP refusal verified: exit=2, explicit unavailable backend")

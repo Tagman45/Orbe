@@ -1,0 +1,35 @@
+Host: x86_64
+c++ (Debian 14.2.0-19) 14.2.0
+cmake version 3.31.6
+Build: ORBE_REFERENCE_ONLY=ON
+Internal ctest changing into directory: /tmp/orbe_htp_reference
+UpdateCTestConfiguration  from :/tmp/orbe_htp_reference/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/tmp/orbe_htp_reference/DartConfiguration.tcl
+Test project /tmp/orbe_htp_reference
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: reference
+
+1: Test command: /tmp/orbe_htp_reference/snn_htp_probe "--reference"
+1: Working Directory: /tmp/orbe_htp_reference
+1: Test timeout computed to be: 10000000
+1: REFERENCE_PASS cases=4160 events=51 recurrence_differences=1 steps=32 active=100 padded=128
+1/2 Test #1: reference ........................   Passed    0.01 sec
+test 2
+    Start 2: refuse_unavailable_htp
+
+2: Test command: /usr/bin/cmake "-DPROBE=/tmp/orbe_htp_reference/snn_htp_probe" "-P" "/mnt/data/orbe_snapdragon_gen5/npu/check_no_htp.cmake"
+2: Working Directory: /tmp/orbe_htp_reference
+2: Test timeout computed to be: 10000000
+2: -- HTP refusal verified: exit=2, explicit unavailable backend
+2/2 Test #2: refuse_unavailable_htp ...........   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.03 sec
+REFERENCE_PASS cases=4160 events=51 recurrence_differences=1 steps=32 active=100 padded=128
