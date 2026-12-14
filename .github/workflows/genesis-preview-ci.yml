@@ -12,6 +12,8 @@ on:
       - 'versions/genesis-adaptive-20261214/**'
       - 'tests/genesis-preview-browser.cjs'
       - '.github/workflows/genesis-preview-ci.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
