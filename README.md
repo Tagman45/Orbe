@@ -29,6 +29,12 @@ Le moteur SNN reste autonome. Il traite des entrées numériques, produit des im
 | LLM WebGPU | Télémétrie externe seulement | Worker WebLLM facultatif ; inférence non validée |
 | Rendu | Canvas 2D avec projection de volume | Identique ; pas de moteur WebGL natif |
 
+## Interface mobile : priorité à l’Orbe
+
+Les deux versions affichent une scène agrandie. Les boutons **Activité**, **Fonctions** et **Plein écran** restent sous la conversation. Le zoom, les réglages du réseau et l’inspecteur partagent un tiroir fermé au démarrage ; un seul panneau est visible à la fois. Un toucher du noyau ou d’un grand nœud ouvre son inspecteur. Les gestes de rotation restent distincts des touchers.
+
+La hauteur mobile du canvas est calculée selon la fenêtre visible (unités svh, avec marges de sécurité). Le SNN et les poids restent inchangés. [Ancienne interface stable](versions/orbe-20261214-before-compact.html) · [Ancienne préversion](versions/genesis-adaptive-20261214/before-compact.html).
+
 ## Essayer la préversion
 
 1. Ouvre la [préversion](https://tagman45.github.io/Orbe/versions/genesis-adaptive-20261214/) dans un navigateur moderne.
