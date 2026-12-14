@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const {create} = require('./agent-observer-v1.js');
+const o = create(3);
+assert.equal(o.ingest({type:'state_change',state:'DONE'}),false);
+assert.equal(o.ingest({type:'done',verified:true,tasks_total:1,tasks_done:1}),false);
+assert.equal(o.ingest({type:'verify_result',test_success:false,returncode:1}),true);
+assert.equal(o.ingest({type:'done',verified:true,tasks_total:1,tasks_done:1}),false);
+assert.equal(o.ingest({type:'verify_result',test_success:true,returncode:0}),true);
+assert.equal(o.ingest({type:'done',verified:true,tasks_total:2,tasks_done:1}),false);
+assert.equal(o.ingest({type:'done',verified:true,tasks_total:2,tasks_done:2}),true);
+assert.equal(o.snapshot().done,true);
+assert.equal(o.ingest({type:'error',error:'fail'}),true);
+assert.equal(o.snapshot().done,false);
+assert.equal(o.snapshot().state,'ERROR');
+assert.equal(o.snapshot().eventCount,3);
+assert.throws(()=>create(0));
+assert.equal(o.ingest({type:'state_change',state:'GARBAGE'}),false);
+console.log('Agent observer: 12 assertions OK');
