@@ -1,0 +1,33 @@
+
+/* Readout v2: same simulator and estimator as v1; C20 replaces coactivity as target. */
+((host)=>{
+ 'use strict';
+ const v1=host.GenesisWorld,F=host.GenesisFaceReadout.groups.length;
+ function blank(n,snn){return {...v1.blank(n,snn),coactivity:null};}
+ function observe(weights,env,action,snn,modes){
+  const frames=[],proxy={...snn,step(w,s,d){const next=snn.step(w,s,d);frames.push(next);return next;}};
+  const old=v1.observe(weights,env,action,proxy,modes);
+  return {...old,faces:host.GenesisFaceReadout.measure(frames,snn.size(weights)/20),coactivity:old.faces[10]};
+ }
+ function episode(weights,seed,snn,modes){
+  let x=seed>>>0,env=blank(snn.size(weights),snn),rows=[];
+  for(let i=0;i<11;i++){
+   x=(Math.imul(x,1664525)+1013904223)>>>0;
+   const action=Math.floor(x/4294967296*v1.actions.length),state=observe(weights,env,action,snn,modes);
+   if(i>=2)rows.push({state:env.faces,mode:env.mode,action,result:state.faces});
+   env=state;
+  }
+  return rows;
+ }
+ async function calibrate(w,snn,modes,stopped=()=>false){
+  const train=[],test=[];
+  for(let k=0;k<36;k++){
+   if(stopped())return null;
+   const isTrain=k<24;
+   (isTrain?train:test).push(...episode(w,isTrain?k+1:1001+k-24,snn,modes));
+   if(snn.size(w)>=1280||k%3===2)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  return stopped()?null:v1.fit(train,test);
+ }
+ host.GenesisWorldV2=Object.freeze({...v1,contract:'groups-v2',blank,observe,episode,calibrate,F});
+})(globalThis);
