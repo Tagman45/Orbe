@@ -275,8 +275,7 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
   // F10 had no mapped capacity; it now reads nearby spikes across distinct hubs.
   const groups=[[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14]];
   const hubs=[2,5,12,13,19];
-  const colors=['#ff4040','#ff8800','#ffd000','#80ff00','#00ffa0',
-    '#00e8ff','#0060ff','#8000ff','#d000ff','#ff00a0','#ff6060'];
+  const colors=["#ff4040","#ff8800","#ffd000","#80ff00","#00ffa0","#00e8ff","#0060ff","#8000ff","#d000ff","#ff00a0","#ff6060"];
   // Keep the original offsets through 15 replicas; scale larger populations to the same range.
   const replicaSlot=(slot,copies)=>Math.floor(slot*Math.min(copies-1,14)/Math.max(1,copies-1));
   const CYCLE=5;
@@ -786,8 +785,8 @@ fn update(@builtin(global_invocation_id) id: vec3<u32>) {
 /* Minimal action-conditioned model of the Orbe simulator, not of the external world. */
 ((host)=>{
   'use strict';
-  const actions=['idle','listen','prefill','think','generate','memory','uncertain','tool'];
-  const names=['Repos','Écoute','Analyse','Raisonnement','Génération','Mémoire','Incertitude','Outils'];
+  const actions=["idle","listen","prefill","think","generate","memory","uncertain","tool"];
+  const names=["Repos","Écoute","Analyse","Raisonnement","Génération","Mémoire","Incertitude","Outils"];
   const group=[[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14]];
   const hubs=[2,5,12,13,19],F=11,T=12;
   const waitTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -999,10 +998,10 @@ if(typeof module==='object'&&module.exports)module.exports=api;else root.Genesis
 </script><script>
 'use strict';
 const c=document.getElementById('cv'),g=c.getContext('2d');
-const colors=['#00e8ff','#0060ff','#ffd000','#ff8800','#ff4040','#00ffa0','#00e8ff','#80ff00','#ffd000','#ff8800','#ff4040','#00ffa0','#0060ff','#d000ff','#ff00a0','#00e8ff','#0060ff','#8000ff','#ffd000','#00ff9d'];
+const colors=["#00e8ff","#0060ff","#ffd000","#ff8800","#ff4040","#00ffa0","#00e8ff","#80ff00","#ffd000","#ff8800","#ff4040","#00ffa0","#0060ff","#d000ff","#ff00a0","#00e8ff","#0060ff","#8000ff","#ffd000","#00ff9d"];
 const hubs=[2,5,12,13,19];
-const modes={idle:[.1,.9,.05,[2,19]],listen:[.65,.55,.2,[0,6,10]],prefill:[.95,.45,.3,[0,6,10,15]],think:[.85,.65,.65,[1,9,12,13,16,17]],generate:[.85,.85,.25,[5,6,7,11,12]],memory:[.6,.8,.15,[10,12,16]],uncertain:[.9,.2,.9,[9,14,15,17]],tool:[.75,.6,.35,[5,6,11,12]]};
-const labels={idle:'Repos',listen:'Ecoute',prefill:'Analyse',think:'Raisonnement',generate:'Generation',memory:'Memoire',uncertain:'Incertitude',tool:'Outils'};
+const modes={"idle":[0.1,0.9,0.05,[2,19]],"listen":[0.65,0.55,0.2,[0,6,10]],"prefill":[0.95,0.45,0.3,[0,6,10,15]],"think":[0.85,0.65,0.65,[1,9,12,13,16,17]],"generate":[0.85,0.85,0.25,[5,6,7,11,12]],"memory":[0.6,0.8,0.15,[10,12,16]],"uncertain":[0.9,0.2,0.9,[9,14,15,17]],"tool":[0.75,0.6,0.35,[5,6,11,12]]};
+const labels={"idle":"Repos","listen":"Ecoute","prefill":"Analyse","think":"Raisonnement","generate":"Generation","memory":"Memoire","uncertain":"Incertitude","tool":"Outils"};
 let zoom=1,openMenu=-1;
 const slider=document.getElementById('orbe-zoom');
 const zoomOut=document.getElementById('zoom-out'),zoomIn=document.getElementById('zoom-in');
@@ -1168,7 +1167,7 @@ let anchors=[[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1
 for(let x of [-1,1])for(let y of [-1,1])for(let z of [-1,1])anchors.push([x,y,z]);anchors=anchors.map(p=>p.map(x=>x/Math.hypot(...p)));
 const N=420,nodes=Array.from({length:N},(_,i)=>{let y=1-2*(i+.5)/N,a=i*2.399963,r=Math.sqrt(1-y*y),p=[r*Math.cos(a),y,r*Math.sin(a)],k=0,best=-2;anchors.forEach((v,j)=>{let d=v.reduce((s,x,k)=>s+x*p[k],0);if(d>best){best=d;k=j}});return {p,k,phase:i*3.71,size:.8+.4*(.5+.5*Math.sin(i*9.71))}});
 const links=[[2,3,14],[1,3,13],[1,4,5,6,9,10,11,12,13,15,18,19,20],[3,6],[3,9],[3,4,7,8,13],[9],[6],[5,7],[12],[13],[10],[1,2,6,11,14,15],[1,2],[3],[17],[16],[3],[20],[19]];
-const alpha=[.1,.1,.5,.5,.1,.5,.1,.1,.1,.1,.5,.1,.5,.1,.1,.01,.01,.1,.01,.01];let edges=[];links.forEach((ls,i)=>ls.forEach(j=>edges.push([i,j-1])));let act=Array(20).fill(.1);
+const alpha=[0.1,0.1,0.5,0.5,0.1,0.5,0.1,0.1,0.1,0.1,0.5,0.1,0.5,0.1,0.1,0.01,0.01,0.1,0.01,0.01];let edges=[];links.forEach((ls,i)=>ls.forEach(j=>edges.push([i,j-1])));let act=Array(20).fill(.1);
 const SNN=globalThis.GenesisSNN;
 let drive=new Uint32Array(SNN.N);
 const defaultWeights=SNN.matrix(edges,alpha),G=globalThis.GenesisDiagnostics;
@@ -1299,7 +1298,7 @@ let activeSnn=defaultSNN;
  window.GenesisReleaseGPU=()=>defaultSNN.releaseGPU();
 targetField.oninput=()=>{targetValue.textContent=fmt(Number(targetField.value))};
 function configure(size,format,tunedTarget){
-  if(![20,80,100,160,200,300,320,640,1280,2560,5120].includes(size)||!['auto','q10',2,4,8].includes(format))return;
+  if(![20,80,100,160,200,300,320,640,1280,2560,5120].includes(size)||!["auto","q10",2,4,8].includes(format))return;
   configEpoch++;window.GenesisPilot?.reset();
    const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
   const modeled=size===20?base:G.expand(base,size/20);

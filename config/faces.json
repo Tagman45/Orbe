@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "groups": [
+    {
+      "id": "F0",
+      "neurons": [
+        4,
+        10
+      ],
+      "color": "#ff4040"
+    },
+    {
+      "id": "F1",
+      "neurons": [
+        3,
+        9
+      ],
+      "color": "#ff8800"
+    },
+    {
+      "id": "F2",
+      "neurons": [
+        2,
+        8,
+        18
+      ],
+      "color": "#ffd000"
+    },
+    {
+      "id": "F3",
+      "neurons": [
+        7
+      ],
+      "color": "#80ff00"
+    },
+    {
+      "id": "F4",
+      "neurons": [
+        5,
+        11
+      ],
+      "color": "#00ffa0"
+    },
+    {
+      "id": "F5",
+      "neurons": [
+        0,
+        6,
+        15
+      ],
+      "color": "#00e8ff"
+    },
+    {
+      "id": "F6",
+      "neurons": [
+        1,
+        12,
+        16
+      ],
+      "color": "#0060ff"
+    },
+    {
+      "id": "F7",
+      "neurons": [
+        17
+      ],
+      "color": "#8000ff"
+    },
+    {
+      "id": "F8",
+      "neurons": [
+        13
+      ],
+      "color": "#d000ff"
+    },
+    {
+      "id": "F9",
+      "neurons": [
+        14
+      ],
+      "color": "#ff00a0"
+    },
+    {
+      "id": "F10",
+      "neurons": [
+        19
+      ],
+      "color": "#ff6060"
+    }
+  ],
+  "coactivity": {
+    "hubs": [
+      2,
+      5,
+      12,
+      13,
+      19
+    ],
+    "windowSteps": 4
+  }
+}

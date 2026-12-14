@@ -1,0 +1,60 @@
+let hitAnchors=[],hitFaces=[],tapStart=null;
+function draw(ms){let dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;let W=c.clientWidth,H=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#010309';g.fillRect(0,0,W,H);
+let m=modes[mode],s=1-Math.exp(-dt*3);energy+=((external?.energy??m[0])-energy)*s;sync+=((external?.sync??m[1])-sync)*s;entropy+=((external?.entropy??m[2])-entropy)*s;
+const copies=n/20;
+if(drive.length!==n)drive=new Uint32Array(n);
+for(let i=0;i<n;i++)drive[i]=(m[3].includes(Math.floor(i/copies))?Math.round(155+energy*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5;
+if(!shape)activeSnn.advance(dt,drive,capture?.epoch);
+else questionTime+=dt;
+const rawState=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:activeSnn.state;
+const spikes=rawState.length===80?rawState:G.projectState(rawState,copies);
+const live=!!shape||!external?.activities;
+act=act.map((v,i)=>{
+  const trace=spikes[i*4+3]/SNN.Q;
+  const target=(shape?undefined:external?.activities?.[i])??Math.min(1,.08+.18*spikes[i*4]/SNN.Q+.86*trace);
+  return v+(target-v)*s;
+});
+t+=dt*(external?.tokensPerSecond!==undefined?.8+Math.min(12,external.tokensPerSecond*.08):.8+energy*2.7);if(!drag&&drawer.hidden){rot+=dt*(.08+energy*.32);tilt+=dt*(act[5]-act[12])*.035}let X=W/2,Y=H/2,R=Math.min(W,H)*(W<600?.42:.33)*zoom;
+const compactScene=W<600;
+function proj(p){let [x,y,z]=p,u=x*Math.cos(rot)-z*Math.sin(rot),v=x*Math.sin(rot)+z*Math.cos(rot),yy=y*Math.cos(tilt)-v*Math.sin(tilt),zz=y*Math.sin(tilt)+v*Math.cos(tilt),s=3.8/(3.8+zz);return [X+u*R*s,Y+yy*R*s,zz,s]}
+function glow(x,y,r,col,a){let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'transparent');g.globalAlpha=clamp(a);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);g.globalAlpha=1}
+let dominant=hubs.reduce((a,b)=>act[a]>act[b]?a:b),core=colors[dominant];glow(X,Y,R*1.6,core,.16);let P=anchors.map((p,i)=>proj(p.map(v=>v*(1+act[i]*.1*Math.sin(t*2+i)))));hitAnchors=P;g.globalCompositeOperation='screen';
+edges.forEach(([i,j],k)=>{let a=P[i],b=P[j],v=act[i],col=colors[i],wave=.5+.5*Math.sin(t*3+k*.7);g.strokeStyle=col;g.globalAlpha=.045+v*.32*wave;g.lineWidth=.7+alpha[i]*1.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.globalAlpha=1;if(live?spikes[i*4+3]>35:v>.17){let f=live?clamp(1-spikes[i*4+3]/560):(t*.35+k*.137)%1,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;glow(x,y,(5+v*11)*intensity,col,.8*v);g.fillStyle='#eaffff';g.beginPath();g.arc(x,y,1+v*1.8,0,Math.PI*2);g.fill()}});
+P.forEach((p,i)=>{let a=act[i],col=colors[i];g.strokeStyle=col;g.globalAlpha=.03+a*.18;g.lineWidth=.8;g.beginPath();g.moveTo(X,Y);g.lineTo(p[0],p[1]);g.stroke();g.globalAlpha=1;if(live?spikes[i*4+3]>35:a>.2){let f=live?clamp(1-spikes[i*4+3]/560):(t*.4+i*.13)%1;if(mode==='listen'||mode==='prefill')f=1-f;glow(X+(p[0]-X)*f,Y+(p[1]-Y)*f,9*intensity,col,a)}});
+nodes.map(n=>{let a=act[n.k],wave=Math.sin(t*3+n.phase),breath=Math.sin(t*1.6+n.p[1]*6);return {...n,q:proj(n.p.map(v=>v*(1+intensity*(.025+a*.12)*wave+energy*.035*breath)))}}).sort((a,b)=>b.q[2]-a.q[2]).forEach(n=>{let a=act[n.k],p=n.q,f=Math.pow(.5+.5*Math.sin(t*3.7+n.phase),4),r=(1.15+n.size*.6+a*1.1+f*(.65+a*2.4))*p[3]*intensity,col=colors[n.k];glow(p[0],p[1],r*(compactScene?3.4:4.5),col,(.16+a*.22+f*.42)*(compactScene ? .57 : 1));g.fillStyle=col;g.globalAlpha=.42+a*.35+f*.23;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();if(f>.75){g.globalAlpha=f*.8;g.fillStyle='#efffff';g.beginPath();g.arc(p[0],p[1],r*.36,0,Math.PI*2);g.fill()}});g.globalAlpha=1;
+P.forEach((p,i)=>{let a=act[i],f=.5+.5*Math.sin(t*3+i),r=(3+a*4+f*2*a)*p[3]*intensity;glow(p[0],p[1],r*(hubs.includes(i)?5.5:3.8),colors[i],.35+a*.6);g.fillStyle=colors[i];g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();glow(p[0],p[1],r*1.3,'#ffffff',.3+f*a*.65)});
+const memoryTint=echo?(echo.result==='useful'?'#38f0bc':'#ffb554'):null;
+const cr=R*(compactScene?.52:.43);
+glow(X,Y,cr*2.7,core,.22+energy*.14);
+if(memoryTint)glow(X,Y,cr*3.1,memoryTint,.24*echo.score);
+g.globalCompositeOperation='source-over';
+const geometry=geometryFor(),mesh=geometry.mesh,measured=geometry.obs?.faceRates;
+hitFaces=[];
+if(mesh&&R>0){
+ const projected=mesh.vertices.map(p=>proj(p.map(x=>x*cr/R)));
+ const polygons=mesh.faces.map(face=>{
+  const points=face.v.map(i=>projected[i]);let area=0;
+  for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-a[1]*b[0];}
+  return {i:face.i,points,z:points.reduce((s,p)=>s+p[2],0)/points.length,area:area/2};
+ }).filter(f=>f.area<-.05).sort((a,b)=>b.z-a.z);
+ hitFaces=polygons;
+ const best=measured?measured.reduce((a,v,i)=>v>measured[a]?i:a,0):-1;
+ for(const {i,points} of polygons){
+  const col=experience.colors[i],a=measured?Math.sqrt(measured[i]):0;
+  g.beginPath();g.moveTo(points[0][0],points[0][1]);
+  for(let k=1;k<points.length;k++)g.lineTo(points[k][0],points[k][1]);
+  g.closePath();g.fillStyle='#061322';g.globalAlpha=1;g.fill();
+  g.fillStyle=col;g.globalAlpha=measured?.32+.58*a:.18;g.fill();
+  g.strokeStyle=i===inspectedFace||(i===best&&a>0)?'#dffaff':col;
+  g.globalAlpha=.76;g.lineWidth=i===inspectedFace||(i===best&&a>0)?1.65:1.05;g.stroke();
+ }
+}
+g.globalAlpha=1;requestAnimationFrame(draw)}
+function hitPolygon(x,y,p){let pos=false,neg=false;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],d=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(d>1e-7)pos=true;if(d< -1e-7)neg=true;if(pos&&neg)return false;}return true;}
+c.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;tapStart=[lx,ly];c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(drag){if(tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])>9)tapStart=null;rot+=(e.clientX-lx)*.008;tilt=Math.max(-1.35,Math.min(1.35,tilt+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY}};
+c.onpointercancel=()=>{drag=false;tapStart=null};
+c.onpointerup=e=>{drag=false;const tap=tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<=9;tapStart=null;if(!tap)return;const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+const face=hitFaces.slice().reverse().find(f=>Math.abs(f.area)>.05&&hitPolygon(x,y,f.points));if(face){window.GenesisInspect?.face(face.i);return;}
+const nearest=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<28)window.GenesisInspect?.group(nearest.i);
+};requestAnimationFrame(draw);

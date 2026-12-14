@@ -1,0 +1,345 @@
+
+/* Orbe diagnostics: static matrix, observed spikes, and local receipt. */
+((host)=>{
+  'use strict';
+  const N=@@network.capacityCount@@,Q=@@network.q@@,EPS=1e-5,CAPTURE=@@network.captureSteps@@;
+  const width=w=>w.n??Math.sqrt(w.length);
+  const weightAt=(w,i,k)=>w.read?w.read(Math.floor(i/w.copies),k):w.values[k];
+  const values=w=>{
+    if(!w.row)return w;
+    if(!w.read)return w.values;
+    const out=new Uint32Array(w.src.length);
+    for(let i=0;i<w.n;i++)for(let k=w.row[i];k<w.row[i+1];k++)out[k]=weightAt(w,i,k);
+    return out;
+  };
+  const replaceValues=(w,v)=>w.row?{n:w.n,row:w.row,src:w.src,values:v}:v;
+  const clone=w=>replaceValues(w,values(w).slice());
+  const normalized=w=>{
+    const n=width(w);
+    return Array.from({length:n},(_,i)=>Array.from(w.slice(i*n,(i+1)*n),x=>x/Q));
+  };
+  function projectState(state,copies){
+    if(copies===1)return state;
+    const out=new Float32Array(80);
+    for(let i=0;i<20;i++)for(let j=0;j<copies;j++)for(let k=0;k<4;k++)
+      out[i*4+k]+=state[(i*copies+j)*4+k]/copies;
+    return out;
+  }
+  function quotient(w){
+    if(!w.row)return null;
+    const copies=w.n/20,q=new Uint32Array(400);
+    for(let i=0;i<w.n;i++){
+      const group=Math.floor(i/copies),row=new Uint32Array(20);
+      for(let k=w.row[i];k<w.row[i+1];k++)row[Math.floor(w.src[k]/copies)]+=weightAt(w,i,k);
+      if(i%copies===0)q.set(row,group*20);
+      else if(row.some((v,j)=>v!==q[group*20+j]))return null;
+    }
+    return q;
+  }
+  function spectrum(w){
+    if(w.row)return null;
+    const W=normalized(w), a=W.map((_,i)=>W.map((_,j)=>W.reduce((s,row)=>s+row[i]*row[j],0)));
+    const n=W.length;
+    for(let sweep=0;sweep<80;sweep++){
+      let residual=0;
+      for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+        const apq=a[p][q];
+        residual=Math.max(residual,Math.abs(apq));
+        if(Math.abs(apq)<1e-13)continue;
+        const ratio=(a[q][q]-a[p][p])/(2*apq);
+        const t=(ratio>=0?1:-1)/(Math.abs(ratio)+Math.hypot(1,ratio));
+        const c=1/Math.hypot(1,t),s=t*c;
+        for(let i=0;i<n;i++)if(i!==p&&i!==q){
+          const a0=a[i][p],b0=a[i][q];
+          a[i][p]=a[p][i]=c*a0-s*b0;
+          a[i][q]=a[q][i]=s*a0+c*b0;
+        }
+        a[p][p]-=t*apq;a[q][q]+=t*apq;a[p][q]=a[q][p]=0;
+      }
+      if(residual<1e-12)return a.map((row,i)=>Math.sqrt(Math.max(0,row[i]))).sort((a,b)=>b-a);
+    }
+    throw Error('SVD : pas de convergence');
+  }
+  function fit(sorted,limit=sorted?.length??0){
+    if(!sorted)return {alpha:null,raw:null,n:0,r2:null};
+    const y=sorted.filter(x=>x>EPS).slice(0,limit).map(Math.log);
+    const n=y.length;
+    if(n<2)return {alpha:null,raw:null,n,r2:null};
+    const x=y.map((_,i)=>Math.log(i+1));
+    const mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;
+    let xx=0,yy=0,xy=0;
+    for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy}
+    const raw=-2*xy/xx;
+    return {alpha:Math.max(1,raw),raw,n,r2:yy>1e-24?Math.min(1,xy*xy/(xx*yy)):null};
+  }
+  function radius(w){
+    if(w.row){const q=quotient(w);return q?radius(q):null}
+    const W=normalized(w),reach=W.map((row,i)=>row.map((v,j)=>i===j||v>0));
+    // Decompose reducible nonnegative W into strongly connected blocks.
+    const n=W.length;
+    for(let k=0;k<n;k++)for(let i=0;i<n;i++)if(reach[i][k])
+      for(let j=0;j<n;j++)reach[i][j]=reach[i][j]||reach[k][j];
+    const seen=new Set();let rho=0;
+    for(let i=0;i<n;i++)if(!seen.has(i)){
+      const ids=Array.from({length:n},(_,j)=>j).filter(j=>reach[i][j]&&reach[j][i]);
+      ids.forEach(j=>seen.add(j));
+      if(ids.length===1){rho=Math.max(rho,W[i][i]);continue}
+      const shift=Math.max(...ids.map(j=>ids.reduce((s,k)=>s+W[j][k],0)));
+      let v=ids.map(()=>1), found=false;
+      for(let n=0;n<2500;n++){
+        const next=ids.map((j,l)=>ids.reduce((s,k,m)=>s+W[j][k]*v[m],shift*v[l]));
+        const ratios=next.map((x,j)=>x/v[j]-shift);
+        const lo=Math.min(...ratios),hi=Math.max(...ratios);
+        if(hi-lo<1e-8){rho=Math.max(rho,(lo+hi)/2);found=true;break}
+        const scale=Math.max(...next);
+        v=next.map(x=>x/scale);
+      }
+      if(!found)return null;
+    }
+    return rho;
+  }
+  function retune(base,target){
+    const before=radius(base);
+    if(before===null||before<=0||target<.6||target>1.5||!Number.isFinite(target))return null;
+    let weights=clone(base), actual=before, gain=target/before;
+    for(let i=0;i<3;i++){
+      weights=replaceValues(base,Uint32Array.from(values(base),v=>Math.round(v*gain)));actual=radius(weights);
+      if(actual===null||actual<=0)return null;
+      if(Math.abs(actual-target)<=.002)break;
+      gain*=target/actual;
+    }
+    return Math.abs(actual-target)<=.005?{weights,actual,gain}:null;
+  }
+  function stats(frames){
+    const counts=frames.map(row=>row.reduce((s,v)=>s+v,0)), n=counts.length;
+    const width=frames[0]?.length||N;
+    if(n<2)return {n,activity:null,coincidence:null,m1:null,reason:'fenêtre trop courte',avalanches:[]};
+    const x=counts.slice(0,-1), y=counts.slice(1),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    const mx=mean(x),my=mean(y);
+    let varX=0,cov=0;
+    for(let i=0;i<x.length;i++){varX+=(x[i]-mx)**2;cov+=(x[i]-mx)*(y[i]-my)}
+    const reason=n<32?'fenêtre trop courte':counts.filter(v=>v>0).length<12?'trop peu de pas actifs':varX<1e-12?'activité constante':null;
+    const avalanches=[];let duration=0,size=0,start=0;
+    counts.forEach((v,i)=>{
+      if(v){if(!duration)start=i;duration++;size+=v}
+      else if(duration){avalanches.push({size,duration,censored:start===0});duration=size=0}
+    });
+    if(duration)avalanches.push({size,duration,censored:true});
+    return {n,activity:mean(counts)/width,coincidence:mean(counts.map(v=>v*(v-1)))/(width*(width-1)),
+      m1:reason?null:cov/varX,reason,avalanches};
+  }
+  function impact(w,previous,drive,next){
+    const n=drive.length,hits=new Uint8Array(n),out=new Uint8Array(n);
+    let events=0;
+    for(let i=0;i<n;i++)if(previous[i*4+2])events++;
+    const Row=w.row;
+    for(let i=0;i<n;i++){
+      const lo=Row?Row[i]:i*n,hi=Row?Row[i+1]:(i+1)*n;
+      const fired=next[i*4+2],leak=((previous[i*4]*830)>>>10);
+      let margin=leak+drive[i]-1024-((previous[i*4+1]*963)>>>10);
+      for(let k=lo;k<hi;k++){
+        const j=Row?w.src[k]:k-lo,value=Row?weightAt(w,i,k):w[k];
+        if(value)out[j]=1;
+        if(fired)margin+=previous[j*4+2]*value;
+      }
+      if(fired)for(let k=lo;k<hi;k++){
+        const j=Row?w.src[k]:k-lo,value=Row?weightAt(w,i,k):w[k];
+        if(previous[j*4+2]&&value>margin)hits[j]=1;
+      }
+    }
+    return {events,decisive:hits.reduce((a,b)=>a+b,0),
+      orphans:out.reduce((s,v,j)=>s+(!v&&previous[j*4+2]?1:0),0)};
+  }
+  function receipt(w,frames,target,mode,seconds,precision='q10'){
+    const S=spectrum(w);
+    const n=width(w),inactive=Array.from({length:n},(_,i)=>i).filter(i=>frames.every(row=>!row[i]));
+    return {schema:w.row?'orbe-d2-csr-v2':'orbe-d2-trace-v1',n,precision,step_seconds:seconds,
+      weight_scale:Q,orientation:'W[postsynaptic][presynaptic]',
+      ...(w.row?{csr:{row:Array.from(w.row),src:Array.from(w.src),weights_q10:Array.from(values(w))}}:{matrix:normalized(w)}),
+      target_spectral_radius:target,actual_spectral_radius:radius(w),simulation_mode:mode,
+      drive:'externally_driven_demo_mode',warmup_steps:48,spikes:frames,
+      diagnostics:{rank_fit:fit(S),rank_fit_top10:fit(S,10),spike_window:stats(frames),inactive_neurons_zero_based:inactive}};
+  }
+  function expand(base,copies){
+    if(copies===1)return base.slice();
+    if(![4,5,8,10,15,16,32,64,128,256].includes(copies)||base.length!==400)throw Error('topologie non prise en charge');
+    const n=20*copies,w=copies===4?new Uint32Array(n*n):null;
+    const row=new Uint32Array(n+1),src=[],data=[];
+    for(let i=0;i<20;i++)for(let k=0;k<copies;k++){
+      const r=i*copies+k;
+      row[r]=data.length;
+      for(let j=0;j<20;j++){
+        const weight=base[i*20+j];if(!weight)continue;
+        const offset=(i*3+j)%copies,p=(k+offset)%copies,q=(p+1)%copies,first=Math.round(weight*.63);
+        if(w){w[r*n+j*copies+p]=first;w[r*n+j*copies+q]=weight-first}
+        else {
+          if(first){src.push(j*copies+p);data.push(first)}
+          if(weight-first){src.push(j*copies+q);data.push(weight-first)}
+        }
+      }
+    }
+    row[n]=data.length;
+    return w||{n,row,src:Uint16Array.from(src),values:Uint32Array.from(data)};
+  }
+  function quantize(w,bits){
+    if(bits==='q10')return clone(w);
+    if(![2,4,8].includes(bits))throw Error('INT2, INT4 ou INT8 requis');
+    const v=values(w),levels=(1<<bits)-1,max=v.reduce((x,y)=>Math.max(x,y),0);
+    if(!max)return clone(w);
+    return replaceValues(w,Uint32Array.from(v,x=>x?Math.round(Math.max(1,Math.round(x*levels/max))*max/levels):0));
+  }
+  const probes=[[2,5,12,13,19],[1,9,12,13,16,17],[0,6,10,15]];
+  function signature(w,snn){
+    const n=width(w), copies=n/20, bits=new Uint8Array(probes.length*64*n);
+    const rates=new Float64Array(probes.length*20);let cursor=0;
+    for(let p=0;p<probes.length;p++){
+      let state=snn.state0(n);
+      const drive=new Uint32Array(n), active=new Set(probes[p]);
+      for(let tick=0;tick<72;tick++){
+        for(let j=0;j<n;j++){
+          const on=active.has(Math.floor(j/copies)),slot=j%copies;
+          drive[j]=(on&&tick%16<7?395:147)+globalThis.GenesisExperience.replicaSlot(slot,copies)*5;
+        }
+        state=snn.step(w,state,drive);
+        if(tick<8)continue;
+        for(let j=0;j<n;j++){
+          const s=state[4*j+2];bits[cursor++]=s;
+          rates[p*20+Math.floor(j/copies)]+=s/(64*copies);
+        }
+      }
+    }
+    return {bits,rates};
+  }
+  function comparePrecision(w,snn,requested='auto'){
+    const targetRho=radius(w), reference=signature(w,snn);
+    const candidates=requested==='auto'?[2,4,8,'q10']:[requested];
+    const checks=[];
+    for(const bits of candidates){
+      const adjusted=quantize(w,bits), candidate=bits==='q10'?reference:signature(adjusted,snn);
+      let union=0,different=0;
+      reference.bits.forEach((v,i)=>{const a=candidate.bits[i];union+=+(!!(v||a));different+=+(v!==a)});
+      const rateDrift=Math.max(...reference.rates.map((v,i)=>Math.abs(v-candidate.rates[i])));
+      const disagreement=union?different/union:null, effectiveRadius=radius(adjusted);
+      const radiusDrift=effectiveRadius===null||targetRho===null?null:Math.abs(effectiveRadius-targetRho);
+      const pass=bits==='q10'||(disagreement!==null&&disagreement<=.10&&rateDrift<=.04&&radiusDrift!==null&&radiusDrift<=.03);
+      checks.push({bits,pass,events:union,disagreement,rateDrift,radiusDrift});
+      if(pass||requested!=='auto')return {weights:adjusted,bits,checks};
+    }
+  }
+  const LEARN_KEY='genesis.orbe.local-links.v1';
+  function loadLearning(storage){
+    try{
+      const data=storage&&JSON.parse(storage.getItem(LEARN_KEY)||'null');
+      if(data&&Array.isArray(data.gains)&&data.gains.length===400&&
+          data.gains.every(v=>Number.isFinite(v)&&v>=.55&&v<=1.55)&&
+          Number.isSafeInteger(data.revision)&&data.revision>=0)return data;
+    }catch{}
+    return {gains:Array(400).fill(1),revision:0};
+  }
+  function saveLearning(storage,model){
+    try{if(storage){storage.setItem(LEARN_KEY,JSON.stringify(model));return true}}
+    catch{}
+    return false;
+  }
+  function clearLearning(storage){
+    try{if(storage)storage.removeItem(LEARN_KEY);return true}catch{return false}
+  }
+  function learnLinks(base,model,frames,sign){
+    if(![-1,1].includes(sign)||frames.length<2)return {model,changed:0};
+    const copies=frames[0].length/80,gains=model.gains.slice();
+    const eligibility=new Float64Array(400),preTrace=new Float64Array(20);
+    const prev=new Float64Array(20),now=new Float64Array(20);
+    for(const frame of frames){
+      for(let j=0;j<20;j++){
+        preTrace[j]=.5*preTrace[j]+prev[j];
+        let count=0;
+        for(let k=0;k<copies;k++)count+=frame[(j*copies+k)*4+2];
+        now[j]=count/copies;
+      }
+      for(let i=0;i<20;i++)if(now[i])for(let j=0;j<20;j++){
+        const edge=i*20+j;
+        if(base[edge])eligibility[edge]+=now[i]*preTrace[j];
+      }
+      prev.set(now);
+    }
+    const max=eligibility.reduce((a,b)=>Math.max(a,b),0);
+    if(!max)return {model,changed:0};
+    let changed=0;
+    for(let k=0;k<400;k++)if(eligibility[k]>0){
+      const next=Math.max(.55,Math.min(1.55,Math.round((gains[k]+sign*.10*eligibility[k]/max)*1000)/1000));
+      if(next!==gains[k])changed++;
+      gains[k]=next;
+    }
+    return {model:changed?{gains,revision:model.revision+1}:model,changed};
+  }
+  function trainedBase(base,model){
+    return Uint32Array.from(base,(v,i)=>v?Math.max(1,Math.round(v*model.gains[i])):0);
+  }
+  function routeAgent(frames){
+    if(!frames.length)return null;
+    const activity=Array(20).fill(0);
+    for(const frame of frames)for(let j=0;j<20;j++)activity[j]+=frame[j*4+2]/frames.length;
+    const firing=activity.map((x,j)=>({x,j})).filter(x=>x.x>0).sort((a,b)=>b.x-a.x||a.j-b.j);
+    if(!firing.length)return null;
+    const action=firing.length>=13?'étendre':firing.length>=7?'équilibrer':'concentrer';
+    const size=action==='étendre'?300:action==='équilibrer'?200:100;
+    const bands=activity.map(()=> 'INT4');
+    const hot=Math.max(1,Math.ceil(firing.length/3));
+    firing.forEach((v,i)=>{bands[v.j]=i<hot?'FP16':i<hot*2?'FP8':'INT4'});
+    return {action,size,bands,active:firing.length,activity};
+  }
+  function encodeFloat(q,exponentBits,mantissa,maxCode){
+    if(q===0)return 0;
+    const x=q/Q,bias=(1<<(exponentBits-1))-1,unit=2**(1-bias-mantissa);
+    if(x<2**(1-bias))return Math.min(maxCode,Math.round(x/unit));
+    const exp=Math.floor(Math.log2(x)),bins=1<<mantissa;
+    return Math.min(maxCode,Math.max(1,(exp+bias)*bins+Math.round((x/2**exp-1)*bins)));
+  }
+  function decodeFloat(code,exponentBits,mantissa){
+    if(!code)return 0;
+    const bias=(1<<(exponentBits-1))-1,bins=1<<mantissa;
+    const exp=code>>mantissa,fraction=(code&(bins-1))/bins;
+    return Math.max(1,Math.round(Q*(exp?1+fraction:fraction)*2**(Math.max(exp,1)-bias)));
+  }
+  const FP8_Q10=Uint32Array.from({length:127},(_,i)=>decodeFloat(i,4,3));
+  function mixedWeights(w,bands){
+    if(!w.row||bands.length!==20)throw Error('Mélange sur une matrice creuse à 20 capacités requis');
+    const copies=w.n/20,blocks=[],source=values(w);
+    for(let g=0;g<20;g++){
+      const lo=w.row[g*copies],hi=w.row[(g+1)*copies],len=hi-lo,format=bands[g];
+      let max=0;
+      for(let k=lo;k<hi;k++)max=Math.max(max,source[k]);
+      const buf=format==='INT4'?new Uint8Array(Math.ceil(len/2)):format==='FP8'?new Uint8Array(len):
+        format==='FP16'?new Uint16Array(len):null;
+      if(!buf)throw Error('Format inconnu');
+      for(let j=0;j<len;j++){
+        const x=source[lo+j];
+        if(!x)continue;
+        if(format==='INT4')buf[j>>1]|=Math.max(1,Math.round(x*15/max))<<((j&1)*4);
+        else if(format==='FP8')buf[j]=encodeFloat(x,4,3,126);
+        else buf[j]=encodeFloat(x,5,10,31743);
+      }
+      blocks.push({format,lo,max,buf});
+    }
+    function read(g,k){
+      const {format,lo,max,buf}=blocks[g],j=k-lo;
+      if(format==='FP8')return FP8_Q10[buf[j]];
+      if(format==='FP16')return decodeFloat(buf[j],5,10);
+      const q=(buf[j>>1]>>((j&1)*4))&15;
+      return q?Math.max(1,Math.round(q*max/15)):0;
+    }
+    return {n:w.n,row:w.row,src:w.src,copies,read,
+      payloadBytes:blocks.reduce((sum,b)=>sum+b.buf.byteLength,0)};
+  }
+  function assessMixed(reference,bands,snn){
+    const effective=mixedWeights(reference,bands);
+    const base=signature(reference,snn),candidate=signature(effective,snn);
+    let events=0,errors=0;
+    base.bits.forEach((v,i)=>{const a=candidate.bits[i];events+=+(!!(v||a));errors+=+(v!==a)});
+    const rateDrift=Math.max(...base.rates.map((v,i)=>Math.abs(v-candidate.rates[i])));
+    const x=radius(reference),y=radius(effective);
+    const diff=x===null||y===null?null:Math.abs(x-y),dis=events?errors/events:null;
+    return {effective,dis,rateDrift,diff,ok:dis!==null&&dis<=.10&&rateDrift<=.04&&diff!==null&&diff<=.03};
+  }
+  host.GenesisDiagnostics=Object.freeze({CAPTURE,width,values,clone,projectState,spectrum,fit,radius,retune,stats,receipt,impact,expand,quantize,comparePrecision,routeAgent,mixedWeights,assessMixed,loadLearning,saveLearning,clearLearning,learnLinks,trainedBase});
+})(globalThis);

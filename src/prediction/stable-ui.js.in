@@ -1,0 +1,79 @@
+function mountWorldUI(){
+  const M=globalThis.GenesisWorld;
+  const byId=id=>document.getElementById(id);
+  const lab=byId('world-lab'), menu=byId('world-action'),train=byId('world-train');
+  const next=byId('world-predict'),run=byId('world-observe'),both=byId('world-compare'),score=byId('world-score');
+  const label=byId('world-state'),prose=byId('world-explanation'),rows=byId('world-readout');
+  let generation=0,fitted=null,world=M.blank(n,SNN),pending=null;
+  const pc=v=>(100*v).toFixed(2).replace('.',',')+' %';
+  for(let i=0;i<M.names.length;i++){
+    const option=document.createElement('option');option.value=String(i);option.textContent=M.names[i];menu.append(option);
+  }
+  menu.value='3';
+  function paint(pred,obs){
+    rows.textContent='';
+    if(!pred)return;
+    const max=Math.max(.08,...pred,...(obs||[]));
+    const cols=['Prédit','Observé'];
+    for(let i=0;i<11;i++){
+      const row=document.createElement('li'),f=document.createElement('strong');
+      f.textContent=i===10?'Coactivité':'F'+i;row.append(f);
+      for(const [j,v] of [pred[i],obs?.[i]].entries()){
+        const col=document.createElement('div'),caption=document.createElement('span');
+        caption.textContent=cols[j]+' : '+(v===undefined?'En attente':pc(v));col.append(caption);
+        if(v!==undefined){
+          const meter=document.createElement('meter');meter.max=max;meter.value=v;
+          meter.setAttribute('aria-label',cols[j]+' F'+i);col.append(meter);
+        }
+        row.append(col);
+      }
+      rows.append(row);
+    }
+  }
+  function showState(){label.textContent='État observé du labo : '+M.names[world.mode]+' · '+world.round+' action(s).'}
+  function clearPrediction(){pending=null;run.disabled=true;paint(null,null);prose.textContent=''}
+  function reset(){
+    world=M.blank(n,SNN);clearPrediction();showState();
+  }
+  function invalidate(message){
+    generation++;fitted=null;train.disabled=false;next.disabled=both.disabled=true;score.textContent=message;
+    reset();
+  }
+  byId('world-reset').onclick=reset;
+  menu.onchange=clearPrediction;
+  train.onclick=async()=>{
+    const epoch=++generation,w=G.clone(W);
+    fitted=null;next.disabled=both.disabled=true;train.disabled=true;reset();
+    score.textContent='Entraînement local et évaluation sur des séquences séparées…';
+    try{
+      const result=await M.calibrate(w,SNN,modes,()=>epoch!==generation);
+      if(!result||epoch!==generation)return;
+      fitted=result;
+      const x=result.metrics;
+      score.textContent=(result.valid?'Prédicteur validé sur ce banc. ':'Prédicteur non validé, bouton bloqué. ')+
+        'Erreur moyenne : '+pc(x.model)+' · sans action '+pc(x.blind)+' · état inchangé '+pc(x.persist)+
+        ' · '+result.testRows+' transitions réservées.';
+      next.disabled=both.disabled=!result.valid;
+    }catch{if(epoch===generation)score.textContent='Échec du calcul local. Tu peux relancer l’entraînement.'}
+    finally{if(epoch===generation)train.disabled=false}
+  };
+  next.onclick=()=>{
+    if(!fitted?.valid)return;
+    const action=Number(menu.value);
+    const pred=M.predict(fitted.weights,world.faces,world.mode,action);
+    pending={action,pred};
+    paint(pred,null);run.disabled=false;
+    prose.textContent='Prédiction pour '+M.names[action]+'. Le SNN n’a pas encore exécuté cette action.';
+  };
+  run.onclick=()=>{
+    if(!pending)return;
+    const {action,pred}=pending;
+    world=M.observe(W,world,action,SNN,modes);
+    pending=null;run.disabled=true;
+    paint(pred,world.faces);showState();
+    prose.textContent=M.explain(pred,world.faces)+' Erreur moyenne sur les 11 signaux historiques : '+pc(M.mae(pred,world.faces))+'.';
+  };
+  both.onclick=()=>{next.onclick();run.onclick();};
+  return {invalidate};
+}
+worldUI=mountWorldUI();

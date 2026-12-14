@@ -1,0 +1,144 @@
+
+/* GENESIS: fixed-point adaptive LIF. JS is the reference; WebGPU is optional. */
+((host) => {
+  'use strict';
+  const N=@@network.capacityCount@@, STRIDE=@@network.stride@@, Q=@@network.q@@, SIZE=N*STRIDE*4, STEP=1/@@network.stepsPerSecond@@;
+  const state0=(n=N)=>new Uint32Array(n*STRIDE);
+  const size=w=>w.n??Math.sqrt(w.length);
+  const matrix=(edges, weights)=>{
+    const m=new Uint32Array(N*N);
+    edges.forEach(([i,j])=>{if(i!==j)m[j*N+i]=Math.round(30+weights[i]*240)});
+    return m;
+  };
+  // State per node: voltage, adaptive threshold increment, spike, visual trace.
+  function step(input, prev, drive, next=state0(drive.length)) {
+    const n=drive.length;
+    for(let i=0;i<n;i++){
+      const j=i*STRIDE;
+      let recurrent=0;
+      if(input.row){
+        if(input.read){
+          const group=Math.floor(i/input.copies);
+          for(let k=input.row[i];k<input.row[i+1];k++)if(prev[input.src[k]*STRIDE+2])recurrent+=input.read(group,k);
+        }else for(let k=input.row[i];k<input.row[i+1];k++)recurrent+=prev[input.src[k]*STRIDE+2]*input.values[k];
+      }else{
+        for(let k=0;k<n;k++)recurrent+=prev[k*STRIDE+2]*input[i*n+k];
+      }
+      const threshold=(prev[j+1]*963)>>>10;
+      const v=((prev[j]*830)>>>10)+drive[i]+recurrent;
+      const spike=+(v>=Q+threshold);
+      next[j]=spike?0:v;
+      next[j+1]=Math.min(640,threshold+spike*142);
+      next[j+2]=spike;
+      next[j+3]=Math.min(Q,((prev[j+3]*865)>>>10)+spike*560);
+    }
+    return next;
+  }
+  const wgsl=`
+@group(0) @binding(0) var<storage, read> weights: array<u32>;
+@group(0) @binding(1) var<storage, read> prev: array<u32>;
+@group(0) @binding(2) var<storage, read> drive: array<u32>;
+@group(0) @binding(3) var<storage, read_write> next: array<u32>;
+@compute @workgroup_size(32)
+fn update(@builtin(global_invocation_id) id: vec3<u32>) {
+  let i=id.x;
+  if (i>=20u) { return; }
+  let j=i*4u;
+  var recurrent=0u;
+  for (var k=0u; k<20u; k+=1u) {
+    recurrent+=prev[k*4u+2u]*weights[i*20u+k];
+  }
+  let threshold=(prev[j+1u]*963u)>>10u;
+  let v=((prev[j]*830u)>>10u)+drive[i]+recurrent;
+  let spike=select(0u,1u,v>=1024u+threshold);
+  next[j]=select(v,0u,spike==1u);
+  next[j+1u]=min(640u,threshold+spike*142u);
+  next[j+2u]=spike;
+  next[j+3u]=min(1024u,((prev[j+3u]*865u)>>10u)+spike*560u);
+}`;
+  function deadline(p,ms) {
+    let timer;
+    return Promise.race([p,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('WebGPU timeout')),ms);
+    })]).finally(()=>clearTimeout(timer));
+  }
+  async function gpuBackend(weights, gpu) {
+    const adapter=await gpu.requestAdapter();
+    if(!adapter)throw Error('WebGPU : adaptateur indisponible');
+    const device=await adapter.requestDevice();
+    let lost=false;
+    device.lost.then(()=>{lost=true});
+    try{
+      const {STORAGE,COPY_DST,COPY_SRC,MAP_READ}=GPUBufferUsage;
+      const make=(size,usage)=>device.createBuffer({size,usage});
+      const w=make(weights.byteLength,STORAGE|COPY_DST);
+      const old=make(SIZE,STORAGE|COPY_DST);
+      const drive=make(N*4,STORAGE|COPY_DST);
+      const next=make(SIZE,STORAGE|COPY_SRC);
+      const read=make(SIZE,COPY_DST|MAP_READ);
+      device.queue.writeBuffer(w,0,weights);
+      const module=device.createShaderModule({code:wgsl});
+      const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'update'}});
+      const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:
+        [w,old,drive,next].map((buffer,binding)=>({binding,resource:{buffer}}))});
+      const run=async(prev,stimulus)=>{
+        if(lost)throw Error('WebGPU : appareil perdu');
+        device.queue.writeBuffer(old,0,prev);
+        device.queue.writeBuffer(drive,0,stimulus);
+        const enc=device.createCommandEncoder();
+        const pass=enc.beginComputePass();
+        pass.setPipeline(pipe);pass.setBindGroup(0,group);
+        pass.dispatchWorkgroups(1);pass.end();
+        enc.copyBufferToBuffer(next,0,read,0,SIZE);
+        device.queue.submit([enc.finish()]);
+        await read.mapAsync(GPUMapMode.READ);
+        try{return new Uint32Array(read.getMappedRange().slice(0))}
+        finally{read.unmap()}
+      };
+      // Refuse the GPU path unless it matches JS on threshold, reset and propagation.
+      const prev=state0(), stimulus=new Uint32Array(N).fill(270);
+      prev[0]=1000;prev[5]=500;prev[8+2]=1;prev[8+3]=700;
+      let cpu=prev, deviceState=prev;
+      for(let i=0;i<8;i++){
+        cpu=step(weights,cpu,stimulus);
+        deviceState=await deadline(run(deviceState,stimulus),700);
+        if(cpu.some((x,j)=>x!==deviceState[j]))throw Error('WebGPU : parité SNN refusée');
+      }
+      return {run,close:()=>device.destroy()};
+    }catch(error){device.destroy();throw error}
+  }
+  function create(weights,options={}) {
+    const backendFactory=options.backendFactory||gpuBackend;
+    let state=state0(size(weights)), clock=0, inflight=false, backend=null;
+    let name='JavaScript', count=0;
+    const publish=options.onBackend||(()=>{});
+    const onTick=options.onTick||(()=>{});
+    if(options.initialState?.length===state.length)state=options.initialState.slice();
+    function commit(next,tag,drive){const prev=state;state=next;count++;onTick(state,tag,prev,drive)}
+    let abandoned=false;
+    const pending=options.gpu?Promise.resolve().then(()=>backendFactory(weights,options.gpu)).then(result=>{
+      if(abandoned){result.close();throw Error('WebGPU : préparation expirée')}
+      return result;
+    }):null;
+    const ready=pending?deadline(pending,5000).then(result=>{
+      if(abandoned){result.close();return;}backend=result;name='WebGPU';publish(name);
+    },()=>{abandoned=true}):Promise.resolve();
+    function advance(dt,drive,tag){
+      clock=Math.min(2*STEP, clock+Math.max(0,Math.min(dt,.1)));
+      if(clock+1e-9<STEP||inflight)return;
+      clock=Math.max(0,clock-STEP);
+      if(!backend){commit(step(weights,state,drive),tag,drive);return}
+      inflight=true;
+      const current=backend, held=drive.slice();
+      deadline(Promise.resolve().then(()=>current.run(state,held)),700).then(result=>{
+        if(backend===current)commit(result,tag,held);
+       }).catch(()=>{
+        if(backend!==current)return;current.close();backend=null;name='JavaScript';
+         commit(step(weights,state,held),tag,held);publish(name);
+      }).finally(()=>{inflight=false});
+    }
+    function releaseGPU(){abandoned=true;if(backend){const old=backend;backend=null;name='JavaScript';old.close();publish(name);}}
+     return {advance,ready,releaseGPU, get state(){return state}, get backend(){return name},get ticks(){return count}};
+  }
+  host.GenesisSNN=Object.freeze({N,Q,STEP,size,state0,matrix,step,create,wgsl});
+})(globalThis);

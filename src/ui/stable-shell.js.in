@@ -1,0 +1,455 @@
+
+'use strict';
+const c=document.getElementById('cv'),g=c.getContext('2d');
+const colors=@@network.colors@@;
+const hubs=@@faces.hubs@@;
+const modes=@@modes.profiles@@;
+const labels=@@modes.labels@@;
+let zoom=1,openMenu=-1;
+const slider=document.getElementById('orbe-zoom');
+const zoomOut=document.getElementById('zoom-out'),zoomIn=document.getElementById('zoom-in');
+function setZoom(next){
+  zoom=Math.round(Math.max(.75,Math.min(3,next))*20)/20;
+  slider.value=String(zoom);
+  document.getElementById('zoom-value').textContent=Math.round(100*zoom)+' %';
+  zoomOut.disabled=zoom<=.75;zoomIn.disabled=zoom>=3;
+}
+slider.oninput=()=>setZoom(Number(slider.value));
+zoomOut.onclick=()=>setZoom(zoom-.25);zoomIn.onclick=()=>setZoom(zoom+.25);
+document.getElementById('zoom-reset').onclick=()=>setZoom(1);
+const drawer=document.getElementById('orbe-drawer'),drawerInspector=document.getElementById('edu-inspector'),drawerButton=document.getElementById('orbe-functions'),activityButton=document.getElementById('orbe-activity'),inspectMenu=document.getElementById('orbe-inspect-menu');
+let drawerTrigger=null;
+function syncDrawer(){for(let j=0;j<4;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawer.dataset.view=inspecting?'inspect':'settings';drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
+function showDrawer(selection){if(drawer.hidden)drawerTrigger=document.activeElement;drawer.hidden=false;openMenu=selection;syncDrawer();drawer.scrollTop=0;}
+function closeDrawer(restore=true){if(drawer.hidden)return;drawer.hidden=true;openMenu=-1;syncDrawer();if(restore){const focus=document.body.classList.contains('clean')?document.getElementById('leave-clean'):drawerTrigger&&drawerTrigger!==document.body?drawerTrigger:drawerButton;focus?.focus?.({preventScroll:true});}drawerTrigger=null;}
+function selectMenu(i){showDrawer(i);if(i===1)document.getElementById('diagnostics').open=true;if(i===2)document.getElementById('world-lab').open=true;if(i===3)document.getElementById('experience-box').open=true;}
+function showInspector(){showDrawer(-2);}
+for(let i=0;i<4;i++)document.getElementById('orbe-menu-'+i).onclick=()=>selectMenu(i);
+drawerButton.onclick=()=>drawer.hidden?selectMenu(0):closeDrawer();
+document.getElementById('drawer-close').onclick=()=>closeDrawer();
+syncDrawer();
+let mode='uncertain',intensity=1.3,energy=.3,sync=.5,entropy=.3,rot=0,tilt=.35,t=0,last=0,drag=false,lx=0,ly=0,external=null;
+const clamp=x=>Math.max(0,Math.min(1,x));
+let snnBackend='JavaScript',nativeBackend='JavaScript',shape=null,capture=null,policyEpoch=0;
+function showEngine(){if(!external)document.getElementById('status').textContent='SNN local · '+(shape?'rejeu de la question (JavaScript)':snnBackend)+' · aucun LLM connecté'}
+function setMode(m){if(m!==mode){policyEpoch++;interruptCapture('mode changé')}mode=m;external=null;showEngine();for(const b of document.querySelectorAll('#controls button'))b.classList.toggle('active',b.dataset.mode===m)}
+for(const [m,label] of Object.entries(labels)){let b=document.createElement('button');b.textContent=label;b.dataset.mode=m;b.onclick=()=>{setMode(m);if(shape)backLive.click();else resetVoiceWindow()};document.getElementById('controls').append(b)}setMode(mode);
+document.getElementById('intensity').oninput=e=>{intensity=+e.target.value;document.getElementById('val').value=intensity.toFixed(1)};
+function enterClean(){closeDrawer(false);document.body.classList.add('clean');}document.getElementById('clean').onclick=enterClean;document.getElementById('orbe-full').onclick=enterClean;
+document.getElementById('leave-clean').onclick=()=>document.body.classList.remove('clean');window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)closeDrawer();else document.body.classList.remove('clean');}});
+// All numeric fields are normalized [0,1], except tokensPerSecond.
+window.updateLLMState=function(data){if(!data||typeof data!=='object')throw new TypeError('Expected object');if(data.mode!==undefined&&!Object.prototype.hasOwnProperty.call(modes,data.mode))throw new RangeError('Unknown mode');for(const k of ['energy','sync','entropy'])if(data[k]!==undefined&&(!Number.isFinite(data[k])||data[k]<0||data[k]>1))throw new RangeError(k);if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length!==20||data.activities.some(x=>!Number.isFinite(x)||x<0||x>1)))throw new RangeError('activities: 20 normalized values required');if(data.tokensPerSecond!==undefined&&(!Number.isFinite(data.tokensPerSecond)||data.tokensPerSecond<0))throw new RangeError('tokensPerSecond');policyEpoch++;interruptCapture('télémétrie externe activée');if(data.mode)setMode(data.mode);external={...data,activities:data.activities?.slice()};if(!shape){resetVoiceWindow();say('Télémétrie externe','La télémétrie externe ne déclenche pas la prise de parole du réseau.');}showCounters();document.getElementById('status').textContent='Telemetrie externe fournie — champs manquants simules';};
+const experience=globalThis.GenesisExperience;
+let storage=null;
+try{storage=window.localStorage}catch{}
+const memory=experience.makeMemory(storage);
+const questionField=document.getElementById('question');
+const questionInfo=document.getElementById('question-info');
+const noteField=document.getElementById('experience-note');
+const memoryStatus=document.getElementById('experience-status');
+const memoryMatches=document.getElementById('memory-matches');
+let question='',echo=null,questionTime=0,trainedThisQuestion=false;
+const backLive=document.getElementById('back-live');
+const voice=document.getElementById('orbe-voice'),voiceTitle=document.getElementById('orbe-voice-state'),voiceText=document.getElementById('orbe-voice-text');
+const windowFrames=[];
+let widgetFrame=null, liveSeen=null, liveFired=null;
+let eduRates=null,eduEpoch=-1,eduHistory=[],eduLast=0;
+function eduObserve(rates,source,frames){
+ const faceRates=GenesisFaceReadout.measure(frames,n/20);
+ eduRates={rates:Array.from(rates),faceRates,coactivity:rates[10],source,time:Date.now()};eduEpoch=configEpoch;
+ if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+faceRates.filter(x=>x>0).length+' groupes actifs');if(eduHistory.length>12)eduHistory.shift();}
+ return eduRates;
+}
+function currentFaceMeasurement(){return (!external||!!shape)&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;}
+let geometryCache=null,inspectedFace=null;
+function geometryFor(){
+ const obs=currentFaceMeasurement();
+ if(geometryCache&&geometryCache.obs===obs)return geometryCache;
+ const rates=obs?.faceRates??Array(11).fill(0);
+ try{
+  const mesh=GenesisHendecahedron.mesh(rates),audit=GenesisHendecahedron.audit(mesh);
+  geometryCache={obs,mesh,audit,status:obs?'mesuré':'référence'};
+ }catch(err){geometryCache={obs,mesh:null,audit:null,status:'erreur géométrique',error:String(err)};}
+ const text=geometryCache.mesh?'11 · '+geometryCache.status:geometryCache.status;
+ const label=document.getElementById('stat-geometry');if(label.textContent!==text)label.textContent=text;
+ return geometryCache;
+}
+window.readOrbeFaceSnapshot=()=>{
+ const obs=currentFaceMeasurement();if(!obs)return null;
+ return {schema:2,source:obs.source==='Direct'?'live':'replay',observedAt:obs.time,rates:obs.faceRates.slice(),levels:obs.faceRates.map(Math.sqrt),coactivity:obs.coactivity,groups:GenesisFaceReadout.groups.map(a=>a.slice()),face:experience.selfSignal(obs.faceRates)?.face??null,active:obs.faceRates.filter(x=>x>0).length};
+};
+window.readOrbeGeometrySnapshot=()=>{
+ const x=geometryFor();
+ return {schema:1,status:x.status,source:x.obs?.source??null,observedAt:x.obs?.time??null,rates:x.obs?.faceRates.slice()??null,coactivity:x.obs?.coactivity??null,vertices:x.mesh?.vertices.map(p=>p.slice())??[],faces:x.mesh?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h}))??[],audit:x.audit?{...x.audit}:null};
+};
+function orientFace(i){const [x,y,z]=GenesisHendecahedron.normals[i];rot=Math.atan2(x,z)+Math.PI;tilt=Math.atan2(-y,Math.hypot(x,z));}
+
+const numberFR=new Intl.NumberFormat('fr-FR');
+function showCounters(){
+  const local=!external||!!shape;
+  const set=(id,value)=>{const e=document.getElementById(id);if(e.textContent!==value)e.textContent=value;};
+  set('stat-neurons', numberFR.format(n));
+  set('stat-fired-label',shape?'Actifs (rejeu)':local?'Actifs (12 pas)':'Actifs');
+  const fired=shape?.activeNeurons??(local?liveFired:null);
+  set('stat-fired',fired==null?'—':numberFR.format(fired));
+  set('stat-source',shape?'Rejeu':local?'Direct':'Externe');
+}
+// Pull-only API: no widget installation, text, network, or native bridge commands.
+window.readOrbeWidgetSnapshot=(version=1)=>version===2?window.readOrbeFaceSnapshot():widgetFrame?{...widgetFrame,levels:widgetFrame.levels.slice()}:null;
+let liveLevels=Array(11).fill(0), voiceTick=0, gate=experience.speechGate(),voiceQuiet=true;
+function say(title,text,signal){
+  voice.dataset.speaking=String(!!signal);
+  if(voiceTitle.textContent!==title)voiceTitle.textContent=title;
+  if(voiceText.textContent!==text)voiceText.textContent=text;
+}
+function resetVoiceWindow(){
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;
+  showCounters();
+  say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
+}
+function publishSelf(signal,hasQuestion){
+  if(!signal){
+    say('Silence du réseau','Je ne détecte aucune impulsion sur ce passage.');
+    return;
+  }
+  const main='Mes impulsions se concentrent dans le groupe F'+signal.face+(signal.face===10?' (C20)':'')+'.';
+  say(hasQuestion?'Mon état sur cette question':'Je te signale mon activité',main+' '+signal.active+' zones actives sur 11.',signal);
+}
+backLive.onclick=()=>{
+  policyEpoch++;
+  question='';shape=null;noteField.value='';trainedThisQuestion=false;external=null;
+  refreshQuestionShape();refreshMemory();showEngine();
+  questionField.focus({preventScroll:true});
+};
+function refreshMemory(){
+  const hits=question?memory.find(question):[];
+  echo=hits[0]||null;
+  memoryMatches.textContent='';
+  for(const entry of hits){
+    const row=document.createElement('li');
+    row.textContent=(entry.result==='useful'?'Utile : ':'À revoir : ')+entry.q+(entry.note?' — '+entry.note:'');
+    memoryMatches.append(row);
+  }
+  memoryStatus.textContent=memory.count+' expérience(s)'+(memory.persisted?' dans ce navigateur.':' en mémoire de session uniquement.')+
+    (question&&!hits.length?' Aucun souvenir proche.':'');
+}
+document.getElementById('question-form').onsubmit=e=>{
+  e.preventDefault();
+  question=questionField.value.trim();
+  policyEpoch++;
+  trainedThisQuestion=false;
+  if(question)interruptCapture('question représentée');
+  refreshQuestionShape();
+  external=null;
+  showEngine();showCounters();
+  if(shape&&document.getElementById('snn-auto').checked)void runSnnAgent();
+  noteField.value='';
+  refreshMemory();
+};
+function remember(result){
+  if(!shape||questionField.value.trim()!==question){
+    memoryStatus.textContent='Représente d’abord cette question.';
+    return;
+  }
+  const ok=memory.save(question,result,noteField.value);
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Le navigateur n’a pas autorisé la sauvegarde persistante.';
+  if(document.getElementById('learn-local').checked)applyFeedback(result);
+}
+document.getElementById('remember-good').onclick=()=>remember('useful');
+document.getElementById('remember-review').onclick=()=>remember('review');
+document.getElementById('forget-memory').onclick=()=>{
+  if(!memory.count||!window.confirm('Effacer les expériences de ce navigateur ?'))return;
+  const ok=memory.forget();
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Impossible d’effacer le stockage du navigateur.';
+};
+refreshMemory();
+const phi=(1+Math.sqrt(5))/2;
+let anchors=[[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],[phi,0,1],[phi,0,-1],[-phi,0,1],[-phi,0,-1]];
+for(let x of [-1,1])for(let y of [-1,1])for(let z of [-1,1])anchors.push([x,y,z]);anchors=anchors.map(p=>p.map(x=>x/Math.hypot(...p)));
+const N=420,nodes=Array.from({length:N},(_,i)=>{let y=1-2*(i+.5)/N,a=i*2.399963,r=Math.sqrt(1-y*y),p=[r*Math.cos(a),y,r*Math.sin(a)],k=0,best=-2;anchors.forEach((v,j)=>{let d=v.reduce((s,x,k)=>s+x*p[k],0);if(d>best){best=d;k=j}});return {p,k,phase:i*3.71,size:.8+.4*(.5+.5*Math.sin(i*9.71))}});
+const links=@@network.links@@;
+const alpha=@@network.alpha@@;let edges=[];links.forEach((ls,i)=>ls.forEach(j=>edges.push([i,j-1])));let act=Array(20).fill(.1);
+const SNN=globalThis.GenesisSNN;
+let drive=new Uint32Array(SNN.N);
+const defaultWeights=SNN.matrix(edges,alpha),G=globalThis.GenesisDiagnostics;
+const targetField=document.getElementById('rho-target'),targetValue=document.getElementById('rho-value');
+const alphaBadge=document.getElementById('alpha-badge'),matrixInfo=document.getElementById('matrix-info');
+const traceStatus=document.getElementById('trace-status'),exportBtn=document.getElementById('export-spikes');
+const nSelect=document.getElementById('neuron-count'),fmtSelect=document.getElementById('weight-format');
+const precisionInfo=document.getElementById('precision-info'),learningStatus=document.getElementById('learning-status');
+let W=defaultWeights,target=null,trace=null,captureEpoch=0,precision='q10',n=20,formatSetting='q10',configEpoch=0;
+let worldUI=null;
+let model=G.loadLearning(storage);
+function showLearning(text=''){
+  learningStatus.textContent=(document.getElementById('learn-local').checked?'Apprentissage actif. ':'Apprentissage désactivé. ')+
+    'Révision locale '+model.revision+'.'+(text?' '+text:'');
+}
+function applyFeedback(result){
+  if(trainedThisQuestion){showLearning('Ce passage a déjà reçu un retour. Relance la question pour recommencer.');return}
+  const change=G.learnLinks(defaultWeights,model,shape.frames,result==='useful'?1:-1);
+  if(!change.changed){showLearning('Aucun lien actif éligible sur ce passage.');return}
+  const old=G.values(W);
+  trainedThisQuestion=true;
+  model=change.model;
+  const persisted=G.saveLearning(storage,model);
+  configure(n,formatSetting,target);
+  const effective=G.values(W).reduce((sum,v,i)=>sum+(v!==old[i]),0);
+  showLearning(change.changed+' connexions de base ajustées, '+effective+' poids effectifs modifiés.'+
+    (persisted?' Sauvegardé dans ce navigateur.':' En mémoire de session uniquement.'));
+}
+const fmt=(n,d=2)=>n===null?'—':n.toFixed(d).replace('.',',');
+function refreshQuestionShape(){
+  shape=experience.simulateQuestion(question,W,SNN);
+  questionTime=0;
+  backLive.hidden=!shape;
+  document.getElementById('orbe-replay-actions').hidden=!shape;
+  voice.dataset.view=shape?'replay':'direct';
+  if(shape){
+    widgetFrame=experience.widgetSnapshot(shape.rates,'replay',Date.now());const observed=eduObserve(shape.rates,'Relecture',shape.frames);
+    publishSelf(experience.selfSignal(observed.faceRates),true);
+    showCounters();
+  }
+  else resetVoiceWindow();
+  questionInfo.textContent=shape?'Résultat du réseau · '+shape.spikes+' impulsions mesurées.':'Le noyau montre les impulsions du réseau.';
+  const result=document.getElementById('question-result');
+  result.hidden=!shape;
+  if(shape){
+    const leading=eduRates.faceRates.map((rate,i)=>({rate,i})).filter(v=>v.rate>0).sort((a,b)=>b.rate-a.rate).slice(0,3);
+    result.textContent=leading.length?'Zones les plus actives : '+leading.map(v=>'F'+v.i+' '+(100*v.rate).toFixed(2).replace('.',',')+' %').join(' · ')+'. Le volume reprend ces mesures.':'Aucune zone n’a émis pendant ce passage.';
+  }else result.textContent='';
+
+}
+function refreshMatrix(){
+  const sv=G.spectrum(W),a=G.fit(sv),top=G.fit(sv,10),r=G.radius(W);
+  alphaBadge.textContent='α_w '+fmt(a.alpha);
+  const links=G.values(W).reduce((s,v)=>s+ +(v!==0),0);
+  matrixInfo.textContent=n+' neurones · '+links+' liens · ρ(W) mesuré '+fmt(r,3)+
+    (W.row?' (quotient vérifié sur les poids réels) · α_w complet non calculé.':
+      ' · '+a.n+'/'+n+' valeurs singulières retenues · α_w sur les 10 premières '+fmt(top.alpha)+
+      (a.raw!==null&&a.raw<1?' · valeur principale bornée à 1 (D2)':'')+'.')+
+    ' Rayon spectral ≠ mesure de criticité.';
+}
+function interruptCapture(reason){
+  if(!capture)return;
+  capture=null;
+  traceStatus.textContent='Capture annulée : '+reason+'.';
+}
+const recentPolicy=[];
+const activityPrior=new Float64Array(20);
+let liveCheck=0,liveVoteKey='',liveVoteCount=0;
+function recordSpike(state,tag,previous,drive){
+  if(state.length===4*n){
+    const aggregated=G.projectState(state,n/20).slice();
+    recentPolicy.push(aggregated);
+    if(recentPolicy.length>48)recentPolicy.shift();
+    if(!shape&&!external){
+      windowFrames.push(aggregated);voiceTick++;
+      if(!liveSeen||liveSeen.length!==n)liveSeen=new Uint8Array(n);
+      for(let j=0;j<n;j++)if(state[j*4+2])liveSeen[j]=1;
+      if(windowFrames.length===12){
+        const rates=experience.liveRates(windowFrames),observed=eduObserve(rates,'Direct',windowFrames);
+        liveFired=liveSeen.reduce((a,b)=>a+b,0);liveSeen.fill(0);showCounters();
+        windowFrames.length=0;liveLevels=experience.selfLevels(rates);
+        widgetFrame=experience.widgetSnapshot(rates,'live',Date.now());
+        const signal=experience.selfSignal(observed.faceRates);
+        if(!signal&&!voiceQuiet){voiceQuiet=true;say('Réseau silencieux','Aucune impulsion dans la dernière fenêtre.');}
+        if(gate(signal,voiceTick)){voiceQuiet=false;publishSelf(signal,false);}
+        if(!capture&&document.getElementById('snn-autolive').checked&&voiceTick-liveCheck>=48){
+          liveCheck=voiceTick;
+          const vote=G.routeAgent(recentPolicy);
+          const key=vote?String(vote.size):'';
+          liveVoteCount=key&&key===liveVoteKey?liveVoteCount+1:1;
+          liveVoteKey=key;
+          if(key&&liveVoteCount>=2){liveVoteCount=0;void runSnnAgent(true);}
+        }
+      }
+    }
+  }
+  if(!capture||tag!==capture.epoch)return;
+  if(capture.warmup){capture.warmup--;if(!capture.warmup)traceStatus.textContent='Capture : 0/'+capture.limit+' pas.';return}
+  if(!capture.initial)capture.initial=Array.from(previous);
+  capture.frames.push(Array.from({length:n},(_,i)=>state[4*i+2]));
+  capture.drives.push(Array.from(drive));
+  const effect=G.impact(capture.weights,previous,drive,state);
+  for(const key of ['events','decisive','orphans'])capture.effects[key]+=effect[key];
+  const count=capture.frames.length;
+  if(count%24===0)traceStatus.textContent='Capture : '+count+'/'+capture.limit+' pas.';
+  if(count!==capture.limit)return;
+  trace=G.receipt(capture.weights,capture.frames,capture.target,capture.mode,SNN.STEP,capture.precision);
+  trace.replay={initial_state_q10:capture.initial,drive_q10:capture.drives};
+  trace.diagnostics.one_step_impact={...capture.effects,
+    no_individual_effect:capture.effects.events-capture.effects.decisive};
+  capture=null;
+  const z=trace.diagnostics.spike_window;
+  const complete=z.avalanches.filter(a=>!a.censored).length;
+  traceStatus.textContent='Relevé de '+z.n+' pas · spikes '+fmt(100*z.activity)+' % · coïncidences '+fmt(100*z.coincidence)+
+    ' % · m₁ '+fmt(z.m1)+(z.reason?' ('+z.reason+')':' (pente à un pas)')+
+    ' · '+complete+' avalanches · '+trace.diagnostics.inactive_neurons_zero_based.length+'/'+n+' neurones silencieux · '+
+    trace.diagnostics.one_step_impact.no_individual_effect+'/'+trace.diagnostics.one_step_impact.events+
+    ' spikes sans effet décisif à +1. Réseau stimulé : aucune transition critique déduite.';
+  exportBtn.disabled=false;
+  if(document.getElementById('snn-auto').checked)void runSnnAgent();
+}
+const defaultSNN=SNN.create(defaultWeights,{gpu:navigator.gpu,onBackend:name=>{
+  nativeBackend=name;
+  if(W===defaultWeights){snnBackend=name;showEngine()}
+},onTick:recordSpike});
+let activeSnn=defaultSNN;
+targetField.oninput=()=>{targetValue.textContent=fmt(Number(targetField.value))};
+function configure(size,format,tunedTarget){
+  if(!@@network.sizes@@.includes(size)||!@@precision.formats@@.includes(format))return;
+  configEpoch++;
+  const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+  const modeled=size===20?base:G.expand(base,size/20);
+  const scaled=tunedTarget!==null?G.retune(modeled,tunedTarget):{weights:modeled};
+  if(!scaled){traceStatus.textContent='Impossible de normaliser ce rayon.';return}
+  const picked=G.comparePrecision(scaled.weights,SNN,format);
+  interruptCapture('configuration changée');
+  n=size;target=tunedTarget;precision=picked.bits;formatSetting=format;
+  recentPolicy.length=0;
+  W=(size===20&&target===null&&precision==='q10'&&!model.revision)?defaultWeights:picked.weights;
+  activeSnn=W===defaultWeights?defaultSNN:SNN.create(W,{onTick:recordSpike});
+  snnBackend=W===defaultWeights?nativeBackend:'JavaScript · '+n+' neurones';
+  const label=b=>b==='q10'?'Q10':'INT'+b;
+  precisionInfo.textContent=label(precision)+(format==='auto'?' sélectionné automatiquement. ':' sélection manuelle. ')+
+    picked.checks.map(x=>label(x.bits)+' : '+(x.disagreement===null?'pas assez de spikes':fmt(100*x.disagreement)+' % d’événements différents')+
+      (x.pass?' ✓':' au-delà du budget')).join(' · ');
+  document.getElementById('capture-spikes').textContent='Capturer '+Math.min(G.CAPTURE,Math.floor(614400/n))+' pas';
+  refreshQuestionShape();refreshMatrix();showEngine();
+  if(worldUI)worldUI.invalidate('Poids ou taille modifiés. Réentraîne le prédicteur.');
+}
+const selectedFormat=()=>['auto','q10'].includes(fmtSelect.value)?fmtSelect.value:Number(fmtSelect.value);
+document.getElementById('apply-architecture').onclick=()=>configure(Number(nSelect.value),selectedFormat(),target);
+document.getElementById('apply-rho').onclick=()=>configure(n,selectedFormat(),Number(targetField.value));
+document.getElementById('reset-rho').onclick=()=>configure(n,selectedFormat(),null);
+const capacityInfo=document.getElementById('capacity-info'),maxButton=document.getElementById('max-neurons');
+maxButton.onclick=async()=>{
+  maxButton.disabled=true;
+  const epoch=configEpoch,report=[];
+  const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+  let best=null;
+  try{
+    for(const size of [20,80,160,320,640,1280,2560,5120]){
+      capacityInfo.textContent='Mesure de '+size+' neurones…';
+      const w=size===20?base:G.expand(base,size/20);
+      let state=SNN.state0(size);
+      const drive=Uint32Array.from({length:size},(_,i)=>i%17===0?365:145);
+      for(let t=0;t<12;t++)state=SNN.step(w,state,drive);
+      const times=[];
+      for(let block=0;block<9;block++){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(epoch!==configEpoch){capacityInfo.textContent='Mesure interrompue : réglage modifié.';return}
+        const start=performance.now();
+        for(let t=0;t<12;t++){state=SNN.step(w,state,drive);G.projectState(state,size/20)}
+        times.push((performance.now()-start)/12);
+      }
+      times.sort((a,b)=>a-b);
+      const p90=times[8]; // 90th percentile, nearest rank, of nine block means
+      report.push(size+' : '+fmt(p90,2)+' ms');
+      if(p90<=4)best=size;
+    }
+    if(epoch!==configEpoch)return;
+    if(best!==null){
+      nSelect.value=String(best);
+      configure(best,selectedFormat(),target);
+    }
+    capacityInfo.textContent=(best!==null?'Max retenu : '+best:'Budget dépassé partout ; réglages conservés')+' · budget 4 ms/pas, CPU hors dessin · '+report.join(' · ')+'.';
+  }catch{capacityInfo.textContent='La mesure locale a échoué. Les réglages précédents sont conservés.'}
+  finally{maxButton.disabled=false}
+};
+document.getElementById('capture-spikes').onclick=()=>{
+  if(shape||external){traceStatus.textContent='Efface la question ou quitte la télémétrie externe pour mesurer le SNN en direct.';return}
+  capture={weights:G.clone(W),target,mode,precision,frames:[],drives:[],initial:null,limit:Math.min(G.CAPTURE,Math.floor(614400/n)),
+    effects:{events:0,decisive:0,orphans:0},epoch:++captureEpoch,warmup:48};
+  traceStatus.textContent='Stabilisation : 48 pas, puis capture.';
+};
+const snnDecision=document.getElementById('snn-decision'),snnDecide=document.getElementById('snn-decide');
+async function runSnnAgent(online=false){
+  if(snnDecide.disabled)return;
+  const source=shape?shape.frames.map(frame=>G.projectState(frame,frame.length/80)):recentPolicy.slice();
+  const decision=G.routeAgent(source);
+  if(!decision){snnDecision.textContent='Pas assez de spikes observés : aucune action de l’agent.';return}
+  snnDecide.disabled=true;
+  const epoch=configEpoch, voteAt=policyEpoch;
+  const stale=()=>epoch!==configEpoch||voteAt!==policyEpoch||(online&&
+    (capture||shape||external||!document.getElementById('snn-autolive').checked));
+  snnDecision.textContent='Vote SNN : '+decision.action+' · '+decision.active+'/20 capacités actives. Vérification du réglage…';
+  try{
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(stale()){snnDecision.textContent='Décision annulée : question ou réglage modifié.';return}
+    const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+    const expanded=G.expand(base,decision.size/20);
+    const ref=target===null?expanded:G.retune(expanded,target)?.weights;
+    if(!ref){snnDecision.textContent='L’agent n’applique rien : rayon demandé non vérifiable.';return}
+    // The SNN selects resource class. Measured history ranks the recruited groups within that class.
+    const active=decision.activity.map((x,i)=>({x,i})).filter(v=>v.x>0);
+    const nextPrior=activityPrior.map((v,i)=>.7*v+.3*decision.activity[i]);
+    active.sort((a,b)=>(b.x+nextPrior[b.i])-(a.x+nextPrior[a.i])||a.i-b.i);
+    const working=Array(20).fill('INT4'), hot=Math.max(1,Math.ceil(active.length/3));
+    active.forEach(({i},k)=>{working[i]=k<hot?'FP16':k<2*hot?'FP8':'INT4';});
+    const lean=working.map((x,i)=>active.findIndex(v=>v.i===i)>=Math.ceil(hot/2)&&x==='FP16'?'FP8':x);
+    const list=[lean,working,working.map(x=>x==='INT4'?'FP8':'FP16')];
+    const drive=Uint32Array.from({length:decision.size},(_,i)=>i%17===0?365:145);
+    const seen=new Set();
+    let bands=null,check=null,worst=0;
+    for(const trial of list){
+      const key=trial.join(',');
+      if(seen.has(key))continue;
+      seen.add(key);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(stale()){snnDecision.textContent='Décision annulée : contexte modifié.';return;}
+      const candidate=G.assessMixed(ref,trial,SNN);
+      if(!candidate.ok)continue;
+      let state=SNN.state0(decision.size),slow=0;
+      for(let block=0;block<5;block++){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(stale()){snnDecision.textContent='Décision annulée : contexte modifié.';return;}
+        const start=performance.now();
+        for(let i=0;i<16;i++)state=SNN.step(candidate.effective,state,drive);
+        slow=Math.max(slow,(performance.now()-start)/16);
+      }
+      if(slow>4)continue;
+      bands=trial;check=candidate;worst=slow;break;
+    }
+    activityPrior.set(nextPrior);
+    if(!check){snnDecision.textContent='Vote SNN : '+decision.size+' neurones. Aucun profil ne passe les contrôles de fidélité et de temps.';return;}
+    if(n===decision.size&&precision==='mix-'+bands.join(',')){
+      snnDecision.textContent='Vote SNN stable : '+n+' neurones. Profil conservé sans réinitialisation.';
+      return;
+    }
+    const initialState=n===decision.size?activeSnn.state:null;
+    interruptCapture('configuration changée par une décision du SNN');
+    configEpoch++;
+    W=check.effective;n=decision.size;precision='mix-'+bands.join(',');
+    activeSnn=SNN.create(W,{onTick:recordSpike,initialState});snnBackend='JavaScript · '+n+' neurones';
+    nSelect.value=String(n);
+    recentPolicy.length=0;
+    refreshQuestionShape();refreshMatrix();showEngine();
+    if(worldUI)worldUI.invalidate('Poids mixtes modifiés. Réentraîne le prédicteur.');
+    const summary=['FP16','FP8','INT4'].map(x=>x+' : '+bands.filter(y=>y===x).length).join(' · ');
+    precisionInfo.textContent='Poids stockés par capacité : '+summary+' · '+W.payloadBytes+' octets utiles (poids seuls) · accumulation Q10.';
+    snnDecision.textContent='Vote SNN : '+decision.action+' ('+decision.active+'/20 capacités). Agent : '+n+' neurones appliqués. '+
+      'Désaccord sur les sondes : '+fmt(100*check.dis)+' % · CPU ≤'+fmt(worst,2)+' ms/pas sur le banc.';
+  }catch{if(!stale())snnDecision.textContent='L’agent n’a rien changé : vérification interrompue.'}
+  finally{snnDecide.disabled=false}
+}
+snnDecide.onclick=()=>void runSnnAgent();
+document.getElementById('export-spikes').onclick=()=>{
+  if(!trace)return;
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(trace)],{type:'application/json'}));
+  link.href=url;link.download='orbe-d2-trace.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+document.getElementById('learn-local').onchange=()=>showLearning();
+document.getElementById('reset-learning').onclick=()=>{
+  if(!model.revision||!window.confirm('Réinitialiser seulement les poids appris ? Les expériences restent.'))return;
+  const cleared=G.clearLearning(storage);
+  model=G.loadLearning(null);trainedThisQuestion=false;
+  configure(n,formatSetting,target);
+  showLearning(cleared?'Poids d’origine restaurés.':'Poids restaurés pour cette session seulement.');
+};
+if(model.revision)configure(n,formatSetting,target);else {refreshMatrix();showCounters();}
+showLearning();

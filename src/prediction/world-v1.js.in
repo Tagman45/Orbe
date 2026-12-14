@@ -1,0 +1,107 @@
+
+/* Minimal action-conditioned model of the Orbe simulator, not of the external world. */
+((host)=>{
+  'use strict';
+  const actions=@@modes.actions@@;
+  const names=@@modes.worldLabels@@;
+  const group=@@faces.legacyGroups@@;
+  const hubs=@@faces.hubs@@,F=11,T=@@network.windowSteps@@;
+  const waitTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const traceAges=()=>new Int8Array(20).fill(5);
+  function seedRng(seed){
+    let x=seed>>>0;
+    return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
+  }
+  function blank(n,snn){return {raw:snn.state0(n),ages:traceAges(),faces:Array(F).fill(0),mode:0,round:0}}
+  function observe(weights,env,action,snn,modes){
+    if(!Number.isInteger(action)||action<0||action>=actions.length)throw Error('action inconnue');
+    const n=snn.size(weights),copies=n/20,m=modes[actions[action]],hot=new Set(m[3]);
+    const drive=Uint32Array.from({length:n},(_,i)=>(hot.has(Math.floor(i/copies))?Math.round(155+m[0]*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5);
+    const counts=new Uint32Array(20),ages=env.ages.slice();
+    let raw=env.raw,cofires=0;
+    for(let i=0;i<T;i++){
+      raw=snn.step(weights,raw,drive);
+      const fired=new Uint8Array(20);
+      for(let j=0;j<n;j++){
+        const c=Math.floor(j/copies),s=raw[4*j+2];counts[c]+=s;if(s)fired[c]=1;
+      }
+      for(const j of hubs)ages[j]=Math.min(5,ages[j]+1);
+      if(hubs.some(j=>fired[j]&&hubs.some(k=>k!==j&&(fired[k]||ages[k]<=4))))cofires++;
+      for(const j of hubs)if(fired[j])ages[j]=0;
+    }
+    const faces=group.map(ids=>ids.reduce((sum,j)=>sum+counts[j],0)/(ids.length*T*copies));
+    faces.push(cofires/T);
+    return {raw,ages,faces,mode:action,round:env.round+1};
+  }
+  function episode(weights,seed,snn,modes){
+    const rng=seedRng(seed),n=snn.size(weights),rows=[];
+    let env=blank(n,snn);
+    for(let i=0;i<11;i++){
+      const next=Math.floor(rng()*actions.length);
+      const state=observe(weights,env,next,snn,modes);
+      if(i>=2)rows.push({state:env.faces,mode:env.mode,action:next,result:state.faces});
+      env=state;
+    }
+    return rows;
+  }
+  const input=(state,mode,action,blind)=>[1,...state,...actions.map((_,i)=>+(i===mode)),
+    ...(blind?[]:actions.map((_,i)=>+(i===action)))];
+  function train(rows,blind){
+    const dim=input(rows[0].state,0,0,blind).length;
+    const a=Array.from({length:dim},()=>new Float64Array(dim+F));
+    for(const row of rows){
+      const x=input(row.state,row.mode,row.action,blind);
+      for(let i=0;i<dim;i++)for(let j=0;j<dim+F;j++)a[i][j]+=x[i]*(j<dim?x[j]:row.result[j-dim]);
+    }
+    for(let i=0;i<dim;i++)a[i][i]+=.07; // regularized least squares
+    for(let i=0;i<dim;i++){
+      let p=i;
+      for(let j=i+1;j<dim;j++)if(Math.abs(a[j][i])>Math.abs(a[p][i]))p=j;
+      [a[i],a[p]]=[a[p],a[i]];
+      const scale=a[i][i];
+      if(!(Math.abs(scale)>1e-10))throw Error('ajustement mal conditionné');
+      for(let k=i;k<dim+F;k++)a[i][k]/=scale;
+      for(let j=0;j<dim;j++)if(j!==i){
+        const f=a[j][i];
+        for(let k=i;k<dim+F;k++)a[j][k]-=f*a[i][k];
+      }
+    }
+    return a.map(row=>Array.from(row.slice(dim)));
+  }
+  function predict(weights,state,mode,action,blind=false){
+    const x=input(state,mode,action,blind);
+    return Array.from({length:F},(_,j)=>Math.max(0,Math.min(1,weights.reduce((sum,row,i)=>sum+x[i]*row[j],0))));
+  }
+  const mae=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/F;
+  function fit(trainRows,testRows){
+    const weights=train(trainRows,false);
+    const blind=train(trainRows,true);
+    const metrics={model:0,blind:0,persist:0};
+    for(const r of testRows){
+      metrics.model+=mae(predict(weights,r.state,r.mode,r.action),r.result);
+      metrics.blind+=mae(predict(blind,r.state,r.mode,r.action,true),r.result);
+      metrics.persist+=mae(r.state,r.result);
+    }
+    for(const key of Object.keys(metrics))metrics[key]/=testRows.length;
+    return {weights,metrics,valid:metrics.model<Math.min(metrics.blind,metrics.persist)*.95,
+      trainRows:trainRows.length,testRows:testRows.length};
+  }
+  async function calibrate(w,snn,modes,stopped=()=>false){
+    const sets=[[],[]];
+    for(let k=0;k<36;k++){
+      if(stopped())return null;
+      const isTrain=k<24;
+      sets[isTrain?0:1].push(...episode(w,isTrain?k+1:1001+k-24,snn,modes));
+      if(snn.size(w)>=1280||k%3===2)await waitTurn();
+    }
+    return stopped()?null:fit(...sets);
+  }
+  function explain(p,observed){
+    const largest=observed.reduce((best,value,i)=>value>observed[best]?i:best,0);
+    const mismatch=observed.reduce((best,value,i)=>Math.abs(value-p[i])>Math.abs(observed[best]-p[best])?i:best,0);
+    const pc=n=>(100*n).toFixed(1).replace('.',',')+' %';
+    return (observed[largest]>0?'Face la plus active : F'+largest+' ('+pc(observed[largest])+').':'Aucune face n’a émis dans cette fenêtre.')+
+      ' Plus grand écart : F'+mismatch+' ('+pc(p[mismatch])+' prédit, '+pc(observed[mismatch])+' observé).';
+  }
+  host.GenesisWorld=Object.freeze({actions,names,blank,observe,episode,predict,fit,calibrate,mae,explain,T});
+})(globalThis);

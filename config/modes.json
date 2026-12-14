@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "profiles": {
+    "idle": [
+      0.1,
+      0.9,
+      0.05,
+      [
+        2,
+        19
+      ]
+    ],
+    "listen": [
+      0.65,
+      0.55,
+      0.2,
+      [
+        0,
+        6,
+        10
+      ]
+    ],
+    "prefill": [
+      0.95,
+      0.45,
+      0.3,
+      [
+        0,
+        6,
+        10,
+        15
+      ]
+    ],
+    "think": [
+      0.85,
+      0.65,
+      0.65,
+      [
+        1,
+        9,
+        12,
+        13,
+        16,
+        17
+      ]
+    ],
+    "generate": [
+      0.85,
+      0.85,
+      0.25,
+      [
+        5,
+        6,
+        7,
+        11,
+        12
+      ]
+    ],
+    "memory": [
+      0.6,
+      0.8,
+      0.15,
+      [
+        10,
+        12,
+        16
+      ]
+    ],
+    "uncertain": [
+      0.9,
+      0.2,
+      0.9,
+      [
+        9,
+        14,
+        15,
+        17
+      ]
+    ],
+    "tool": [
+      0.75,
+      0.6,
+      0.35,
+      [
+        5,
+        6,
+        11,
+        12
+      ]
+    ]
+  },
+  "labels": {
+    "idle": "Repos",
+    "listen": "Ecoute",
+    "prefill": "Analyse",
+    "think": "Raisonnement",
+    "generate": "Generation",
+    "memory": "Memoire",
+    "uncertain": "Incertitude",
+    "tool": "Outils"
+  },
+  "worldLabels": [
+    "Repos",
+    "Écoute",
+    "Analyse",
+    "Raisonnement",
+    "Génération",
+    "Mémoire",
+    "Incertitude",
+    "Outils"
+  ]
+}

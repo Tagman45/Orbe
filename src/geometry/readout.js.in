@@ -1,0 +1,19 @@
+
+
+
+/* Readout v2: 11 disjoint groups, legacy coactivity preserved separately. */
+(function(host){
+ 'use strict';
+ const groups=Object.freeze(@@faces.groups@@.map(a=>Object.freeze(a)));
+ function measure(frames,copies){
+   if(!Number.isSafeInteger(copies)||copies<1||!frames.length)throw Error('invalid spike window');
+   const count=Array(20).fill(0);
+   for(const frame of frames){
+     if(frame.length===80){for(let i=0;i<20;i++){const x=Math.round(frame[4*i+2]*copies);if(!Number.isFinite(x)||x<0||x>copies)throw Error('invalid projected spike count');count[i]+=x;}}
+     else if(frame.length===80*copies){for(let i=0;i<20;i++)for(let j=0;j<copies;j++){const x=frame[4*(i*copies+j)+2];if(x!==0&&x!==1)throw Error('invalid spike');count[i]+=x;}}
+     else throw Error('invalid spike frame size');
+   }
+   return groups.map(ids=>ids.reduce((sum,i)=>sum+count[i],0)/(ids.length*frames.length*copies));
+ }
+ host.GenesisFaceReadout=Object.freeze({groups,measure});
+})(globalThis);
