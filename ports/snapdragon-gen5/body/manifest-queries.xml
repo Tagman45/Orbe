@@ -1,0 +1,10 @@
+<!-- Merge only the queries element into the host application's manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.google.android.aicore"/>
+        <package android:name="com.oplus.aiunit"/>
+        <package android:name="com.coloros.translate"/>
+        <package android:name="com.coloros.ocrscanner"/>
+        <package android:name="com.oplus.linker"/>
+    </queries>
+</manifest>
