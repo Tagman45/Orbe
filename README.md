@@ -87,3 +87,5 @@ Dans le laboratoire, **Adapter en direct après un vote stable** active l’adap
 ## Barre de menus, zoom et autoportrait
 
 La vue principale garde le compteur, le zoom et la question avec son résultat mesuré. Les menus **Vue · Réseau · Prédiction · Mémoire** regroupent les autres réglages. Le zoom de 75 à 300 % ne change ni les spikes, ni le choix du SNN. Le noyau est un volume de 11 zones, construit en 3D puis projeté dans Canvas ; il ne s’agit pas d’un moteur WebGL. Dans **Prédiction**, entraîne le modèle puis sélectionne **Prédire et mesurer** pour obtenir les deux colonnes en une fois. Le texte de question stimule le réseau, qui montre sa réaction mais ne répond pas encore au sens comme un LLM.
+
+Sur petit écran, la scène garde toute la largeur. Le compteur se superpose dans le coin ; le zoom présente une seule valeur et un bouton de remise à zéro. La question précède le panneau de réponse.

@@ -6,7 +6,7 @@ const parts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
 assert.equal(parts.length,2);
 for(const p of parts)new Function(p[1]);
 const stage=html.slice(html.indexOf('id="orbe-title"'),html.indexOf('</section>',html.indexOf('id="orbe-title"')));
-assert(stage.indexOf('id="orbe-voice"')<stage.indexOf('id="question-form"'));
+assert(stage.indexOf('id="question-form"')<stage.indexOf('id="orbe-voice"'));
 assert(!/id="(capture-spikes|snn-decide|world-train)"/.test(stage));
 const ctx={setTimeout,clearTimeout};runInNewContext(parts[0][1],ctx);
 const {GenesisExperience:E,GenesisSNN:S,GenesisDiagnostics:G}=ctx;
