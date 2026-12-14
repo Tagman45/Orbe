@@ -14,7 +14,7 @@ function report(){
 }
 function replayScore(weights,frames){
  let state=SNN.state0(20),err=0;for(let t=0;t<frames.length;t++){
-  const prev=t?frames[t-1]:Array(20).fill(0);const drive=Uint32Array.from(prev,x=>Math.round(110+220*x));
+  const prev=t?frames[t-1]:Array(20).fill(0);const drive=Uint32Array.from(prev,x=>GenesisAdaptive.replayDrive(x));
   state=SNN.step(weights,state,drive);const got=GenesisAdaptive.groups(state);err+=got.reduce((a,x,i)=>a+Math.abs(x-frames[t][i]),0)/20;
  }return err/frames.length;
 }
@@ -30,13 +30,13 @@ function consolidate(e){
   const before=replayScore(old,e.frames),after=replayScore(next,e.frames),radius=G.radius(next),rate0=safetyProbe(old),rate1=safetyProbe(next);
   const useful=after<before-1e-6;
   const protectedTraces=ctl.queue.filter(x=>x.id!==e.id&&x.status==='accepted'&&x.sign===1);
-  const retained=protectedTraces.every(x=>replayScore(next,x.frames)<=replayScore(old,x.frames)+.02);
+  const retained=protectedTraces.every(x=>replayScore(next,x.frames)<=Math.min(replayScore(old,x.frames),Number.isFinite(x.acceptedScore)?x.acceptedScore:Infinity)+.02);
   const detail='MAE '+fixed(before)+' → '+fixed(after)+' · rho '+fixed(radius)+' · activite sonde '+fixed(rate0)+' → '+fixed(rate1);
   if(!useful||!retained||!Number.isFinite(radius)||radius>Math.max(1.25,G.radius(old))||Math.abs(rate1-rate0)>.05||rate1>.35){ctl.finish(e,false,'Candidat refuse. '+detail);return;}
   const previous=model;
   if(!G.saveLearning(storage,change.model)){ctl.finish(e,false,'Poids non modifies : stockage indisponible.');return;}
   try{model=change.model;configure(n,formatSetting,target);}catch(err){model=previous;const rollback=G.saveLearning(storage,previous);try{configure(n,formatSetting,target);}catch{}throw Error('Echec application; restauration stockage '+rollback+' : '+err);}
-  showLearning('Consolidation experimentale locale.');ctl.finish(e,true,'Candidat applique (objectif de rejeu, pas memoire semantique). '+detail);
+  showLearning('Consolidation experimentale locale.');ctl.finish(e,true,'Candidat applique (objectif de rejeu, pas memoire semantique). '+detail,after);
  }catch(e2){ctl.finish(e,false,'Consolidation interrompue : '+String(e2?.message||e2));}
 }
 function observe(state){if(!enabled())return;ctl.observe(state,mode);if(!settling&&n===20&&target===null&&precision==='q10'&&!el('snn-decide').disabled){const e=ctl.claim();if(e){settling=true;setTimeout(()=>{try{consolidate(e);}finally{settling=false;report();}},0);}}}
