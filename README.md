@@ -11,6 +11,12 @@
 
 **[Ouvrir la version stable](https://tagman45.github.io/Orbe/)** · **[Essayer la préversion adaptative](https://tagman45.github.io/Orbe/versions/genesis-adaptive-20261214/)** · [Rapport technique et résultats](reports/ORBE_ADAPTIVE_PILOT_2026-12-14.md)
 
+## Recherche v3 (isolée, non activée)
+
+[Audit croisé, preuves et plan v3](reports/ORBE_PLAN_V3_NON_REGRESSION_2026-12-14.md) · [Banc de reconstruction](reports/ORBE_V3_BENCH_2026-12-14.json) · [Checklist Safari physique](reports/ORBE_SAFARI_DEVICE_CHECKLIST_2026-12-14.md).
+
+La version v2 conserve ses onze groupes et ses taux bruts. La recherche v3 teste des scores distribués et une position dans un hendécaèdre fixe. Les scores ne sont pas des taux neuronaux. La projection 3D reste trop centrale et perd de l'information ; elle n'est pas activée. Aucun gain cognitif n'est revendiqué.
+
 ## Architecture
 
 ![Chaîne modulaire](assets/genesis-modular.svg)
@@ -94,7 +100,7 @@ Le pilote consolide les poids uniquement avec 20 neurones, Q10 et le rayon d’o
 | Banc déterministe, 2 400 pas | Activité moyenne 6,4604 % → 7,6979 % ; pic 40 % inchangé |
 | Bursts et motivation sur ce banc | 96 franchissements observés et 96 stimulations programmées par configuration |
 | WebLLM | Syntaxe et repli sans GPU contrôlés ; aucune génération réelle validée |
-| CI navigateurs, base aeac24a | Chromium et WebKit réussis ; [preuve](https://github.com/Tagman45/Orbe/actions/runs/49274591556) |
+| CI navigateurs | Base aeac24a : Chromium et WebKit réussis. Base 3eb94c8 : contrats et Chromium réussis, WebKit bloqué avant test par HTTP 403. [Journaux](https://github.com/Tagman45/Orbe/actions/runs/49279829587) |
 | GitHub Pages | Déploiement du pilote confirmé |
 
 Les configurations 20, 80 et 320 du banc utilisent des répliques identiques. Elles ne constituent pas trois preuves indépendantes. La criticité, la réduction de l’oubli catastrophique et une amélioration cognitive ne sont pas démontrées.

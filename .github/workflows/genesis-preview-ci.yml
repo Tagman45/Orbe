@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'src/**'
+      - 'research/**'
       - 'config/**'
       - 'scripts/**'
       - 'tests/**'
@@ -29,10 +30,14 @@ jobs:
       - run: node tests/orbe-eleven-faces.cjs
       - run: node tests/hendecahedron.cjs
       - run: node tests/readout-invariants.cjs
+      - run: node tests/distributed-readout-v3.cjs
       - run: node tests/orbe-drive.mjs
       - run: node tests/orbe-self-expression.mjs
   browser:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.1-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +49,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --prefix .genesis-ci --no-save --package-lock=false playwright@1.55.1
-      - run: .genesis-ci/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/genesis-preview-browser.cjs
         env:
           GENESIS_BROWSER: ${{ matrix.browser }}
