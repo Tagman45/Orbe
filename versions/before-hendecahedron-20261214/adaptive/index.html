@@ -1,0 +1,1492 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>GENESIS — Préversion adaptative</title><style> *{box-sizing:border-box}body{margin:0;background:#010309;color:#c5d8e6;font:14px system-ui;display:grid;min-height:100vh;min-height:100dvh;place-items:center}main{width:min(100%,850px);padding:12px}canvas{width:100%;height:min(75vh,650px);height:min(75dvh,650px);display:block;touch-action:none}nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}button{background:#101b28;color:#bcd3e9;border:1px solid #293d50;border-radius:7px;padding:8px 12px;cursor:pointer}button.active{background:#22475a;border-color:#00b5d8}label,footer{display:block;text-align:center;margin:12px;color:#8da6b8}input{vertical-align:middle}body.clean main{width:100%;padding:0}body.clean canvas{height:100vh;height:100dvh}body.clean nav,body.clean label,body.clean footer{display:none}.question-box{display:grid;grid-template-columns:1fr auto;gap:6px;margin:6px 0}.question-box label{grid-column:1/-1;text-align:left;margin:0;font-weight:600}.question-box input,.experience-box input{min-width:0;background:#111b26;border:1px solid #293d50;border-radius:7px;padding:8px;color:#e5f5ff;font:16px system-ui}.question-info{grid-column:1/-1;color:#9eb9cc;min-height:1.2em}.experience-box{margin:8px 0;color:#9eb9cc}.experience-box summary{cursor:pointer}.experience-box p{margin:6px 0}.experience-box input{width:100%;margin-bottom:5px}.experience-box li{margin:5px 0;overflow-wrap:anywhere}.experience-box ul{padding-left:22px}.save-row{display:flex;flex-wrap:wrap;gap:5px}#leave-clean{display:none;position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));top:12px;top:max(12px,env(safe-area-inset-top));z-index:2}body.clean .question-box,body.clean .experience-box{display:none}body.clean #leave-clean{display:block}.diag{margin:8px 0;color:#9eb9cc}.diag summary{cursor:pointer}.diag-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.diag-row label{display:inline;margin:0}body.clean .diag{display:none}select{font-size:16px;max-width:100%;background:#101b28;color:#d9edf9;border:1px solid #293d50;border-radius:6px;padding:4px}canvas{touch-action:pan-y}body.clean canvas{touch-action:none}.jump-settings{color:#a7eaff;display:inline-block;font-size:13px;padding:6px 2px}body.clean .jump-settings{display:none}@media(max-width:600px){body{place-items:start center}main{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}canvas{height:clamp(220px,46vh,460px);height:clamp(220px,46svh,460px)}body.clean canvas{height:100dvh}.diag-row button,.save-row button{min-height:44px}}.world-box{margin:8px 0;color:#9eb9cc;scroll-margin-top:12px}.world-box summary{cursor:pointer}.world-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.world-controls label{margin:0}.world-readout{font-size:.92em;list-style:none;padding:0}.world-readout li{display:grid;grid-template-columns:2.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:7px 0}.world-readout meter{width:100%;height:.65em}.world-readout span{display:block;color:#9eb9cc}.world-readout strong{color:#e5f5ff}body.clean .world-box{display:none}@media(max-width:600px){.world-controls button{min-height:44px}}
+.orbe-stage{display:grid;gap:8px}.orbe-stage h1{font-size:clamp(1.3rem,4vw,2rem);margin:0;color:#e5f5ff}.orbe-stage p{margin:0}.orbe-kicker{color:#a7eaff;font-size:.85rem}.orbe-voice{padding:10px 12px;border:1px solid #293d50;border-radius:12px;background:#0a1422;overflow-wrap:anywhere;min-height:4rem}.orbe-voice[data-speaking="true"]{border-color:#52bbce}.orbe-voice strong{display:block;color:#a7eaff;margin-bottom:3px}.orbe-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.orbe-actions button,.question-box button{min-height:44px}.orbe-lab{border-top:1px solid #293d50;margin-top:12px;padding-top:10px}.orbe-lab>summary{cursor:pointer;padding:9px 0;color:#b9daef}canvas{height:clamp(220px,48dvh,520px)}@media(max-width:600px){canvas{height:clamp(165px,32svh,340px)}.question-box{grid-template-columns:minmax(0,1fr) auto}}body.clean .orbe-stage> :not(canvas),body.clean .orbe-actions,body.clean .orbe-lab{display:none}body.clean canvas{height:100dvh}.orbe-scene{display:grid;grid-template-columns:minmax(0,1fr) clamp(86px,22%,150px);gap:8px;align-items:start}.orbe-stats{margin:0;padding:8px;border:1px solid #293d50;border-radius:10px;background:#0a1422}.orbe-stats dt{color:#a7c7d9;font-size:.74rem;line-height:1.2}.orbe-stats dd{margin:3px 0 9px;color:#e5f5ff;font-size:clamp(.95rem,3vw,1.35rem);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.orbe-stats dd:last-child{margin-bottom:0;font-size:.74rem;font-weight:500}body.clean .orbe-stage>.orbe-scene{display:block}body.clean .orbe-stats{display:none}.orbe-menu{justify-content:flex-start;gap:6px;margin:12px 0}.orbe-menu button,.zoom-bar button{min-height:44px}.orbe-menu button[aria-expanded=true]{border-color:#52bbce;color:#e5f5ff}.orbe-menu-panel{background:#07101a;border:1px solid #293d50;border-radius:10px;padding:8px;min-width:0}.zoom-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px}.zoom-bar label{margin:0;text-align:left}.zoom-bar input{width:min(35vw,144px)}.zoom-bar button{padding:4px 12px}.question-result{grid-column:1/-1;color:#c5e1f4;font-size:.88rem;margin:0}.orbe-stage #question-info{margin-top:2px}canvas{touch-action:pan-y pinch-zoom}.orbe-menu[hidden],.orbe-menu-panel[hidden],.question-result[hidden]{display:none}body.clean .orbe-menu,body.clean .orbe-menu-panel{display:none}
+.orbe-voice #question-info,.orbe-voice #question-result{margin-top:5px}
+.orbe-voice:not([data-view="replay"]) #question-info{display:none}
+.zoom-bar{display:grid;grid-template-columns:max-content 44px minmax(0,1fr) 44px 4ch 44px;gap:6px;max-width:460px;margin:0}
+.zoom-bar input{width:100%;min-width:0;margin:0}.zoom-bar button{min-width:44px;padding:4px 0}.zoom-bar output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.orbe-voice{min-height:0}.orbe-actions[hidden]{display:none}
+@media(max-width:600px){
+  .orbe-stage{gap:7px}.orbe-stage header{padding-bottom:2px}
+  .orbe-scene{display:block;position:relative}
+  .orbe-scene canvas{height:clamp(192px,34svh,320px)}
+  .orbe-stats{position:absolute;inset:5px 5px auto auto;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:3px 7px;background:#07101de8;padding:5px 7px;border-radius:8px;pointer-events:none}
+  .orbe-stats dt,.orbe-stats dd,.orbe-stats dd:last-child{font-size:.72rem;margin:0;white-space:nowrap}
+  .orbe-stats dd{text-align:right}
+  .zoom-bar{max-width:none;grid-template-columns:44px minmax(0,1fr) 44px 4.5ch 44px;gap:5px;align-items:center}
+  .zoom-bar label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .orbe-voice{padding:7px 9px;border-radius:9px;font-size:.86rem}
+  .orbe-voice strong{margin-bottom:2px}
+  .question-box{margin:0}.question-box label{color:#c6dbea}
+  .orbe-menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0}
+  .orbe-menu button{padding:6px 2px;font-size:.82rem}
+  body.clean .orbe-scene canvas{height:100dvh}
+}
+#edu-inspector{margin:12px 0;padding:12px;border:1px solid #345469;border-radius:12px;background:#0a1422;color:#cce5f4}#edu-inspector h2{font-size:1rem;margin:0 0 8px}#edu-inspector p{margin:8px 0;overflow-wrap:anywhere}#edu-inspector button{margin:3px;min-height:40px}#edu-inspector meter{width:100%}#edu-inspector details{margin-top:8px}#edu-inspector select{max-width:100%}#edu-inspector pre{white-space:pre-wrap;overflow-wrap:anywhere}#edu-inspector [hidden]{display:none}/* Mobile-first experimental layout; reference canvas remains independent. */
+#edu-inspector>summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center}
+#edu-inspector:not([open]){padding-top:0;padding-bottom:0}
+#cycle-status,#llm-output,#llm-metrics{white-space:pre-wrap;overflow-wrap:anywhere}
+#cycle-badge{min-height:44px;max-width:100%;text-align:left}
+#orbe-panel-4 button,#orbe-panel-5 button{min-height:44px}
+body.clean #edu-inspector,body.clean #cycle-badge{display:none}
+@media(max-width:600px){
+ main{padding-left:8px;padding-right:8px}
+ .orbe-scene canvas{height:clamp(320px,52svh,490px)}
+ .orbe-menu{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0}
+ .orbe-menu button{min-height:44px;font-size:.88rem}
+ .orbe-stage header h1{font-size:1.2rem}
+ .orbe-stage header{display:flex;justify-content:space-between;align-items:center}
+ .orbe-stage header p{font-size:.72rem}
+ body.clean .orbe-scene canvas{height:100dvh}
+}
+
+/* Orbe first: the controls live in one on-demand bottom drawer. */
+main{width:min(100%,850px);min-width:0}
+.orbe-stage{gap:7px}
+.orbe-stage>header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.orbe-brand{display:flex;align-items:baseline;gap:9px;min-width:0}
+.orbe-brand h1{order:-1}
+.orbe-brand .orbe-kicker{font-size:.77rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orbe-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.orbe-quick button{min-height:44px;padding:6px 3px;font-size:.86rem}
+.orbe-quick button[aria-expanded=true]{border-color:#52bbce;color:#e5f5ff}
+.orbe-voice{cursor:pointer;min-width:0}
+.orbe-voice:not([data-view="replay"]) #orbe-voice-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.orbe-voice strong{font-size:.8rem;margin:0 0 2px}
+#orbe-drawer[hidden],#edu-inspector[hidden]{display:none!important}
+#orbe-drawer{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,850px);max-height:76vh;max-height:76dvh;overflow:auto;overscroll-behavior:contain;scroll-padding-top:56px;padding:0 12px max(16px,env(safe-area-inset-bottom,0px));border:1px solid #345469;border-bottom:0;border-radius:16px 16px 0 0;background:#091320;box-shadow:0 -16px 48px #000b}
+.orbe-drawer-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;background:#091320;border-bottom:1px solid #293d50}
+.orbe-drawer-head h2{font-size:1rem;margin:0}
+.orbe-drawer-head button{min-height:44px;min-width:44px}
+#orbe-drawer .orbe-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+#orbe-drawer .orbe-menu button{padding:5px 2px;font-size:.84rem;min-height:44px}
+#orbe-drawer .orbe-menu-panel{margin:0 0 6px}
+#orbe-drawer .zoom-bar{margin:8px 0 12px}
+#edu-inspector{margin:8px 0;padding:8px}
+#edu-inspector>summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center}
+#edu-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#edu-tabs button{margin:0;padding:5px 2px;min-height:44px;font-size:.82rem}
+#edu-tabs button[aria-pressed=true]{border-color:#52bbce;color:#e5f5ff;background:#183245}
+#cycle-badge{min-height:44px;max-width:48%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;padding:5px 8px}
+.orbe-version-link{font-size:.78rem;color:#a7eaff;text-decoration:none;padding:10px 0}
+body.clean #orbe-drawer,body.clean .orbe-quick{display:none!important}
+@media(max-width:600px){
+ body{place-items:start center}
+ main{padding: max(6px,env(safe-area-inset-top,0px)) 8px max(8px,env(safe-area-inset-bottom,0px));}
+ .orbe-stage{gap:6px}
+ .orbe-stage>header{min-height:32px;padding:0}
+ .orbe-brand h1{font-size:1.22rem}
+ .orbe-brand .orbe-kicker{font-size:.72rem}
+ .orbe-scene{position:relative;display:block}
+ .orbe-scene canvas{height:clamp(280px,calc(100vh - 196px),740px);height:clamp(280px,calc(100svh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),740px)}
+ .orbe-stats{inset:5px 5px auto auto;gap:3px 6px;padding:5px 6px}
+ .orbe-stats dt,.orbe-stats dd,.orbe-stats dd:last-child{font-size:.7rem}
+ .question-box label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .question-box input,.question-box button{min-height:44px}
+ .question-box{margin:0;gap:6px}
+ .orbe-voice{padding:5px 8px;font-size:.8rem;border-radius:8px}
+ .orbe-actions{margin:3px 0}
+ #orbe-drawer .zoom-bar{grid-template-columns:44px minmax(0,1fr) 44px 4.5ch 44px}
+ body.clean .orbe-scene canvas{height:100vh;height:100dvh}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .orbe-scene canvas{height:clamp(180px,64svh,360px)}
+ body.clean .orbe-scene canvas{height:100dvh}
+}
+</style></head><body><main><section class="orbe-stage" aria-labelledby="orbe-title"><header><div class="orbe-brand"><p class="orbe-kicker">GENESIS · préversion expérimentale</p><h1 id="orbe-title">Orbe</h1></div><button id="cycle-badge" type="button">Cycle inactif</button></header><div class="orbe-scene"><canvas id="cv" aria-label="Autoportrait du réseau neuronal, en 11 zones"></canvas><dl class="orbe-stats" aria-label="Activité des neurones"><dt>Neurones SNN</dt><dd id="stat-neurons">20</dd><dt id="stat-fired-label">Actifs (12 pas)</dt><dd id="stat-fired">—</dd><dt>Vue</dt><dd id="stat-source">Direct</dd></dl></div><form id="question-form" class="question-box"><label for="question">Parle à l’Orbe</label><input id="question" type="text" maxlength="240" autocomplete="off" placeholder="Ex. Pourquoi une étoile brille ?"><button type="submit">Envoyer</button></form><div class="orbe-voice" id="orbe-voice" data-view="direct"><strong id="orbe-voice-state">En observation</strong><p id="orbe-voice-text" role="status" aria-atomic="true">L’Orbe attend un signal stable avant de s’exprimer.</p><div id="question-info" class="question-info" role="status">Le noyau montre les impulsions du réseau.</div><p class="question-result" id="question-result" hidden></p></div><nav class="orbe-quick" aria-label="Commandes rapides"><button type="button" id="orbe-activity" aria-controls="orbe-drawer" aria-expanded="false">Activité</button><button type="button" id="orbe-functions" aria-controls="orbe-drawer" aria-expanded="false">Fonctions</button><button type="button" id="orbe-full">Plein écran</button></nav></section><div class="orbe-actions" id="orbe-replay-actions" hidden><button type="button" id="back-live" hidden>Revenir au direct</button></div><aside id="orbe-drawer" aria-labelledby="orbe-drawer-title" hidden><div class="orbe-drawer-head"><h2 id="orbe-drawer-title">Fonctions GENESIS</h2><button type="button" id="drawer-close" aria-label="Fermer les fonctions">Fermer ×</button></div><nav class="orbe-menu" aria-label="Options d’Orbe"><button type="button" id="orbe-inspect-menu" aria-controls="edu-inspector" aria-expanded="false">Inspecteur</button><button type="button" id="orbe-menu-0" aria-expanded="false" aria-controls="orbe-panel-0">Vue</button><button type="button" id="orbe-menu-1" aria-expanded="false" aria-controls="orbe-panel-1">Réseau</button><button type="button" id="orbe-menu-2" aria-expanded="false" aria-controls="orbe-panel-2">Prédiction</button><button type="button" id="orbe-menu-3" aria-expanded="false" aria-controls="orbe-panel-3">Mémoire</button><button type="button" id="orbe-menu-4" aria-expanded="false" aria-controls="orbe-panel-4">Cycle / bursts</button><button type="button" id="orbe-menu-5" aria-expanded="false" aria-controls="orbe-panel-5">LLM local</button></nav><details id="edu-inspector" aria-label="Inspecteur pédagogique" hidden><summary>Comprendre le réseau · inspecteur</summary><div id="edu-tabs"></div><p id="edu-source"></p><div id="edu-data"></div><details><summary>Calcul, interprétation et limites</summary><p id="edu-method"></p></details><details><summary>Historique des observations</summary><pre id="edu-history"></pre></details></details><section class="orbe-menu-panel" id="orbe-panel-0" aria-labelledby="orbe-menu-0" hidden><div class="zoom-bar" aria-label="Zoom de l’Orbe"><label for="orbe-zoom">Zoom</label><button type="button" id="zoom-out" aria-label="Réduire le zoom">−</button><input id="orbe-zoom" type="range" min="0.75" max="3" step="0.05" value="1"><button type="button" id="zoom-in" aria-label="Agrandir l’Orbe">+</button><output id="zoom-value" for="orbe-zoom">100 %</output><button type="button" id="zoom-reset" aria-label="Réinitialiser le zoom à 100 %" title="Réinitialiser le zoom">↺</button></div><button type="button" id="clean">Orbe seul</button><nav id="controls"></nav><label>Taille et dynamique <input id="intensity" type="range" min="0.5" max="2.2" step="0.1" value="1.3"> <output id="val">1.3</output></label><footer id="status">Simulation locale — aucune connexion au LLM</footer></section><section class="orbe-menu-panel" id="orbe-panel-1" aria-labelledby="orbe-menu-1" hidden><details class="diag" id="diagnostics"><summary>Poids et spikes · <span id="alpha-badge">α_w —</span></summary><div class="diag-row"><label for="rho-target">Rayon spectral cible ρ(W)</label><input id="rho-target" type="range" min="0.60" max="1.50" step="0.01" value="1.04"><output id="rho-value" for="rho-target">1,04</output><button type="button" id="apply-rho">Appliquer</button><button type="button" id="reset-rho">Poids d’origine</button></div><div class="diag-row"><label for="neuron-count">Neurones</label><select id="neuron-count"><option value="20">20</option><option value="80">80 · 4 par capacité</option><option value="100">100</option><option value="160">160</option><option value="200">200</option><option value="300">300</option><option value="320">320</option><option value="640">640</option><option value="1280">1 280</option><option value="2560">2 560</option><option value="5120">5 120</option></select><label for="weight-format">Poids</label><select id="weight-format"><option value="q10">Q10 original</option><option value="auto">Auto</option><option value="8">INT8</option><option value="4">INT4</option><option value="2">INT2</option></select><button type="button" id="apply-architecture">Appliquer réseau</button><button type="button" id="max-neurons">Max mesuré</button></div><p id="capacity-info" role="status"></p><p id="matrix-info"></p><p id="precision-info"></p><div class="diag-row"><button type="button" id="capture-spikes">Capturer 240 pas</button><button type="button" id="export-spikes" disabled>Exporter JSON</button></div><p id="trace-status" role="status">Mesure sur le SNN en direct, sans question ni télémétrie externe.</p></details><details class="diag" id="agent-box"><summary>Agent piloté par le SNN</summary><p>Le SNN vote à partir de ses spikes. L’agent ne fait qu’exécuter un réglage local après les garde-fous.</p><div class="diag-row"><button type="button" id="snn-decide">Demander une décision au SNN</button><label for="snn-auto"><input type="checkbox" id="snn-auto"> Ajuster après une question ou une capture</label></div><label for="snn-autolive"><input type="checkbox" id="snn-autolive"> Adapter en direct après un vote stable</label><p id="snn-decision" role="status">En attente d’activité observée.</p></details></section><section class="orbe-menu-panel" id="orbe-panel-2" aria-labelledby="orbe-menu-2" hidden><details class="world-box" id="world-lab"><summary>Modèle prédictif · laboratoire</summary><p>Le modèle apprend sur le simulateur. Il prédit les faces sur la prochaine demi-seconde simulée, pas le sens de ta question.</p><div class="world-controls"><button type="button" id="world-train">Entraîner le prédicteur</button><button type="button" id="world-reset">Repartir de zéro</button></div><div class="world-controls"><label for="world-action">Action</label><select id="world-action"></select><button type="button" id="world-predict" disabled>Prédire</button><button type="button" id="world-observe" disabled>Observer le SNN</button><button type="button" id="world-compare" disabled>Prédire et mesurer</button></div><p id="world-score" role="status">Prédicteur non entraîné.</p><p id="world-state">État du labo : repos.</p><p id="world-explanation" role="status"></p><ul id="world-readout" class="world-readout" aria-label="Valeurs prédites et observées par face"></ul></details></section><section class="orbe-menu-panel" id="orbe-panel-3" aria-labelledby="orbe-menu-3" hidden><details class="experience-box" id="experience-box"><summary>Mémoire d’expérience</summary><p>Enregistre seulement les expériences que tu choisis, dans ce navigateur.</p><input id="experience-note" type="text" maxlength="240" aria-label="Note d’expérience facultative" placeholder="Ex. Le schéma à deux pôles m’a aidé"><div class="save-row"><button type="button" id="remember-good">Ça m’a aidé</button><button type="button" id="remember-review">À revoir</button><button type="button" id="forget-memory">Effacer les expériences</button></div><p id="experience-status" role="status"></p><label for="learn-local"><input id="learn-local" type="checkbox"> Apprendre de mes retours</label><p id="learning-status" role="status">Apprentissage désactivé.</p><button id="reset-learning" type="button">Réinitialiser les poids appris</button><ul id="memory-matches" aria-label="Expériences liées"></ul></details></section><section class="orbe-menu-panel" id="orbe-panel-4" aria-labelledby="orbe-menu-4" hidden>
+<h2>Cycle circadien expérimental</h2><label><input id="cycle-enable" type="checkbox"> Activer le contrôle adaptatif</label>
+<label for="cycle-mode">Phase</label><select id="cycle-mode"><option value="auto">Automatique · heure locale</option><option value="demo">Cycle accéléré · 220 s</option><option value="wake">Éveil</option><option value="sort">Sommeil léger</option><option value="nrem">Sommeil profond</option><option value="rem">Sommeil paradoxal</option><option value="check">Réveil</option></select>
+<p>Les pics collectifs observés sont distincts des stimulations motivées. La pente m₁ décrit les spikes ; elle ne prouve pas une transition critique.</p>
+<p>Avec « Apprendre de mes retours », les traces approuvées rejoignent la file de rejeu. Les poids candidats sont contrôlés en mode 20 neurones Q10, rayon d’origine. Les expériences textuelles restent séparées.</p>
+<button type="button" id="cycle-direct">Reprendre le direct</button><button type="button" id="cycle-clear">Effacer la file de rejeu</button>
+<pre id="cycle-status" role="status"></pre><p>Le navigateur doit exécuter la page pour apprendre. Aucune consolidation fictive pendant la suspension.</p></section>
+<section class="orbe-menu-panel" id="orbe-panel-5" aria-labelledby="orbe-menu-5" hidden>
+<h2>Langage local · WebGPU expérimental</h2><p>Qwen2.5 0,5B Q4F16, contexte 512, sortie 64 tokens. Le téléchargement est volontaire ; le navigateur peut refuser le modèle ou le fermer par manque de mémoire. Le réseau SNN reste autonome.</p>
+<button type="button" id="llm-load">Charger le modèle</button><button type="button" id="llm-answer" disabled>Répondre à la question</button><button type="button" id="llm-unload" disabled>Arrêter et décharger</button>
+<p id="llm-status" role="status">Non chargé.</p><pre id="llm-output" aria-live="polite"></pre><p id="llm-metrics"></p><p>Le code WebLLM et les poids proviennent de services distants ; l’inférence est locale. Le LLM ne modifie ni les poids SNN, ni ses mesures.</p></section></aside><button id="leave-clean" type="button">Afficher les contrôles</button></main><script id="snn-runtime">
+/* GENESIS: fixed-point adaptive LIF. JS is the reference; WebGPU is optional. */
+((host) => {
+  'use strict';
+  const N=20, STRIDE=4, Q=1024, SIZE=N*STRIDE*4, STEP=1/24;
+  const state0=(n=N)=>new Uint32Array(n*STRIDE);
+  const size=w=>w.n??Math.sqrt(w.length);
+  const matrix=(edges, weights)=>{
+    const m=new Uint32Array(N*N);
+    edges.forEach(([i,j])=>{if(i!==j)m[j*N+i]=Math.round(30+weights[i]*240)});
+    return m;
+  };
+  // State per node: voltage, adaptive threshold increment, spike, visual trace.
+  function step(input, prev, drive, next=state0(drive.length)) {
+    const n=drive.length;
+    for(let i=0;i<n;i++){
+      const j=i*STRIDE;
+      let recurrent=0;
+      if(input.row){
+        if(input.read){
+          const group=Math.floor(i/input.copies);
+          for(let k=input.row[i];k<input.row[i+1];k++)if(prev[input.src[k]*STRIDE+2])recurrent+=input.read(group,k);
+        }else for(let k=input.row[i];k<input.row[i+1];k++)recurrent+=prev[input.src[k]*STRIDE+2]*input.values[k];
+      }else{
+        for(let k=0;k<n;k++)recurrent+=prev[k*STRIDE+2]*input[i*n+k];
+      }
+      const threshold=(prev[j+1]*963)>>>10;
+      const v=((prev[j]*830)>>>10)+drive[i]+recurrent;
+      const spike=+(v>=Q+threshold);
+      next[j]=spike?0:v;
+      next[j+1]=Math.min(640,threshold+spike*142);
+      next[j+2]=spike;
+      next[j+3]=Math.min(Q,((prev[j+3]*865)>>>10)+spike*560);
+    }
+    return next;
+  }
+  const wgsl=`
+@group(0) @binding(0) var<storage, read> weights: array<u32>;
+@group(0) @binding(1) var<storage, read> prev: array<u32>;
+@group(0) @binding(2) var<storage, read> drive: array<u32>;
+@group(0) @binding(3) var<storage, read_write> next: array<u32>;
+@compute @workgroup_size(32)
+fn update(@builtin(global_invocation_id) id: vec3<u32>) {
+  let i=id.x;
+  if (i>=20u) { return; }
+  let j=i*4u;
+  var recurrent=0u;
+  for (var k=0u; k<20u; k+=1u) {
+    recurrent+=prev[k*4u+2u]*weights[i*20u+k];
+  }
+  let threshold=(prev[j+1u]*963u)>>10u;
+  let v=((prev[j]*830u)>>10u)+drive[i]+recurrent;
+  let spike=select(0u,1u,v>=1024u+threshold);
+  next[j]=select(v,0u,spike==1u);
+  next[j+1u]=min(640u,threshold+spike*142u);
+  next[j+2u]=spike;
+  next[j+3u]=min(1024u,((prev[j+3u]*865u)>>10u)+spike*560u);
+}`;
+  function deadline(p,ms) {
+    let timer;
+    return Promise.race([p,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('WebGPU timeout')),ms);
+    })]).finally(()=>clearTimeout(timer));
+  }
+  async function gpuBackend(weights, gpu) {
+    const adapter=await gpu.requestAdapter();
+    if(!adapter)throw Error('WebGPU : adaptateur indisponible');
+    const device=await adapter.requestDevice();
+    let lost=false;
+    device.lost.then(()=>{lost=true});
+    try{
+      const {STORAGE,COPY_DST,COPY_SRC,MAP_READ}=GPUBufferUsage;
+      const make=(size,usage)=>device.createBuffer({size,usage});
+      const w=make(weights.byteLength,STORAGE|COPY_DST);
+      const old=make(SIZE,STORAGE|COPY_DST);
+      const drive=make(N*4,STORAGE|COPY_DST);
+      const next=make(SIZE,STORAGE|COPY_SRC);
+      const read=make(SIZE,COPY_DST|MAP_READ);
+      device.queue.writeBuffer(w,0,weights);
+      const module=device.createShaderModule({code:wgsl});
+      const pipe=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'update'}});
+      const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:
+        [w,old,drive,next].map((buffer,binding)=>({binding,resource:{buffer}}))});
+      const run=async(prev,stimulus)=>{
+        if(lost)throw Error('WebGPU : appareil perdu');
+        device.queue.writeBuffer(old,0,prev);
+        device.queue.writeBuffer(drive,0,stimulus);
+        const enc=device.createCommandEncoder();
+        const pass=enc.beginComputePass();
+        pass.setPipeline(pipe);pass.setBindGroup(0,group);
+        pass.dispatchWorkgroups(1);pass.end();
+        enc.copyBufferToBuffer(next,0,read,0,SIZE);
+        device.queue.submit([enc.finish()]);
+        await read.mapAsync(GPUMapMode.READ);
+        try{return new Uint32Array(read.getMappedRange().slice(0))}
+        finally{read.unmap()}
+      };
+      // Refuse the GPU path unless it matches JS on threshold, reset and propagation.
+      const prev=state0(), stimulus=new Uint32Array(N).fill(270);
+      prev[0]=1000;prev[5]=500;prev[8+2]=1;prev[8+3]=700;
+      let cpu=prev, deviceState=prev;
+      for(let i=0;i<8;i++){
+        cpu=step(weights,cpu,stimulus);
+        deviceState=await deadline(run(deviceState,stimulus),700);
+        if(cpu.some((x,j)=>x!==deviceState[j]))throw Error('WebGPU : parité SNN refusée');
+      }
+      return {run,close:()=>device.destroy()};
+    }catch(error){device.destroy();throw error}
+  }
+  function create(weights,options={}) {
+    const backendFactory=options.backendFactory||gpuBackend;
+    let state=state0(size(weights)), clock=0, inflight=false, backend=null;
+    let name='JavaScript', count=0;
+    const publish=options.onBackend||(()=>{});
+    const onTick=options.onTick||(()=>{});
+    if(options.initialState?.length===state.length)state=options.initialState.slice();
+    function commit(next,tag,drive){const prev=state;state=next;count++;onTick(state,tag,prev,drive)}
+    let abandoned=false;
+    const pending=options.gpu?Promise.resolve().then(()=>backendFactory(weights,options.gpu)).then(result=>{
+      if(abandoned){result.close();throw Error('WebGPU : préparation expirée')}
+      return result;
+    }):null;
+    const ready=pending?deadline(pending,5000).then(result=>{
+      if(abandoned){result.close();return;}backend=result;name='WebGPU';publish(name);
+    },()=>{abandoned=true}):Promise.resolve();
+    function advance(dt,drive,tag){
+      clock=Math.min(2*STEP, clock+Math.max(0,Math.min(dt,.1)));
+      if(clock+1e-9<STEP||inflight)return;
+      clock=Math.max(0,clock-STEP);
+      if(!backend){commit(step(weights,state,drive),tag,drive);return}
+      inflight=true;
+      const current=backend, held=drive.slice();
+      deadline(Promise.resolve().then(()=>current.run(state,held)),700).then(result=>{
+        if(backend===current)commit(result,tag,held);
+       }).catch(()=>{
+        if(backend!==current)return;current.close();backend=null;name='JavaScript';
+         commit(step(weights,state,held),tag,held);publish(name);
+      }).finally(()=>{inflight=false});
+    }
+    function releaseGPU(){abandoned=true;if(backend){const old=backend;backend=null;name='JavaScript';old.close();publish(name);}}
+     return {advance,ready,releaseGPU, get state(){return state}, get backend(){return name},get ticks(){return count}};
+  }
+  host.GenesisSNN=Object.freeze({N,Q,STEP,size,state0,matrix,step,create,wgsl});
+})(globalThis);
+/* Question geometry and opt-in experience memory. No remote calls. */
+((host)=>{
+  'use strict';
+  const KEY='genesis.orbe.experiences.v1', LIMIT=40;
+  const STOP=new Set('a au aux avec c ce ces cette comment dans de des du elle en est et eux il je la le les leur lui l ma mais me mes mon ne nos notre nous on ou par pas pour pourquoi puis qu que quel quelle quels quelles qui sa se ses si son sur ta te tes ton tu un une vos votre vous y how what why the a an is are to of in and or for can i'.split(' '));
+  const canonical=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9]+/g,' ').trim();
+  const terms=text=>[...new Set(canonical(text).split(' ').filter(t=>t.length>=2&&!STOP.has(t)))];
+  function hash(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+    return h>>>0;
+  }
+  // F0–F9: original C1–C19 color families. C20 remains a hub.
+  // F10 had no mapped capacity; it now reads nearby spikes across distinct hubs.
+  const groups=[[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14]];
+  const hubs=[2,5,12,13,19];
+  const colors=['#ff4040','#ff8800','#ffd000','#80ff00','#00ffa0',
+    '#00e8ff','#0060ff','#8000ff','#d000ff','#ff00a0','#ff6060'];
+  // Keep the original offsets through 15 replicas; scale larger populations to the same range.
+  const replicaSlot=(slot,copies)=>Math.floor(slot*Math.min(copies-1,14)/Math.max(1,copies-1));
+  const CYCLE=5;
+  function encodeQuestion(raw){
+    let text=canonical(raw);
+    if(!text)return [];
+    text='^'+text+'$';
+    const grams=Array.from({length:Math.max(1,text.length-2)},(_,i)=>text.slice(i,i+3));
+    const count=Math.min(48,grams.length), seq=[];
+    for(let i=0;i<count;i++){
+      const g=grams[Math.floor(i*grams.length/count)],h=hash(g);
+      // The encoding injects two pulses, never returns a face or shape.
+      const a=h%20,b=((h>>>10)%19+a+1)%20;
+      seq.push({a,b});
+    }
+    return seq;
+  }
+  function simulateQuestion(raw,weights,snn){
+    const seq=encodeQuestion(raw);
+    if(!seq.length)return null;
+    const n=snn.size(weights),copies=n/20;
+    const drive=new Uint32Array(n), counts=new Uint32Array(20);
+    const total=seq.length*CYCLE+9, firedEver=new Uint8Array(n);
+    let state=snn.state0(n),cofires=0,spikes=0;
+    const frames=[], lastHub=new Int32Array(20).fill(-100);
+    for(let t=0;t<total;t++){
+      const event=seq[Math.floor(t/CYCLE)],phase=t%CYCLE;
+      drive.fill(event?110:0);
+      if(event){
+        for(let slot=0;slot<copies;slot++){
+          const bump=replicaSlot(slot,copies)*11;
+          drive[event.a*copies+slot]+=phase<4?410-bump:0;
+          drive[event.b*copies+slot]+=phase>0?295+bump:0;
+        }
+      }
+      state=snn.step(weights,state,drive);
+      frames.push(n>80?globalThis.GenesisDiagnostics.projectState(state,copies):state);
+      const firedNow=new Uint8Array(20);
+      for(let j=0;j<n;j++){
+        const sp=state[j*4+2],c=Math.floor(j/copies);
+        counts[c]+=sp;spikes+=sp;if(sp){firedNow[c]=1;firedEver[j]=1;}
+      }
+      const fired=hubs.filter(j=>firedNow[j]);
+      if(fired.some(j=>hubs.some(k=>k!==j&&(firedNow[k]||t-lastHub[k]<=4))))cofires++;
+      for(const j of fired)lastHub[j]=t;
+    }
+    const rates=groups.map(ids=>ids.reduce((sum,j)=>sum+counts[j],0)/(ids.length*total*copies));
+    rates.push(cofires/total);
+    // Geometry is a readout of measured activity, not of text categories.
+    const levels=selfLevels(rates);
+    return {levels,rates,frames,spikes,cofires,total,activeNeurons:firedEver.reduce((a,b)=>a+b,0)};
+  }
+  function outline(faceLevels){
+    const n=colors.length;
+    return faceLevels.map((v,i)=>{
+      const center=-Math.PI/2+i*2*Math.PI/n;
+      const half=Math.PI/n;
+      const wedge=(angle,x)=>[Math.cos(angle)*(.62+.52*x),Math.sin(angle)*(.62+.52*x)];
+      return [
+        wedge(center-half,(v+faceLevels[(i+n-1)%n])/2),
+        wedge(center,v),
+        wedge(center+half,(v+faceLevels[(i+1)%n])/2)
+      ];
+    });
+  }
+  // Closed surface: 11 longitude sectors, each with a measured equatorial protrusion.
+  // Shared boundary vertices and poles keep the silhouette continuous as sectors move.
+  function selfMesh(levels){
+    const vertices=[[0,-.78,0],[0,.78,0]], faces=[], count=11;
+    const ring=(angle,r,y=0)=>[Math.cos(angle)*r,y,Math.sin(angle)*r];
+    for(let i=0;i<count;i++){
+      const angle=i*2*Math.PI/count;
+      const a=levels[i]??0,b=levels[(i+count-1)%count]??0;
+      vertices.push(ring(angle,.68+.27*(a+b)/2));
+      vertices.push(ring(angle+Math.PI/count,.70+.64*a));
+    }
+    for(let i=0;i<count;i++){
+      const left=2+i*2,crest=left+1,right=2+((i+1)%count)*2;
+      for(const [a,b] of [[left,crest],[crest,right]]){
+        faces.push({i,v:[0,b,a]},{i,v:[1,a,b]});
+      }
+    }
+    return {vertices,faces};
+  }
+  function similar(a,b){
+    const x=canonical(a),y=canonical(b);
+    if(!x||!y)return 0;
+    if(x===y)return 1;
+    const aa=terms(a),bb=new Set(terms(b));
+    const common=aa.filter(t=>bb.has(t)).length;
+    return common<2?0:common/(aa.length+bb.size-common);
+  }
+  function makeMemory(storage){
+    let list=[],persisted=!!storage;
+    try{
+      const data=storage?JSON.parse(storage.getItem(KEY)||'[]'):[];
+      if(Array.isArray(data))list=data.filter(x=>x&&typeof x.q==='string'&&
+        x.q.length<=240&&typeof x.note==='string'&&x.note.length<=240&&
+        ['useful','review'].includes(x.result)).slice(0,LIMIT);
+    }catch{persisted=false}
+    function write(next){
+      list=next;
+      if(!storage)return false;
+      try{storage.setItem(KEY,JSON.stringify(next));persisted=true;return true}
+      catch{persisted=false;return false}
+    }
+    function save(question,result,note=''){
+      const q=String(question).trim().slice(0,240);
+      if(!q||!['useful','review'].includes(result))return false;
+      return write([{q,result,note:String(note).trim().slice(0,240)},
+        ...list.filter(x=>canonical(x.q)!==canonical(q))].slice(0,LIMIT));
+    }
+    function find(question){
+      return list.map((x,i)=>({...x,i,score:similar(question,x.q)}))
+        .filter(x=>x.score>=.30).sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,3);
+    }
+    function forget(){
+      list=[];
+      if(!storage)return true;
+      try{storage.removeItem(KEY);persisted=true;return true}
+      catch{persisted=false;return false}
+    }
+    return {save,find,forget,get count(){return list.length},get persisted(){return persisted}};
+  }
+  function liveRates(frames){
+    const rates=Array(11).fill(0);
+    if(!frames.length)return rates;
+    const age=Array(20).fill(5);
+    for(const frame of frames){
+      groups.forEach((ids,i)=>{for(const j of ids)rates[i]+=frame[j*4+2]/ids.length;});
+      for(const h of hubs)age[h]=frame[h*4+2]>0?0:age[h]+1;
+      if(hubs.some(h=>age[h]===0&&hubs.some(k=>k!==h&&age[k]<=4)))rates[10]++;
+    }
+    return rates.map(x=>x/frames.length);
+  }
+  function selfLevels(rates){
+    const peak=Math.max(.06,...rates);
+    return rates.map(x=>Math.sqrt(x/peak));
+  }
+  function selfSignal(rates){
+    const active=rates.filter(x=>x>0).length;
+    if(!active)return null;
+    const face=rates.reduce((best,x,i)=>x>rates[best]?i:best,0);
+    return {face,active,rate:rates[face]};
+  }
+  function widgetSnapshot(rates,source,observedAt){
+    if(!['live','replay'].includes(source)||!Number.isSafeInteger(observedAt)||observedAt<0||
+       rates.length!==11||Array.from(rates).some(x=>!Number.isFinite(x)||x<0||x>1))return null;
+    const signal=selfSignal(rates);
+    return {schema:1,source,observedAt,levels:selfLevels(rates),face:signal?.face??null,active:signal?.active??0};
+  }
+  function speechGate(){
+    let last=null,streak=0,spoken=null,lastAt=-Infinity;
+    return (signal,tick)=>{
+      if(!signal||signal.rate<.025){last=null;streak=0;spoken=null;return false;}
+      if(last===signal.face)streak++;else{last=signal.face;streak=1;}
+      if(streak<2||spoken===signal.face||tick-lastAt<144)return false;
+      spoken=signal.face;lastAt=tick;return true;
+    };
+  }
+  host.GenesisExperience=Object.freeze({liveRates,selfLevels,selfSignal,speechGate,widgetSnapshot,selfMesh,encodeQuestion,replicaSlot,simulateQuestion,outline,colors:Object.freeze(colors),similar,makeMemory});
+})(globalThis);
+/* Orbe diagnostics: static matrix, observed spikes, and local receipt. */
+((host)=>{
+  'use strict';
+  const N=20,Q=1024,EPS=1e-5,CAPTURE=240;
+  const width=w=>w.n??Math.sqrt(w.length);
+  const weightAt=(w,i,k)=>w.read?w.read(Math.floor(i/w.copies),k):w.values[k];
+  const values=w=>{
+    if(!w.row)return w;
+    if(!w.read)return w.values;
+    const out=new Uint32Array(w.src.length);
+    for(let i=0;i<w.n;i++)for(let k=w.row[i];k<w.row[i+1];k++)out[k]=weightAt(w,i,k);
+    return out;
+  };
+  const replaceValues=(w,v)=>w.row?{n:w.n,row:w.row,src:w.src,values:v}:v;
+  const clone=w=>replaceValues(w,values(w).slice());
+  const normalized=w=>{
+    const n=width(w);
+    return Array.from({length:n},(_,i)=>Array.from(w.slice(i*n,(i+1)*n),x=>x/Q));
+  };
+  function projectState(state,copies){
+    if(copies===1)return state;
+    const out=new Float32Array(80);
+    for(let i=0;i<20;i++)for(let j=0;j<copies;j++)for(let k=0;k<4;k++)
+      out[i*4+k]+=state[(i*copies+j)*4+k]/copies;
+    return out;
+  }
+  function quotient(w){
+    if(!w.row)return null;
+    const copies=w.n/20,q=new Uint32Array(400);
+    for(let i=0;i<w.n;i++){
+      const group=Math.floor(i/copies),row=new Uint32Array(20);
+      for(let k=w.row[i];k<w.row[i+1];k++)row[Math.floor(w.src[k]/copies)]+=weightAt(w,i,k);
+      if(i%copies===0)q.set(row,group*20);
+      else if(row.some((v,j)=>v!==q[group*20+j]))return null;
+    }
+    return q;
+  }
+  function spectrum(w){
+    if(w.row)return null;
+    const W=normalized(w), a=W.map((_,i)=>W.map((_,j)=>W.reduce((s,row)=>s+row[i]*row[j],0)));
+    const n=W.length;
+    for(let sweep=0;sweep<80;sweep++){
+      let residual=0;
+      for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+        const apq=a[p][q];
+        residual=Math.max(residual,Math.abs(apq));
+        if(Math.abs(apq)<1e-13)continue;
+        const ratio=(a[q][q]-a[p][p])/(2*apq);
+        const t=(ratio>=0?1:-1)/(Math.abs(ratio)+Math.hypot(1,ratio));
+        const c=1/Math.hypot(1,t),s=t*c;
+        for(let i=0;i<n;i++)if(i!==p&&i!==q){
+          const a0=a[i][p],b0=a[i][q];
+          a[i][p]=a[p][i]=c*a0-s*b0;
+          a[i][q]=a[q][i]=s*a0+c*b0;
+        }
+        a[p][p]-=t*apq;a[q][q]+=t*apq;a[p][q]=a[q][p]=0;
+      }
+      if(residual<1e-12)return a.map((row,i)=>Math.sqrt(Math.max(0,row[i]))).sort((a,b)=>b-a);
+    }
+    throw Error('SVD : pas de convergence');
+  }
+  function fit(sorted,limit=sorted?.length??0){
+    if(!sorted)return {alpha:null,raw:null,n:0,r2:null};
+    const y=sorted.filter(x=>x>EPS).slice(0,limit).map(Math.log);
+    const n=y.length;
+    if(n<2)return {alpha:null,raw:null,n,r2:null};
+    const x=y.map((_,i)=>Math.log(i+1));
+    const mx=x.reduce((s,v)=>s+v,0)/n,my=y.reduce((s,v)=>s+v,0)/n;
+    let xx=0,yy=0,xy=0;
+    for(let i=0;i<n;i++){const dx=x[i]-mx,dy=y[i]-my;xx+=dx*dx;yy+=dy*dy;xy+=dx*dy}
+    const raw=-2*xy/xx;
+    return {alpha:Math.max(1,raw),raw,n,r2:yy>1e-24?Math.min(1,xy*xy/(xx*yy)):null};
+  }
+  function radius(w){
+    if(w.row){const q=quotient(w);return q?radius(q):null}
+    const W=normalized(w),reach=W.map((row,i)=>row.map((v,j)=>i===j||v>0));
+    // Decompose reducible nonnegative W into strongly connected blocks.
+    const n=W.length;
+    for(let k=0;k<n;k++)for(let i=0;i<n;i++)if(reach[i][k])
+      for(let j=0;j<n;j++)reach[i][j]=reach[i][j]||reach[k][j];
+    const seen=new Set();let rho=0;
+    for(let i=0;i<n;i++)if(!seen.has(i)){
+      const ids=Array.from({length:n},(_,j)=>j).filter(j=>reach[i][j]&&reach[j][i]);
+      ids.forEach(j=>seen.add(j));
+      if(ids.length===1){rho=Math.max(rho,W[i][i]);continue}
+      const shift=Math.max(...ids.map(j=>ids.reduce((s,k)=>s+W[j][k],0)));
+      let v=ids.map(()=>1), found=false;
+      for(let n=0;n<2500;n++){
+        const next=ids.map((j,l)=>ids.reduce((s,k,m)=>s+W[j][k]*v[m],shift*v[l]));
+        const ratios=next.map((x,j)=>x/v[j]-shift);
+        const lo=Math.min(...ratios),hi=Math.max(...ratios);
+        if(hi-lo<1e-8){rho=Math.max(rho,(lo+hi)/2);found=true;break}
+        const scale=Math.max(...next);
+        v=next.map(x=>x/scale);
+      }
+      if(!found)return null;
+    }
+    return rho;
+  }
+  function retune(base,target){
+    const before=radius(base);
+    if(before===null||before<=0||target<.6||target>1.5||!Number.isFinite(target))return null;
+    let weights=clone(base), actual=before, gain=target/before;
+    for(let i=0;i<3;i++){
+      weights=replaceValues(base,Uint32Array.from(values(base),v=>Math.round(v*gain)));actual=radius(weights);
+      if(actual===null||actual<=0)return null;
+      if(Math.abs(actual-target)<=.002)break;
+      gain*=target/actual;
+    }
+    return Math.abs(actual-target)<=.005?{weights,actual,gain}:null;
+  }
+  function stats(frames){
+    const counts=frames.map(row=>row.reduce((s,v)=>s+v,0)), n=counts.length;
+    const width=frames[0]?.length||N;
+    if(n<2)return {n,activity:null,coincidence:null,m1:null,reason:'fenêtre trop courte',avalanches:[]};
+    const x=counts.slice(0,-1), y=counts.slice(1),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+    const mx=mean(x),my=mean(y);
+    let varX=0,cov=0;
+    for(let i=0;i<x.length;i++){varX+=(x[i]-mx)**2;cov+=(x[i]-mx)*(y[i]-my)}
+    const reason=n<32?'fenêtre trop courte':counts.filter(v=>v>0).length<12?'trop peu de pas actifs':varX<1e-12?'activité constante':null;
+    const avalanches=[];let duration=0,size=0,start=0;
+    counts.forEach((v,i)=>{
+      if(v){if(!duration)start=i;duration++;size+=v}
+      else if(duration){avalanches.push({size,duration,censored:start===0});duration=size=0}
+    });
+    if(duration)avalanches.push({size,duration,censored:true});
+    return {n,activity:mean(counts)/width,coincidence:mean(counts.map(v=>v*(v-1)))/(width*(width-1)),
+      m1:reason?null:cov/varX,reason,avalanches};
+  }
+  function impact(w,previous,drive,next){
+    const n=drive.length,hits=new Uint8Array(n),out=new Uint8Array(n);
+    let events=0;
+    for(let i=0;i<n;i++)if(previous[i*4+2])events++;
+    const Row=w.row;
+    for(let i=0;i<n;i++){
+      const lo=Row?Row[i]:i*n,hi=Row?Row[i+1]:(i+1)*n;
+      const fired=next[i*4+2],leak=((previous[i*4]*830)>>>10);
+      let margin=leak+drive[i]-1024-((previous[i*4+1]*963)>>>10);
+      for(let k=lo;k<hi;k++){
+        const j=Row?w.src[k]:k-lo,value=Row?weightAt(w,i,k):w[k];
+        if(value)out[j]=1;
+        if(fired)margin+=previous[j*4+2]*value;
+      }
+      if(fired)for(let k=lo;k<hi;k++){
+        const j=Row?w.src[k]:k-lo,value=Row?weightAt(w,i,k):w[k];
+        if(previous[j*4+2]&&value>margin)hits[j]=1;
+      }
+    }
+    return {events,decisive:hits.reduce((a,b)=>a+b,0),
+      orphans:out.reduce((s,v,j)=>s+(!v&&previous[j*4+2]?1:0),0)};
+  }
+  function receipt(w,frames,target,mode,seconds,precision='q10'){
+    const S=spectrum(w);
+    const n=width(w),inactive=Array.from({length:n},(_,i)=>i).filter(i=>frames.every(row=>!row[i]));
+    return {schema:w.row?'orbe-d2-csr-v2':'orbe-d2-trace-v1',n,precision,step_seconds:seconds,
+      weight_scale:Q,orientation:'W[postsynaptic][presynaptic]',
+      ...(w.row?{csr:{row:Array.from(w.row),src:Array.from(w.src),weights_q10:Array.from(values(w))}}:{matrix:normalized(w)}),
+      target_spectral_radius:target,actual_spectral_radius:radius(w),simulation_mode:mode,
+      drive:'externally_driven_demo_mode',warmup_steps:48,spikes:frames,
+      diagnostics:{rank_fit:fit(S),rank_fit_top10:fit(S,10),spike_window:stats(frames),inactive_neurons_zero_based:inactive}};
+  }
+  function expand(base,copies){
+    if(copies===1)return base.slice();
+    if(![4,5,8,10,15,16,32,64,128,256].includes(copies)||base.length!==400)throw Error('topologie non prise en charge');
+    const n=20*copies,w=copies===4?new Uint32Array(n*n):null;
+    const row=new Uint32Array(n+1),src=[],data=[];
+    for(let i=0;i<20;i++)for(let k=0;k<copies;k++){
+      const r=i*copies+k;
+      row[r]=data.length;
+      for(let j=0;j<20;j++){
+        const weight=base[i*20+j];if(!weight)continue;
+        const offset=(i*3+j)%copies,p=(k+offset)%copies,q=(p+1)%copies,first=Math.round(weight*.63);
+        if(w){w[r*n+j*copies+p]=first;w[r*n+j*copies+q]=weight-first}
+        else {
+          if(first){src.push(j*copies+p);data.push(first)}
+          if(weight-first){src.push(j*copies+q);data.push(weight-first)}
+        }
+      }
+    }
+    row[n]=data.length;
+    return w||{n,row,src:Uint16Array.from(src),values:Uint32Array.from(data)};
+  }
+  function quantize(w,bits){
+    if(bits==='q10')return clone(w);
+    if(![2,4,8].includes(bits))throw Error('INT2, INT4 ou INT8 requis');
+    const v=values(w),levels=(1<<bits)-1,max=v.reduce((x,y)=>Math.max(x,y),0);
+    if(!max)return clone(w);
+    return replaceValues(w,Uint32Array.from(v,x=>x?Math.round(Math.max(1,Math.round(x*levels/max))*max/levels):0));
+  }
+  const probes=[[2,5,12,13,19],[1,9,12,13,16,17],[0,6,10,15]];
+  function signature(w,snn){
+    const n=width(w), copies=n/20, bits=new Uint8Array(probes.length*64*n);
+    const rates=new Float64Array(probes.length*20);let cursor=0;
+    for(let p=0;p<probes.length;p++){
+      let state=snn.state0(n);
+      const drive=new Uint32Array(n), active=new Set(probes[p]);
+      for(let tick=0;tick<72;tick++){
+        for(let j=0;j<n;j++){
+          const on=active.has(Math.floor(j/copies)),slot=j%copies;
+          drive[j]=(on&&tick%16<7?395:147)+globalThis.GenesisExperience.replicaSlot(slot,copies)*5;
+        }
+        state=snn.step(w,state,drive);
+        if(tick<8)continue;
+        for(let j=0;j<n;j++){
+          const s=state[4*j+2];bits[cursor++]=s;
+          rates[p*20+Math.floor(j/copies)]+=s/(64*copies);
+        }
+      }
+    }
+    return {bits,rates};
+  }
+  function comparePrecision(w,snn,requested='auto'){
+    const targetRho=radius(w), reference=signature(w,snn);
+    const candidates=requested==='auto'?[2,4,8,'q10']:[requested];
+    const checks=[];
+    for(const bits of candidates){
+      const adjusted=quantize(w,bits), candidate=bits==='q10'?reference:signature(adjusted,snn);
+      let union=0,different=0;
+      reference.bits.forEach((v,i)=>{const a=candidate.bits[i];union+=+(!!(v||a));different+=+(v!==a)});
+      const rateDrift=Math.max(...reference.rates.map((v,i)=>Math.abs(v-candidate.rates[i])));
+      const disagreement=union?different/union:null, effectiveRadius=radius(adjusted);
+      const radiusDrift=effectiveRadius===null||targetRho===null?null:Math.abs(effectiveRadius-targetRho);
+      const pass=bits==='q10'||(disagreement!==null&&disagreement<=.10&&rateDrift<=.04&&radiusDrift!==null&&radiusDrift<=.03);
+      checks.push({bits,pass,events:union,disagreement,rateDrift,radiusDrift});
+      if(pass||requested!=='auto')return {weights:adjusted,bits,checks};
+    }
+  }
+  const LEARN_KEY='genesis.orbe.local-links.v1';
+  function loadLearning(storage){
+    try{
+      const data=storage&&JSON.parse(storage.getItem(LEARN_KEY)||'null');
+      if(data&&Array.isArray(data.gains)&&data.gains.length===400&&
+          data.gains.every(v=>Number.isFinite(v)&&v>=.55&&v<=1.55)&&
+          Number.isSafeInteger(data.revision)&&data.revision>=0)return data;
+    }catch{}
+    return {gains:Array(400).fill(1),revision:0};
+  }
+  function saveLearning(storage,model){
+    try{if(storage){storage.setItem(LEARN_KEY,JSON.stringify(model));return true}}
+    catch{}
+    return false;
+  }
+  function clearLearning(storage){
+    try{if(storage)storage.removeItem(LEARN_KEY);return true}catch{return false}
+  }
+  function learnLinks(base,model,frames,sign){
+    if(![-1,1].includes(sign)||frames.length<2)return {model,changed:0};
+    const copies=frames[0].length/80,gains=model.gains.slice();
+    const eligibility=new Float64Array(400),preTrace=new Float64Array(20);
+    const prev=new Float64Array(20),now=new Float64Array(20);
+    for(const frame of frames){
+      for(let j=0;j<20;j++){
+        preTrace[j]=.5*preTrace[j]+prev[j];
+        let count=0;
+        for(let k=0;k<copies;k++)count+=frame[(j*copies+k)*4+2];
+        now[j]=count/copies;
+      }
+      for(let i=0;i<20;i++)if(now[i])for(let j=0;j<20;j++){
+        const edge=i*20+j;
+        if(base[edge])eligibility[edge]+=now[i]*preTrace[j];
+      }
+      prev.set(now);
+    }
+    const max=eligibility.reduce((a,b)=>Math.max(a,b),0);
+    if(!max)return {model,changed:0};
+    let changed=0;
+    for(let k=0;k<400;k++)if(eligibility[k]>0){
+      const next=Math.max(.55,Math.min(1.55,Math.round((gains[k]+sign*.10*eligibility[k]/max)*1000)/1000));
+      if(next!==gains[k])changed++;
+      gains[k]=next;
+    }
+    return {model:changed?{gains,revision:model.revision+1}:model,changed};
+  }
+  function trainedBase(base,model){
+    return Uint32Array.from(base,(v,i)=>v?Math.max(1,Math.round(v*model.gains[i])):0);
+  }
+  function routeAgent(frames){
+    if(!frames.length)return null;
+    const activity=Array(20).fill(0);
+    for(const frame of frames)for(let j=0;j<20;j++)activity[j]+=frame[j*4+2]/frames.length;
+    const firing=activity.map((x,j)=>({x,j})).filter(x=>x.x>0).sort((a,b)=>b.x-a.x||a.j-b.j);
+    if(!firing.length)return null;
+    const action=firing.length>=13?'étendre':firing.length>=7?'équilibrer':'concentrer';
+    const size=action==='étendre'?300:action==='équilibrer'?200:100;
+    const bands=activity.map(()=> 'INT4');
+    const hot=Math.max(1,Math.ceil(firing.length/3));
+    firing.forEach((v,i)=>{bands[v.j]=i<hot?'FP16':i<hot*2?'FP8':'INT4'});
+    return {action,size,bands,active:firing.length,activity};
+  }
+  function encodeFloat(q,exponentBits,mantissa,maxCode){
+    if(q===0)return 0;
+    const x=q/Q,bias=(1<<(exponentBits-1))-1,unit=2**(1-bias-mantissa);
+    if(x<2**(1-bias))return Math.min(maxCode,Math.round(x/unit));
+    const exp=Math.floor(Math.log2(x)),bins=1<<mantissa;
+    return Math.min(maxCode,Math.max(1,(exp+bias)*bins+Math.round((x/2**exp-1)*bins)));
+  }
+  function decodeFloat(code,exponentBits,mantissa){
+    if(!code)return 0;
+    const bias=(1<<(exponentBits-1))-1,bins=1<<mantissa;
+    const exp=code>>mantissa,fraction=(code&(bins-1))/bins;
+    return Math.max(1,Math.round(Q*(exp?1+fraction:fraction)*2**(Math.max(exp,1)-bias)));
+  }
+  const FP8_Q10=Uint32Array.from({length:127},(_,i)=>decodeFloat(i,4,3));
+  function mixedWeights(w,bands){
+    if(!w.row||bands.length!==20)throw Error('Mélange sur une matrice creuse à 20 capacités requis');
+    const copies=w.n/20,blocks=[],source=values(w);
+    for(let g=0;g<20;g++){
+      const lo=w.row[g*copies],hi=w.row[(g+1)*copies],len=hi-lo,format=bands[g];
+      let max=0;
+      for(let k=lo;k<hi;k++)max=Math.max(max,source[k]);
+      const buf=format==='INT4'?new Uint8Array(Math.ceil(len/2)):format==='FP8'?new Uint8Array(len):
+        format==='FP16'?new Uint16Array(len):null;
+      if(!buf)throw Error('Format inconnu');
+      for(let j=0;j<len;j++){
+        const x=source[lo+j];
+        if(!x)continue;
+        if(format==='INT4')buf[j>>1]|=Math.max(1,Math.round(x*15/max))<<((j&1)*4);
+        else if(format==='FP8')buf[j]=encodeFloat(x,4,3,126);
+        else buf[j]=encodeFloat(x,5,10,31743);
+      }
+      blocks.push({format,lo,max,buf});
+    }
+    function read(g,k){
+      const {format,lo,max,buf}=blocks[g],j=k-lo;
+      if(format==='FP8')return FP8_Q10[buf[j]];
+      if(format==='FP16')return decodeFloat(buf[j],5,10);
+      const q=(buf[j>>1]>>((j&1)*4))&15;
+      return q?Math.max(1,Math.round(q*max/15)):0;
+    }
+    return {n:w.n,row:w.row,src:w.src,copies,read,
+      payloadBytes:blocks.reduce((sum,b)=>sum+b.buf.byteLength,0)};
+  }
+  function assessMixed(reference,bands,snn){
+    const effective=mixedWeights(reference,bands);
+    const base=signature(reference,snn),candidate=signature(effective,snn);
+    let events=0,errors=0;
+    base.bits.forEach((v,i)=>{const a=candidate.bits[i];events+=+(!!(v||a));errors+=+(v!==a)});
+    const rateDrift=Math.max(...base.rates.map((v,i)=>Math.abs(v-candidate.rates[i])));
+    const x=radius(reference),y=radius(effective);
+    const diff=x===null||y===null?null:Math.abs(x-y),dis=events?errors/events:null;
+    return {effective,dis,rateDrift,diff,ok:dis!==null&&dis<=.10&&rateDrift<=.04&&diff!==null&&diff<=.03};
+  }
+  host.GenesisDiagnostics=Object.freeze({CAPTURE,width,values,clone,projectState,spectrum,fit,radius,retune,stats,receipt,impact,expand,quantize,comparePrecision,routeAgent,mixedWeights,assessMixed,loadLearning,saveLearning,clearLearning,learnLinks,trainedBase});
+})(globalThis);
+/* Minimal action-conditioned model of the Orbe simulator, not of the external world. */
+((host)=>{
+  'use strict';
+  const actions=['idle','listen','prefill','think','generate','memory','uncertain','tool'];
+  const names=['Repos','Écoute','Analyse','Raisonnement','Génération','Mémoire','Incertitude','Outils'];
+  const group=[[4,10],[3,9],[2,8,18],[7],[5,11],[0,6,15],[1,12,16],[17],[13],[14]];
+  const hubs=[2,5,12,13,19],F=11,T=12;
+  const waitTurn=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const traceAges=()=>new Int8Array(20).fill(5);
+  function seedRng(seed){
+    let x=seed>>>0;
+    return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};
+  }
+  function blank(n,snn){return {raw:snn.state0(n),ages:traceAges(),faces:Array(F).fill(0),mode:0,round:0}}
+  function observe(weights,env,action,snn,modes){
+    if(!Number.isInteger(action)||action<0||action>=actions.length)throw Error('action inconnue');
+    const n=snn.size(weights),copies=n/20,m=modes[actions[action]],hot=new Set(m[3]);
+    const drive=Uint32Array.from({length:n},(_,i)=>(hot.has(Math.floor(i/copies))?Math.round(155+m[0]*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5);
+    const counts=new Uint32Array(20),ages=env.ages.slice();
+    let raw=env.raw,cofires=0;
+    for(let i=0;i<T;i++){
+      raw=snn.step(weights,raw,drive);
+      const fired=new Uint8Array(20);
+      for(let j=0;j<n;j++){
+        const c=Math.floor(j/copies),s=raw[4*j+2];counts[c]+=s;if(s)fired[c]=1;
+      }
+      for(const j of hubs)ages[j]=Math.min(5,ages[j]+1);
+      if(hubs.some(j=>fired[j]&&hubs.some(k=>k!==j&&(fired[k]||ages[k]<=4))))cofires++;
+      for(const j of hubs)if(fired[j])ages[j]=0;
+    }
+    const faces=group.map(ids=>ids.reduce((sum,j)=>sum+counts[j],0)/(ids.length*T*copies));
+    faces.push(cofires/T);
+    return {raw,ages,faces,mode:action,round:env.round+1};
+  }
+  function episode(weights,seed,snn,modes){
+    const rng=seedRng(seed),n=snn.size(weights),rows=[];
+    let env=blank(n,snn);
+    for(let i=0;i<11;i++){
+      const next=Math.floor(rng()*actions.length);
+      const state=observe(weights,env,next,snn,modes);
+      if(i>=2)rows.push({state:env.faces,mode:env.mode,action:next,result:state.faces});
+      env=state;
+    }
+    return rows;
+  }
+  const input=(state,mode,action,blind)=>[1,...state,...actions.map((_,i)=>+(i===mode)),
+    ...(blind?[]:actions.map((_,i)=>+(i===action)))];
+  function train(rows,blind){
+    const dim=input(rows[0].state,0,0,blind).length;
+    const a=Array.from({length:dim},()=>new Float64Array(dim+F));
+    for(const row of rows){
+      const x=input(row.state,row.mode,row.action,blind);
+      for(let i=0;i<dim;i++)for(let j=0;j<dim+F;j++)a[i][j]+=x[i]*(j<dim?x[j]:row.result[j-dim]);
+    }
+    for(let i=0;i<dim;i++)a[i][i]+=.07; // regularized least squares
+    for(let i=0;i<dim;i++){
+      let p=i;
+      for(let j=i+1;j<dim;j++)if(Math.abs(a[j][i])>Math.abs(a[p][i]))p=j;
+      [a[i],a[p]]=[a[p],a[i]];
+      const scale=a[i][i];
+      if(!(Math.abs(scale)>1e-10))throw Error('ajustement mal conditionné');
+      for(let k=i;k<dim+F;k++)a[i][k]/=scale;
+      for(let j=0;j<dim;j++)if(j!==i){
+        const f=a[j][i];
+        for(let k=i;k<dim+F;k++)a[j][k]-=f*a[i][k];
+      }
+    }
+    return a.map(row=>Array.from(row.slice(dim)));
+  }
+  function predict(weights,state,mode,action,blind=false){
+    const x=input(state,mode,action,blind);
+    return Array.from({length:F},(_,j)=>Math.max(0,Math.min(1,weights.reduce((sum,row,i)=>sum+x[i]*row[j],0))));
+  }
+  const mae=(a,b)=>a.reduce((s,v,i)=>s+Math.abs(v-b[i]),0)/F;
+  function fit(trainRows,testRows){
+    const weights=train(trainRows,false);
+    const blind=train(trainRows,true);
+    const metrics={model:0,blind:0,persist:0};
+    for(const r of testRows){
+      metrics.model+=mae(predict(weights,r.state,r.mode,r.action),r.result);
+      metrics.blind+=mae(predict(blind,r.state,r.mode,r.action,true),r.result);
+      metrics.persist+=mae(r.state,r.result);
+    }
+    for(const key of Object.keys(metrics))metrics[key]/=testRows.length;
+    return {weights,metrics,valid:metrics.model<Math.min(metrics.blind,metrics.persist)*.95,
+      trainRows:trainRows.length,testRows:testRows.length};
+  }
+  async function calibrate(w,snn,modes,stopped=()=>false){
+    const sets=[[],[]];
+    for(let k=0;k<36;k++){
+      if(stopped())return null;
+      const isTrain=k<24;
+      sets[isTrain?0:1].push(...episode(w,isTrain?k+1:1001+k-24,snn,modes));
+      if(snn.size(w)>=1280||k%3===2)await waitTurn();
+    }
+    return stopped()?null:fit(...sets);
+  }
+  function explain(p,observed){
+    const largest=observed.reduce((best,value,i)=>value>observed[best]?i:best,0);
+    const mismatch=observed.reduce((best,value,i)=>Math.abs(value-p[i])>Math.abs(observed[best]-p[best])?i:best,0);
+    const pc=n=>(100*n).toFixed(1).replace('.',',')+' %';
+    return (observed[largest]>0?'Face la plus active : F'+largest+' ('+pc(observed[largest])+').':'Aucune face n’a émis dans cette fenêtre.')+
+      ' Plus grand écart : F'+mismatch+' ('+pc(p[mismatch])+' prédit, '+pc(observed[mismatch])+' observé).';
+  }
+  host.GenesisWorld=Object.freeze({actions,names,blank,observe,episode,predict,fit,calibrate,mae,explain,T});
+})(globalThis);
+</script><script>
+'use strict';
+const c=document.getElementById('cv'),g=c.getContext('2d');
+const colors=['#00e8ff','#0060ff','#ffd000','#ff8800','#ff4040','#00ffa0','#00e8ff','#80ff00','#ffd000','#ff8800','#ff4040','#00ffa0','#0060ff','#d000ff','#ff00a0','#00e8ff','#0060ff','#8000ff','#ffd000','#00ff9d'];
+const hubs=[2,5,12,13,19];
+const modes={idle:[.1,.9,.05,[2,19]],listen:[.65,.55,.2,[0,6,10]],prefill:[.95,.45,.3,[0,6,10,15]],think:[.85,.65,.65,[1,9,12,13,16,17]],generate:[.85,.85,.25,[5,6,7,11,12]],memory:[.6,.8,.15,[10,12,16]],uncertain:[.9,.2,.9,[9,14,15,17]],tool:[.75,.6,.35,[5,6,11,12]]};
+const labels={idle:'Repos',listen:'Ecoute',prefill:'Analyse',think:'Raisonnement',generate:'Generation',memory:'Memoire',uncertain:'Incertitude',tool:'Outils'};
+let zoom=1,openMenu=-1;
+const slider=document.getElementById('orbe-zoom');
+const zoomOut=document.getElementById('zoom-out'),zoomIn=document.getElementById('zoom-in');
+function setZoom(next){
+  zoom=Math.round(Math.max(.75,Math.min(3,next))*20)/20;
+  slider.value=String(zoom);
+  document.getElementById('zoom-value').textContent=Math.round(100*zoom)+' %';
+  zoomOut.disabled=zoom<=.75;zoomIn.disabled=zoom>=3;
+}
+slider.oninput=()=>setZoom(Number(slider.value));
+zoomOut.onclick=()=>setZoom(zoom-.25);zoomIn.onclick=()=>setZoom(zoom+.25);
+document.getElementById('zoom-reset').onclick=()=>setZoom(1);
+const drawer=document.getElementById('orbe-drawer'),drawerInspector=document.getElementById('edu-inspector'),drawerButton=document.getElementById('orbe-functions'),activityButton=document.getElementById('orbe-activity'),inspectMenu=document.getElementById('orbe-inspect-menu');
+let drawerTrigger=null;
+function syncDrawer(){for(let j=0;j<6;j++){document.getElementById('orbe-menu-'+j).setAttribute('aria-expanded',String(!drawer.hidden&&j===openMenu));document.getElementById('orbe-panel-'+j).hidden=drawer.hidden||j!==openMenu;}const inspecting=!drawer.hidden&&openMenu===-2;drawerInspector.hidden=!inspecting;drawerInspector.open=inspecting;inspectMenu.setAttribute('aria-expanded',String(inspecting));activityButton.setAttribute('aria-expanded',String(inspecting));drawerButton.setAttribute('aria-expanded',String(!drawer.hidden));}
+function showDrawer(selection){if(drawer.hidden)drawerTrigger=document.activeElement;drawer.hidden=false;openMenu=selection;syncDrawer();drawer.scrollTop=0;}
+function closeDrawer(restore=true){if(drawer.hidden)return;drawer.hidden=true;openMenu=-1;syncDrawer();if(restore){const focus=drawerTrigger&&drawerTrigger!==document.body?drawerTrigger:drawerButton;focus?.focus?.({preventScroll:true});}drawerTrigger=null;}
+function selectMenu(i){showDrawer(i);if(i===1)document.getElementById('diagnostics').open=true;if(i===2)document.getElementById('world-lab').open=true;if(i===3)document.getElementById('experience-box').open=true;}
+function showInspector(){showDrawer(-2);}
+for(let i=0;i<6;i++)document.getElementById('orbe-menu-'+i).onclick=()=>selectMenu(i);
+drawerButton.onclick=()=>drawer.hidden?selectMenu(0):closeDrawer();
+document.getElementById('drawer-close').onclick=()=>closeDrawer();
+syncDrawer();
+let mode='uncertain',intensity=1.3,energy=.3,sync=.5,entropy=.3,rot=0,tilt=.35,t=0,last=0,drag=false,lx=0,ly=0,external=null;
+const clamp=x=>Math.max(0,Math.min(1,x));
+let snnBackend='JavaScript',nativeBackend='JavaScript',shape=null,capture=null,policyEpoch=0;
+function showEngine(){if(!external)document.getElementById('status').textContent='SNN local · '+(shape?'rejeu de la question (JavaScript)':snnBackend)+' · '+(window.GenesisPilot?.llmState()??'aucun LLM connecté')}
+function setMode(m){if(m!==mode){policyEpoch++;interruptCapture('mode changé')}mode=m;external=null;showEngine();for(const b of document.querySelectorAll('#controls button'))b.classList.toggle('active',b.dataset.mode===m)}
+for(const [m,label] of Object.entries(labels)){let b=document.createElement('button');b.textContent=label;b.dataset.mode=m;b.onclick=()=>{setMode(m);if(shape)backLive.click();else resetVoiceWindow()};document.getElementById('controls').append(b)}setMode(mode);
+document.getElementById('intensity').oninput=e=>{intensity=+e.target.value;document.getElementById('val').value=intensity.toFixed(1)};
+function enterClean(){closeDrawer(false);document.body.classList.add('clean');}document.getElementById('clean').onclick=enterClean;document.getElementById('orbe-full').onclick=enterClean;
+document.getElementById('leave-clean').onclick=()=>document.body.classList.remove('clean');window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)closeDrawer();else document.body.classList.remove('clean');}});
+// All numeric fields are normalized [0,1], except tokensPerSecond.
+window.updateLLMState=function(data){if(!data||typeof data!=='object')throw new TypeError('Expected object');if(data.mode!==undefined&&!Object.prototype.hasOwnProperty.call(modes,data.mode))throw new RangeError('Unknown mode');for(const k of ['energy','sync','entropy'])if(data[k]!==undefined&&(!Number.isFinite(data[k])||data[k]<0||data[k]>1))throw new RangeError(k);if(data.activities!==undefined&&(!Array.isArray(data.activities)||data.activities.length!==20||data.activities.some(x=>!Number.isFinite(x)||x<0||x>1)))throw new RangeError('activities: 20 normalized values required');if(data.tokensPerSecond!==undefined&&(!Number.isFinite(data.tokensPerSecond)||data.tokensPerSecond<0))throw new RangeError('tokensPerSecond');policyEpoch++;interruptCapture('télémétrie externe activée');if(data.mode)setMode(data.mode);external={...data,activities:data.activities?.slice()};if(!shape){resetVoiceWindow();say('Télémétrie externe','La télémétrie externe ne déclenche pas la prise de parole du réseau.');}showCounters();document.getElementById('status').textContent='Telemetrie externe fournie — champs manquants simules';};
+const experience=globalThis.GenesisExperience;
+let storage=null;
+try{const raw=window.localStorage,prefix='genesis.preview.20261214.';storage={getItem:k=>raw.getItem(prefix+k),setItem:(k,v)=>raw.setItem(prefix+k,v),removeItem:k=>raw.removeItem(prefix+k)};}catch{}
+const memory=experience.makeMemory(storage);
+const questionField=document.getElementById('question');
+const questionInfo=document.getElementById('question-info');
+const noteField=document.getElementById('experience-note');
+const memoryStatus=document.getElementById('experience-status');
+const memoryMatches=document.getElementById('memory-matches');
+let question='',echo=null,questionTime=0,trainedThisQuestion=false;
+const backLive=document.getElementById('back-live');
+const voice=document.getElementById('orbe-voice'),voiceTitle=document.getElementById('orbe-voice-state'),voiceText=document.getElementById('orbe-voice-text');
+const windowFrames=[];
+let widgetFrame=null, liveSeen=null, liveFired=null;
+let eduRates=null,eduEpoch=-1,eduHistory=[],eduLast=0;
+function eduObserve(rates,source){eduRates={rates:Array.from(rates),source,time:Date.now()};eduEpoch=configEpoch;if(eduRates.time-eduLast>=1000){eduLast=eduRates.time;eduHistory.push(new Date(eduLast).toLocaleTimeString()+' · '+source+' · '+rates.filter(x=>x>0).length+' zones');if(eduHistory.length>12)eduHistory.shift();}}
+
+const numberFR=new Intl.NumberFormat('fr-FR');
+function showCounters(){
+  const local=!external||!!shape;
+  const set=(id,value)=>{const e=document.getElementById(id);if(e.textContent!==value)e.textContent=value;};
+  set('stat-neurons', numberFR.format(n));
+  set('stat-fired-label',shape?'Actifs (rejeu)':local?'Actifs (12 pas)':'Actifs');
+  const fired=shape?.activeNeurons??(local?liveFired:null);
+  set('stat-fired',fired==null?'—':numberFR.format(fired));
+  set('stat-source',shape?'Rejeu':local?'Direct':'Externe');
+}
+// Pull-only API: no widget installation, text, network, or native bridge commands.
+window.readOrbeWidgetSnapshot=()=>widgetFrame?{...widgetFrame,levels:widgetFrame.levels.slice()}:null;
+let liveLevels=Array(11).fill(0), voiceTick=0, gate=experience.speechGate(),voiceQuiet=true;
+function say(title,text,signal){
+  voice.dataset.speaking=String(!!signal);
+  if(voiceTitle.textContent!==title)voiceTitle.textContent=title;
+  if(voiceText.textContent!==text)voiceText.textContent=text;
+}
+function resetVoiceWindow(){
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;
+  showCounters();
+  say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
+}
+function publishSelf(signal,hasQuestion){
+  if(!signal){
+    say('Silence du réseau','Je ne détecte aucune impulsion sur ce passage.');
+    return;
+  }
+  const main=signal.face===10?'Je détecte des impulsions rapprochées dans plusieurs centres.':
+    'Mes impulsions se concentrent dans la zone F'+signal.face+'.';
+  say(hasQuestion?'Mon état sur cette question':'Je te signale mon activité',main+' '+signal.active+' zones actives sur 11.',signal);
+}
+backLive.onclick=()=>{
+  policyEpoch++;
+  question='';shape=null;noteField.value='';trainedThisQuestion=false;external=null;
+  refreshQuestionShape();refreshMemory();showEngine();
+  questionField.focus({preventScroll:true});
+};
+function refreshMemory(){
+  const hits=question?memory.find(question):[];
+  echo=hits[0]||null;
+  memoryMatches.textContent='';
+  for(const entry of hits){
+    const row=document.createElement('li');
+    row.textContent=(entry.result==='useful'?'Utile : ':'À revoir : ')+entry.q+(entry.note?' — '+entry.note:'');
+    memoryMatches.append(row);
+  }
+  memoryStatus.textContent=memory.count+' expérience(s)'+(memory.persisted?' dans ce navigateur.':' en mémoire de session uniquement.')+
+    (question&&!hits.length?' Aucun souvenir proche.':'');
+}
+document.getElementById('question-form').onsubmit=e=>{
+  e.preventDefault();
+  question=questionField.value.trim();
+  policyEpoch++;
+  trainedThisQuestion=false;
+  if(question)interruptCapture('question représentée');
+  refreshQuestionShape();
+  external=null;
+  showEngine();showCounters();
+  if(shape&&document.getElementById('snn-auto').checked)void runSnnAgent();
+  noteField.value='';
+  refreshMemory();
+};
+function remember(result){
+  if(!shape||questionField.value.trim()!==question){
+    memoryStatus.textContent='Représente d’abord cette question.';
+    return;
+  }
+  const ok=memory.save(question,result,noteField.value);
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Le navigateur n’a pas autorisé la sauvegarde persistante.';
+  if(document.getElementById('learn-local').checked&&!window.GenesisPilot?.deferFeedback(result))applyFeedback(result);
+}
+document.getElementById('remember-good').onclick=()=>remember('useful');
+document.getElementById('remember-review').onclick=()=>remember('review');
+document.getElementById('forget-memory').onclick=()=>{
+  if(!memory.count||!window.confirm('Effacer les expériences de ce navigateur ?'))return;
+  const ok=memory.forget();window.GenesisPilot?.clearQueue();
+  refreshMemory();
+  if(!ok)memoryStatus.textContent+=' Impossible d’effacer le stockage du navigateur.';
+};
+refreshMemory();
+const phi=(1+Math.sqrt(5))/2;
+let anchors=[[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],[phi,0,1],[phi,0,-1],[-phi,0,1],[-phi,0,-1]];
+for(let x of [-1,1])for(let y of [-1,1])for(let z of [-1,1])anchors.push([x,y,z]);anchors=anchors.map(p=>p.map(x=>x/Math.hypot(...p)));
+const N=420,nodes=Array.from({length:N},(_,i)=>{let y=1-2*(i+.5)/N,a=i*2.399963,r=Math.sqrt(1-y*y),p=[r*Math.cos(a),y,r*Math.sin(a)],k=0,best=-2;anchors.forEach((v,j)=>{let d=v.reduce((s,x,k)=>s+x*p[k],0);if(d>best){best=d;k=j}});return {p,k,phase:i*3.71,size:.8+.4*(.5+.5*Math.sin(i*9.71))}});
+const links=[[2,3,14],[1,3,13],[1,4,5,6,9,10,11,12,13,15,18,19,20],[3,6],[3,9],[3,4,7,8,13],[9],[6],[5,7],[12],[13],[10],[1,2,6,11,14,15],[1,2],[3],[17],[16],[3],[20],[19]];
+const alpha=[.1,.1,.5,.5,.1,.5,.1,.1,.1,.1,.5,.1,.5,.1,.1,.01,.01,.1,.01,.01];let edges=[];links.forEach((ls,i)=>ls.forEach(j=>edges.push([i,j-1])));let act=Array(20).fill(.1);
+const SNN=globalThis.GenesisSNN;
+let drive=new Uint32Array(SNN.N);
+const defaultWeights=SNN.matrix(edges,alpha),G=globalThis.GenesisDiagnostics;
+const targetField=document.getElementById('rho-target'),targetValue=document.getElementById('rho-value');
+const alphaBadge=document.getElementById('alpha-badge'),matrixInfo=document.getElementById('matrix-info');
+const traceStatus=document.getElementById('trace-status'),exportBtn=document.getElementById('export-spikes');
+const nSelect=document.getElementById('neuron-count'),fmtSelect=document.getElementById('weight-format');
+const precisionInfo=document.getElementById('precision-info'),learningStatus=document.getElementById('learning-status');
+let W=defaultWeights,target=null,trace=null,captureEpoch=0,precision='q10',n=20,formatSetting='q10',configEpoch=0;
+let worldUI=null;
+let model=G.loadLearning(storage);
+function showLearning(text=''){
+  learningStatus.textContent=(document.getElementById('learn-local').checked?'Apprentissage actif. ':'Apprentissage désactivé. ')+
+    'Révision locale '+model.revision+'.'+(text?' '+text:'');
+}
+function applyFeedback(result){
+  if(trainedThisQuestion){showLearning('Ce passage a déjà reçu un retour. Relance la question pour recommencer.');return}
+  const change=G.learnLinks(defaultWeights,model,shape.frames,result==='useful'?1:-1);
+  if(!change.changed){showLearning('Aucun lien actif éligible sur ce passage.');return}
+  const old=G.values(W);
+  trainedThisQuestion=true;
+  model=change.model;
+  const persisted=G.saveLearning(storage,model);
+  configure(n,formatSetting,target);
+  const effective=G.values(W).reduce((sum,v,i)=>sum+(v!==old[i]),0);
+  showLearning(change.changed+' connexions de base ajustées, '+effective+' poids effectifs modifiés.'+
+    (persisted?' Sauvegardé dans ce navigateur.':' En mémoire de session uniquement.'));
+}
+const fmt=(n,d=2)=>n===null?'—':n.toFixed(d).replace('.',',');
+function refreshQuestionShape(){
+  shape=experience.simulateQuestion(question,W,SNN);
+  questionTime=0;
+  backLive.hidden=!shape;
+  document.getElementById('orbe-replay-actions').hidden=!shape;
+  voice.dataset.view=shape?'replay':'direct';
+  if(shape){
+    widgetFrame=experience.widgetSnapshot(shape.rates,'replay',Date.now());eduObserve(shape.rates,'Relecture');
+    publishSelf(experience.selfSignal(shape.rates),true);
+    showCounters();
+  }
+  else resetVoiceWindow();
+  questionInfo.textContent=shape?'Résultat du réseau · '+shape.spikes+' impulsions mesurées.':'Le noyau montre les impulsions du réseau.';
+  const result=document.getElementById('question-result');
+  result.hidden=!shape;
+  if(shape){
+    const leading=shape.rates.map((rate,i)=>({rate,i})).filter(v=>v.rate>0).sort((a,b)=>b.rate-a.rate).slice(0,3);
+    result.textContent=leading.length?'Zones les plus actives : '+leading.map(v=>'F'+v.i+' '+(100*v.rate).toFixed(2).replace('.',',')+' %').join(' · ')+'. Le volume reprend ces mesures.':'Aucune zone n’a émis pendant ce passage.';
+  }else result.textContent='';
+
+}
+function refreshMatrix(){
+  const sv=G.spectrum(W),a=G.fit(sv),top=G.fit(sv,10),r=G.radius(W);
+  alphaBadge.textContent='α_w '+fmt(a.alpha);
+  const links=G.values(W).reduce((s,v)=>s+ +(v!==0),0);
+  matrixInfo.textContent=n+' neurones · '+links+' liens · ρ(W) mesuré '+fmt(r,3)+
+    (W.row?' (quotient vérifié sur les poids réels) · α_w complet non calculé.':
+      ' · '+a.n+'/'+n+' valeurs singulières retenues · α_w sur les 10 premières '+fmt(top.alpha)+
+      (a.raw!==null&&a.raw<1?' · valeur principale bornée à 1 (D2)':'')+'.')+
+    ' Rayon spectral ≠ mesure de criticité.';
+}
+function interruptCapture(reason){
+  if(!capture)return;
+  capture=null;
+  traceStatus.textContent='Capture annulée : '+reason+'.';
+}
+const recentPolicy=[];
+const activityPrior=new Float64Array(20);
+let liveCheck=0,liveVoteKey='',liveVoteCount=0;
+function recordSpike(state,tag,previous,drive){
+   if(state.length===4*n){
+     window.GenesisPilot?.observe(state);
+    const aggregated=G.projectState(state,n/20).slice();
+    recentPolicy.push(aggregated);
+    if(recentPolicy.length>48)recentPolicy.shift();
+    if(!shape&&!external){
+      windowFrames.push(aggregated);voiceTick++;
+      if(!liveSeen||liveSeen.length!==n)liveSeen=new Uint8Array(n);
+      for(let j=0;j<n;j++)if(state[j*4+2])liveSeen[j]=1;
+      if(windowFrames.length===12){
+        const rates=experience.liveRates(windowFrames);
+        liveFired=liveSeen.reduce((a,b)=>a+b,0);liveSeen.fill(0);showCounters();
+        windowFrames.length=0;liveLevels=experience.selfLevels(rates);
+        widgetFrame=experience.widgetSnapshot(rates,'live',Date.now());eduObserve(rates,'Direct');
+        const signal=experience.selfSignal(rates);
+        if(!signal&&!voiceQuiet){voiceQuiet=true;say('Réseau silencieux','Aucune impulsion dans la dernière fenêtre.');}
+        if(gate(signal,voiceTick)){voiceQuiet=false;publishSelf(signal,false);}
+        if(!capture&&!window.GenesisPilot?.isAdaptive()&&document.getElementById('snn-autolive').checked&&voiceTick-liveCheck>=48){
+          liveCheck=voiceTick;
+          const vote=G.routeAgent(recentPolicy);
+          const key=vote?String(vote.size):'';
+          liveVoteCount=key&&key===liveVoteKey?liveVoteCount+1:1;
+          liveVoteKey=key;
+          if(key&&liveVoteCount>=2){liveVoteCount=0;void runSnnAgent(true);}
+        }
+      }
+    }
+  }
+  if(!capture||tag!==capture.epoch)return;
+  if(capture.warmup){capture.warmup--;if(!capture.warmup)traceStatus.textContent='Capture : 0/'+capture.limit+' pas.';return}
+  if(!capture.initial)capture.initial=Array.from(previous);
+  capture.frames.push(Array.from({length:n},(_,i)=>state[4*i+2]));
+  capture.drives.push(Array.from(drive));
+  const effect=G.impact(capture.weights,previous,drive,state);
+  for(const key of ['events','decisive','orphans'])capture.effects[key]+=effect[key];
+  const count=capture.frames.length;
+  if(count%24===0)traceStatus.textContent='Capture : '+count+'/'+capture.limit+' pas.';
+  if(count!==capture.limit)return;
+  trace=G.receipt(capture.weights,capture.frames,capture.target,capture.mode,SNN.STEP,capture.precision);
+  trace.replay={initial_state_q10:capture.initial,drive_q10:capture.drives};
+  trace.diagnostics.one_step_impact={...capture.effects,
+    no_individual_effect:capture.effects.events-capture.effects.decisive};
+  capture=null;
+  const z=trace.diagnostics.spike_window;
+  const complete=z.avalanches.filter(a=>!a.censored).length;
+  traceStatus.textContent='Relevé de '+z.n+' pas · spikes '+fmt(100*z.activity)+' % · coïncidences '+fmt(100*z.coincidence)+
+    ' % · m₁ '+fmt(z.m1)+(z.reason?' ('+z.reason+')':' (pente à un pas)')+
+    ' · '+complete+' avalanches · '+trace.diagnostics.inactive_neurons_zero_based.length+'/'+n+' neurones silencieux · '+
+    trace.diagnostics.one_step_impact.no_individual_effect+'/'+trace.diagnostics.one_step_impact.events+
+    ' spikes sans effet décisif à +1. Réseau stimulé : aucune transition critique déduite.';
+  exportBtn.disabled=false;
+  if(document.getElementById('snn-auto').checked)void runSnnAgent();
+}
+const defaultSNN=SNN.create(defaultWeights,{gpu:navigator.gpu,onBackend:name=>{
+  nativeBackend=name;
+  if(W===defaultWeights){snnBackend=name;showEngine()}
+},onTick:recordSpike});
+let activeSnn=defaultSNN;
+ window.GenesisReleaseGPU=()=>defaultSNN.releaseGPU();
+targetField.oninput=()=>{targetValue.textContent=fmt(Number(targetField.value))};
+function configure(size,format,tunedTarget){
+  if(![20,80,100,160,200,300,320,640,1280,2560,5120].includes(size)||!['auto','q10',2,4,8].includes(format))return;
+  configEpoch++;window.GenesisPilot?.reset();
+   const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+  const modeled=size===20?base:G.expand(base,size/20);
+  const scaled=tunedTarget!==null?G.retune(modeled,tunedTarget):{weights:modeled};
+  if(!scaled){traceStatus.textContent='Impossible de normaliser ce rayon.';return}
+  const picked=G.comparePrecision(scaled.weights,SNN,format);
+  interruptCapture('configuration changée');
+  n=size;target=tunedTarget;precision=picked.bits;formatSetting=format;
+  recentPolicy.length=0;
+  W=(size===20&&target===null&&precision==='q10'&&!model.revision)?defaultWeights:picked.weights;
+  if(W!==defaultWeights)defaultSNN.releaseGPU();
+   activeSnn=W===defaultWeights?defaultSNN:SNN.create(W,{onTick:recordSpike});
+  snnBackend=W===defaultWeights?nativeBackend:'JavaScript · '+n+' neurones';
+  const label=b=>b==='q10'?'Q10':'INT'+b;
+  precisionInfo.textContent=label(precision)+(format==='auto'?' sélectionné automatiquement. ':' sélection manuelle. ')+
+    picked.checks.map(x=>label(x.bits)+' : '+(x.disagreement===null?'pas assez de spikes':fmt(100*x.disagreement)+' % d’événements différents')+
+      (x.pass?' ✓':' au-delà du budget')).join(' · ');
+  document.getElementById('capture-spikes').textContent='Capturer '+Math.min(G.CAPTURE,Math.floor(614400/n))+' pas';
+  refreshQuestionShape();refreshMatrix();showEngine();
+  if(worldUI)worldUI.invalidate('Poids ou taille modifiés. Réentraîne le prédicteur.');
+}
+const selectedFormat=()=>['auto','q10'].includes(fmtSelect.value)?fmtSelect.value:Number(fmtSelect.value);
+document.getElementById('apply-architecture').onclick=()=>configure(Number(nSelect.value),selectedFormat(),target);
+document.getElementById('apply-rho').onclick=()=>configure(n,selectedFormat(),Number(targetField.value));
+document.getElementById('reset-rho').onclick=()=>configure(n,selectedFormat(),null);
+const capacityInfo=document.getElementById('capacity-info'),maxButton=document.getElementById('max-neurons');
+maxButton.onclick=async()=>{
+  maxButton.disabled=true;
+  const epoch=configEpoch,report=[];
+  const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+  let best=null;
+  try{
+    for(const size of [20,80,160,320,640,1280,2560,5120]){
+      capacityInfo.textContent='Mesure de '+size+' neurones…';
+      const w=size===20?base:G.expand(base,size/20);
+      let state=SNN.state0(size);
+      const drive=Uint32Array.from({length:size},(_,i)=>i%17===0?365:145);
+      for(let t=0;t<12;t++)state=SNN.step(w,state,drive);
+      const times=[];
+      for(let block=0;block<9;block++){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(epoch!==configEpoch){capacityInfo.textContent='Mesure interrompue : réglage modifié.';return}
+        const start=performance.now();
+        for(let t=0;t<12;t++){state=SNN.step(w,state,drive);G.projectState(state,size/20)}
+        times.push((performance.now()-start)/12);
+      }
+      times.sort((a,b)=>a-b);
+      const p90=times[8]; // 90th percentile, nearest rank, of nine block means
+      report.push(size+' : '+fmt(p90,2)+' ms');
+      if(p90<=4)best=size;
+    }
+    if(epoch!==configEpoch)return;
+    if(best!==null){
+      nSelect.value=String(best);
+      configure(best,selectedFormat(),target);
+    }
+    capacityInfo.textContent=(best!==null?'Max retenu : '+best:'Budget dépassé partout ; réglages conservés')+' · budget 4 ms/pas, CPU hors dessin · '+report.join(' · ')+'.';
+  }catch{capacityInfo.textContent='La mesure locale a échoué. Les réglages précédents sont conservés.'}
+  finally{maxButton.disabled=false}
+};
+document.getElementById('capture-spikes').onclick=()=>{
+  if(shape||external){traceStatus.textContent='Efface la question ou quitte la télémétrie externe pour mesurer le SNN en direct.';return}
+  capture={weights:G.clone(W),target,mode,precision,frames:[],drives:[],initial:null,limit:Math.min(G.CAPTURE,Math.floor(614400/n)),
+    effects:{events:0,decisive:0,orphans:0},epoch:++captureEpoch,warmup:48};
+  traceStatus.textContent='Stabilisation : 48 pas, puis capture.';
+};
+const snnDecision=document.getElementById('snn-decision'),snnDecide=document.getElementById('snn-decide');
+async function runSnnAgent(online=false){
+  if(snnDecide.disabled)return;
+   if(window.GenesisPilot?.isAdaptive()){snnDecision.textContent='Désactive le cycle pour tester le vote de référence.';return;}
+   const source=shape?shape.frames.map(frame=>G.projectState(frame,frame.length/80)):recentPolicy.slice();
+  const decision=G.routeAgent(source);
+  if(!decision){snnDecision.textContent='Pas assez de spikes observés : aucune action de l’agent.';return}
+  snnDecide.disabled=true;
+  const epoch=configEpoch, voteAt=policyEpoch;
+  const stale=()=>epoch!==configEpoch||voteAt!==policyEpoch||(online&&
+    (capture||shape||external||!document.getElementById('snn-autolive').checked));
+  snnDecision.textContent='Vote SNN : '+decision.action+' · '+decision.active+'/20 capacités actives. Vérification du réglage…';
+  try{
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(stale()){snnDecision.textContent='Décision annulée : question ou réglage modifié.';return}
+    const base=model.revision?G.trainedBase(defaultWeights,model):defaultWeights;
+    const expanded=G.expand(base,decision.size/20);
+    const ref=target===null?expanded:G.retune(expanded,target)?.weights;
+    if(!ref){snnDecision.textContent='L’agent n’applique rien : rayon demandé non vérifiable.';return}
+    // The SNN selects resource class. Measured history ranks the recruited groups within that class.
+    const active=decision.activity.map((x,i)=>({x,i})).filter(v=>v.x>0);
+    const nextPrior=activityPrior.map((v,i)=>.7*v+.3*decision.activity[i]);
+    active.sort((a,b)=>(b.x+nextPrior[b.i])-(a.x+nextPrior[a.i])||a.i-b.i);
+    const working=Array(20).fill('INT4'), hot=Math.max(1,Math.ceil(active.length/3));
+    active.forEach(({i},k)=>{working[i]=k<hot?'FP16':k<2*hot?'FP8':'INT4';});
+    const lean=working.map((x,i)=>active.findIndex(v=>v.i===i)>=Math.ceil(hot/2)&&x==='FP16'?'FP8':x);
+    const list=[lean,working,working.map(x=>x==='INT4'?'FP8':'FP16')];
+    const drive=Uint32Array.from({length:decision.size},(_,i)=>i%17===0?365:145);
+    const seen=new Set();
+    let bands=null,check=null,worst=0;
+    for(const trial of list){
+      const key=trial.join(',');
+      if(seen.has(key))continue;
+      seen.add(key);
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(stale()){snnDecision.textContent='Décision annulée : contexte modifié.';return;}
+      const candidate=G.assessMixed(ref,trial,SNN);
+      if(!candidate.ok)continue;
+      let state=SNN.state0(decision.size),slow=0;
+      for(let block=0;block<5;block++){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(stale()){snnDecision.textContent='Décision annulée : contexte modifié.';return;}
+        const start=performance.now();
+        for(let i=0;i<16;i++)state=SNN.step(candidate.effective,state,drive);
+        slow=Math.max(slow,(performance.now()-start)/16);
+      }
+      if(slow>4)continue;
+      bands=trial;check=candidate;worst=slow;break;
+    }
+    activityPrior.set(nextPrior);
+    if(!check){snnDecision.textContent='Vote SNN : '+decision.size+' neurones. Aucun profil ne passe les contrôles de fidélité et de temps.';return;}
+    if(n===decision.size&&precision==='mix-'+bands.join(',')){
+      snnDecision.textContent='Vote SNN stable : '+n+' neurones. Profil conservé sans réinitialisation.';
+      return;
+    }
+    const initialState=n===decision.size?activeSnn.state:null;
+    interruptCapture('configuration changée par une décision du SNN');
+    configEpoch++;
+    defaultSNN.releaseGPU();W=check.effective;n=decision.size;precision='mix-'+bands.join(',');
+    activeSnn=SNN.create(W,{onTick:recordSpike,initialState});snnBackend='JavaScript · '+n+' neurones';
+    nSelect.value=String(n);
+    recentPolicy.length=0;
+    refreshQuestionShape();refreshMatrix();showEngine();
+    if(worldUI)worldUI.invalidate('Poids mixtes modifiés. Réentraîne le prédicteur.');
+    const summary=['FP16','FP8','INT4'].map(x=>x+' : '+bands.filter(y=>y===x).length).join(' · ');
+    precisionInfo.textContent='Poids stockés par capacité : '+summary+' · '+W.payloadBytes+' octets utiles (poids seuls) · accumulation Q10.';
+    snnDecision.textContent='Vote SNN : '+decision.action+' ('+decision.active+'/20 capacités). Agent : '+n+' neurones appliqués. '+
+      'Désaccord sur les sondes : '+fmt(100*check.dis)+' % · CPU ≤'+fmt(worst,2)+' ms/pas sur le banc.';
+  }catch{if(!stale())snnDecision.textContent='L’agent n’a rien changé : vérification interrompue.'}
+  finally{snnDecide.disabled=false}
+}
+snnDecide.onclick=()=>void runSnnAgent();
+document.getElementById('export-spikes').onclick=()=>{
+  if(!trace)return;
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(trace)],{type:'application/json'}));
+  link.href=url;link.download='orbe-d2-trace.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+document.getElementById('learn-local').onchange=()=>showLearning();
+document.getElementById('reset-learning').onclick=()=>{
+  if(!model.revision||!window.confirm('Réinitialiser seulement les poids appris ? Les expériences restent.'))return;
+  const cleared=G.clearLearning(storage);
+  model=G.loadLearning(null);trainedThisQuestion=false;
+  configure(n,formatSetting,target);
+  showLearning(cleared?'Poids d’origine restaurés.':'Poids restaurés pour cette session seulement.');
+};
+if(model.revision)configure(n,formatSetting,target);else {refreshMatrix();showCounters();}
+showLearning();
+function mountWorldUI(){
+  const M=globalThis.GenesisWorld;
+  const byId=id=>document.getElementById(id);
+  const lab=byId('world-lab'), menu=byId('world-action'),train=byId('world-train');
+  const next=byId('world-predict'),run=byId('world-observe'),both=byId('world-compare'),score=byId('world-score');
+  const label=byId('world-state'),prose=byId('world-explanation'),rows=byId('world-readout');
+  let generation=0,fitted=null,world=M.blank(n,SNN),pending=null;
+  const pc=v=>(100*v).toFixed(2).replace('.',',')+' %';
+  for(let i=0;i<M.names.length;i++){
+    const option=document.createElement('option');option.value=String(i);option.textContent=M.names[i];menu.append(option);
+  }
+  menu.value='3';
+  function paint(pred,obs){
+    rows.textContent='';
+    if(!pred)return;
+    const max=Math.max(.08,...pred,...(obs||[]));
+    const cols=['Prédit','Observé'];
+    for(let i=0;i<11;i++){
+      const row=document.createElement('li'),f=document.createElement('strong');
+      f.textContent='F'+i;row.append(f);
+      for(const [j,v] of [pred[i],obs?.[i]].entries()){
+        const col=document.createElement('div'),caption=document.createElement('span');
+        caption.textContent=cols[j]+' : '+(v===undefined?'En attente':pc(v));col.append(caption);
+        if(v!==undefined){
+          const meter=document.createElement('meter');meter.max=max;meter.value=v;
+          meter.setAttribute('aria-label',cols[j]+' F'+i);col.append(meter);
+        }
+        row.append(col);
+      }
+      rows.append(row);
+    }
+  }
+  function showState(){label.textContent='État observé du labo : '+M.names[world.mode]+' · '+world.round+' action(s).'}
+  function clearPrediction(){pending=null;run.disabled=true;paint(null,null);prose.textContent=''}
+  function reset(){
+    world=M.blank(n,SNN);clearPrediction();showState();
+  }
+  function invalidate(message){
+    generation++;fitted=null;train.disabled=false;next.disabled=both.disabled=true;score.textContent=message;
+    reset();
+  }
+  byId('world-reset').onclick=reset;
+  menu.onchange=clearPrediction;
+  train.onclick=async()=>{
+    const epoch=++generation,w=G.clone(W);
+    fitted=null;next.disabled=both.disabled=true;train.disabled=true;reset();
+    score.textContent='Entraînement local et évaluation sur des séquences séparées…';
+    try{
+      const result=await M.calibrate(w,SNN,modes,()=>epoch!==generation);
+      if(!result||epoch!==generation)return;
+      fitted=result;
+      const x=result.metrics;
+      score.textContent=(result.valid?'Prédicteur validé sur ce banc. ':'Prédicteur non validé, bouton bloqué. ')+
+        'Erreur moyenne : '+pc(x.model)+' · sans action '+pc(x.blind)+' · état inchangé '+pc(x.persist)+
+        ' · '+result.testRows+' transitions réservées.';
+      next.disabled=both.disabled=!result.valid;
+    }catch{if(epoch===generation)score.textContent='Échec du calcul local. Tu peux relancer l’entraînement.'}
+    finally{if(epoch===generation)train.disabled=false}
+  };
+  next.onclick=()=>{
+    if(!fitted?.valid)return;
+    const action=Number(menu.value);
+    const pred=M.predict(fitted.weights,world.faces,world.mode,action);
+    pending={action,pred};
+    paint(pred,null);run.disabled=false;
+    prose.textContent='Prédiction pour '+M.names[action]+'. Le SNN n’a pas encore exécuté cette action.';
+  };
+  run.onclick=()=>{
+    if(!pending)return;
+    const {action,pred}=pending;
+    world=M.observe(W,world,action,SNN,modes);
+    pending=null;run.disabled=true;
+    paint(pred,world.faces);showState();
+    prose.textContent=M.explain(pred,world.faces)+' Erreur moyenne sur les 11 faces : '+pc(M.mae(pred,world.faces))+'.';
+  };
+  both.onclick=()=>{next.onclick();run.onclick();};
+  return {invalidate};
+}
+worldUI=mountWorldUI();
+(function mountEducation(){
+ const el=id=>document.getElementById(id),data=el('edu-data'),method=el('edu-method'),source=el('edu-source');
+ let tab='Activité',selected=0,selectedFace=null;
+  const inspector=el('edu-inspector');
+ const tabs=['Activité','Neurones','Biais','Vue','Réseau','Prédiction','Mémoire','Criticité'];
+ function line(t){const p=document.createElement('p');p.textContent=t;data.append(p);}
+ function choose(t,open=true){tab=t;if(open)showInspector();paint();for(const b of el('edu-tabs').children)b.setAttribute('aria-pressed',String(b.textContent===t));}
+ for(const t of tabs){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>choose(t);el('edu-tabs').append(b);}
+ activityButton.onclick=()=>{selectedFace=null;choose('Activité');};inspectMenu.onclick=activityButton.onclick;voice.addEventListener('click',activityButton.onclick);
+ const pc=x=>(100*x).toFixed(2)+' %';
+ function paint(){
+ if(data.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+ data.replaceChildren();const obs=!external&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;
+ source.textContent=obs?'Observé · '+obs.source+' · '+new Date(obs.time).toLocaleTimeString():'Mesure locale indisponible ou en attente';
+ el('edu-history').textContent=eduHistory.join('\n');
+ if(tab==='Activité'||tab==='Biais'){
+ const r=obs?.rates;if(!r){line('Aucune fenêtre exploitable.');method.textContent='Les mesures utilisent les taux bruts, pas la luminosité.';return;}
+ const sum=r.reduce((a,b)=>a+b,0),h=sum? -r.reduce((a,x)=>a+(x>0?x/sum*Math.log(x/sum):0),0)/Math.log(11):null;
+ line('Zones actives : '+r.filter(x=>x>0).length+'/11');
+ if(selectedFace!==null)line('Zone sélectionnée F'+selectedFace+' · '+pc(r[selectedFace]));
+  if(tab==='Activité'&&!shape)line('Neurones actifs sur 12 pas : '+(liveFired??'indisponible')+' / '+n);
+ line('Concentration des zones : '+(h===null?'indéfinie (silence)':(1-h).toFixed(3)));
+ for(let i=0;i<11;i++){const d=document.createElement('div');d.textContent='F'+i+' · '+pc(r[i]);const m=document.createElement('meter');m.min=0;m.max=1;m.value=r[i];m.setAttribute('aria-label','Activité F'+i);d.append(m);data.append(d);}
+ method.textContent='B = 1 − H(p)/ln(11), p = taux / somme des taux. 0 : répartition uniforme ; 1 : concentration maximale. F10 est un indicateur de coactivité, pas une population indépendante. Ce score descriptif ne mesure ni biais cognitif ni équité. Les taux projetés ne sont pas des fréquences en hertz.';
+ }else if(tab==='Neurones'){
+ if(shape||external){line('Inspection individuelle disponible en direct uniquement.');return;}
+ const state=activeSnn.state;const sel=document.createElement('select');sel.setAttribute('aria-label','Neurone à inspecter');for(let i=0;i<n;i++){const o=document.createElement('option');o.value=i;o.textContent='Neurone '+i;sel.append(o);}selected=Math.min(selected,n-1);sel.value=selected;sel.onchange=()=>{selected=Number(sel.value);sel.blur();paint();};data.append(sel);
+ line('Potentiel interne Q10 : '+state[4*selected]);line('Spike au dernier état : '+state[4*selected+2]);line('Trace Q10 : '+state[4*selected+3]);
+ method.textContent='État interne du simulateur, sans unité biologique. Les points décoratifs ne représentent pas chacun un neurone réel. Aucun seuil ou taux individuel non mesuré n’est inventé.';
+ }else{
+ const ids={Vue:[],Réseau:['matrix-info','precision-info','capacity-info','snn-decision'],Prédiction:['world-score','world-state','world-explanation'],Mémoire:['experience-status','learning-status'],Criticité:['trace-status','matrix-info']}[tab];
+ if(tab==='Vue'){line('11 faces : forme issue des niveaux normalisés du réseau.');line('Backend : '+snnBackend);}
+ for(const id of ids||[]){const t=el(id)?.textContent;if(t)line(t);}
+ if(tab==='Mémoire')line('Expériences : '+memory.count+' · révision des poids : '+model.revision);
+ method.textContent={Vue:'Les niveaux sont la racine carrée des taux rapportés au maximum, avec plancher 0,06. Les couleurs identifient les zones ; les scintillements sont aussi décoratifs.',Réseau:'Le rayon spectral décrit la matrice des poids. Les essais de précision comparent les événements du simulateur, pas la qualité d’un LLM.',Prédiction:'Le laboratoire compare les taux prédits et observés sur 11 faces. L’erreur moyenne est une MAE ; elle ne mesure pas la vérité d’une réponse textuelle.',Mémoire:'Les expériences et les poids appris sont distincts. La persistance dépend du navigateur ; une association ne prouve pas une compréhension.',Criticité:'La pente à un pas et les avalanches nécessitent une capture. Un rayon spectral seul ne prouve pas la criticité. Le réseau est stimulé.'}[tab];
+ }
+ }
+ window.GenesisInspect={group(i){selected=Math.min(n-1,i*(n/20));selectedFace=null;choose('Neurones');},face(i){selectedFace=i;choose('Activité');}};
+  choose(tab,false);setInterval(()=>{if(!drawer.hidden&&!inspector.hidden&&inspector.open)paint();},1500);
+})();
+
+
+let hitAnchors=[],hitFaces=[],tapStart=null;
+ function draw(ms){let dt=Math.min(.05,(ms-(last||ms))/1000);last=ms;let W=c.clientWidth,H=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}g.setTransform(d,0,0,d,0,0);g.fillStyle='#010309';g.fillRect(0,0,W,H);
+let m=modes[mode],s=1-Math.exp(-dt*3);energy+=((external?.energy??m[0])-energy)*s;sync+=((external?.sync??m[1])-sync)*s;entropy+=((external?.entropy??m[2])-entropy)*s;
+const copies=n/20;
+if(drive.length!==n)drive=new Uint32Array(n);
+for(let i=0;i<n;i++)drive[i]=(m[3].includes(Math.floor(i/copies))?Math.round(155+energy*213):45)+globalThis.GenesisExperience.replicaSlot(i%copies,copies)*5;
+if(window.GenesisPilot?.preferCPU())defaultSNN.releaseGPU();
+ if(!shape){window.GenesisPilot?.drive(drive,copies);activeSnn.advance(dt,drive,capture?.epoch);}
+else questionTime+=dt;
+const rawState=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:activeSnn.state;
+const spikes=rawState.length===80?rawState:G.projectState(rawState,copies);
+const live=!!shape||!external?.activities;
+act=act.map((v,i)=>{
+  const trace=spikes[i*4+3]/SNN.Q;
+  const target=(shape?undefined:external?.activities?.[i])??Math.min(1,.08+.18*spikes[i*4]/SNN.Q+.86*trace);
+  return v+(target-v)*s;
+});
+t+=dt*(external?.tokensPerSecond!==undefined?.8+Math.min(12,external.tokensPerSecond*.08):.8+energy*2.7);if(!drag){rot+=dt*(.08+energy*.32);tilt+=dt*(act[5]-act[12])*.035}let X=W/2,Y=H/2,R=Math.min(W,H)*(W<600?.42:.33)*zoom;
+const compactScene=W<600;
+function proj(p){let [x,y,z]=p,u=x*Math.cos(rot)-z*Math.sin(rot),v=x*Math.sin(rot)+z*Math.cos(rot),yy=y*Math.cos(tilt)-v*Math.sin(tilt),zz=y*Math.sin(tilt)+v*Math.cos(tilt),s=3.8/(3.8+zz);return [X+u*R*s,Y+yy*R*s,zz,s]}
+function glow(x,y,r,col,a){let q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,'transparent');g.globalAlpha=clamp(a);g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r);g.globalAlpha=1}
+let dominant=hubs.reduce((a,b)=>act[a]>act[b]?a:b),core=colors[dominant];glow(X,Y,R*1.6,core,.16);let P=anchors.map((p,i)=>proj(p.map(v=>v*(1+act[i]*.1*Math.sin(t*2+i)))));hitAnchors=P;g.globalCompositeOperation='screen';
+ edges.forEach(([i,j],k)=>{let a=P[i],b=P[j],v=act[i],col=colors[i],wave=.5+.5*Math.sin(t*3+k*.7);g.strokeStyle=col;g.globalAlpha=.045+v*.32*wave;g.lineWidth=.7+alpha[i]*1.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.globalAlpha=1;if(live?spikes[i*4+3]>35:v>.17){let f=live?clamp(1-spikes[i*4+3]/560):(t*.35+k*.137)%1,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;glow(x,y,(5+v*11)*intensity,col,.8*v);g.fillStyle='#eaffff';g.beginPath();g.arc(x,y,1+v*1.8,0,Math.PI*2);g.fill()}});
+P.forEach((p,i)=>{let a=act[i],col=colors[i];g.strokeStyle=col;g.globalAlpha=.03+a*.18;g.lineWidth=.8;g.beginPath();g.moveTo(X,Y);g.lineTo(p[0],p[1]);g.stroke();g.globalAlpha=1;if(live?spikes[i*4+3]>35:a>.2){let f=live?clamp(1-spikes[i*4+3]/560):(t*.4+i*.13)%1;if(mode==='listen'||mode==='prefill')f=1-f;glow(X+(p[0]-X)*f,Y+(p[1]-Y)*f,9*intensity,col,a)}});
+nodes.map(n=>{let a=act[n.k],wave=Math.sin(t*3+n.phase),breath=Math.sin(t*1.6+n.p[1]*6);return {...n,q:proj(n.p.map(v=>v*(1+intensity*(.025+a*.12)*wave+energy*.035*breath)))}}).sort((a,b)=>b.q[2]-a.q[2]).forEach(n=>{let a=act[n.k],p=n.q,f=Math.pow(.5+.5*Math.sin(t*3.7+n.phase),4),r=(1.15+n.size*.6+a*1.1+f*(.65+a*2.4))*p[3]*intensity,col=colors[n.k];glow(p[0],p[1],r*(compactScene?3.4:4.5),col,(.16+a*.22+f*.42)*(compactScene ? .57 : 1));g.fillStyle=col;g.globalAlpha=.42+a*.35+f*.23;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();if(f>.75){g.globalAlpha=f*.8;g.fillStyle='#efffff';g.beginPath();g.arc(p[0],p[1],r*.36,0,Math.PI*2);g.fill()}});g.globalAlpha=1;
+P.forEach((p,i)=>{let a=act[i],f=.5+.5*Math.sin(t*3+i),r=(3+a*4+f*2*a)*p[3]*intensity;glow(p[0],p[1],r*(hubs.includes(i)?5.5:3.8),colors[i],.35+a*.6);g.fillStyle=colors[i];g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();glow(p[0],p[1],r*1.3,'#ffffff',.3+f*a*.65)});
+const memoryTint=echo?(echo.result==='useful'?'#38f0bc':'#ffb554'):null;
+const cr=R*(shape?.levels?.some(x=>x>0) ? (compactScene ? .76 : .57) : (compactScene ? .58 : .43));
+glow(X,Y,cr*2.7,core,.22+energy*.14);
+if(memoryTint)glow(X,Y,cr*3.1,memoryTint,.24*echo.score);
+g.globalCompositeOperation='source-over';
+const faceLevels=shape?.levels??liveLevels;
+const mesh=experience.selfMesh(faceLevels);
+const projected=mesh.vertices.map(p=>proj(p.map(x=>x*cr/R)));
+const triangles=mesh.faces.map(face=>{
+  const [a,b,c]=face.v.map(i=>projected[i]);
+  const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  return {i:face.i,points:[a,b,c],z:(a[2]+b[2]+c[2])/3,area};
+}).sort((a,b)=>b.z-a.z);
+hitFaces=triangles;const best=faceLevels.reduce((a,v,i)=>v>faceLevels[a]?i:a,0);
+for(const {i,points,z,area} of triangles){
+  if(Math.abs(area)<.05)continue;
+  const col=experience.colors[i],a=faceLevels[i];
+  g.beginPath();g.moveTo(points[0][0],points[0][1]);
+  g.lineTo(points[1][0],points[1][1]);g.lineTo(points[2][0],points[2][1]);g.closePath();
+  g.fillStyle='#061322';g.globalAlpha=.96;g.fill();
+  g.fillStyle=col;g.globalAlpha=clamp((compactScene ? .27 : .19)+a*.60-z*.21);g.fill();
+  g.strokeStyle=i===best&&a>0?'#dffaff':col;
+  g.globalAlpha=.38+a*.47;g.lineWidth=i===best&&a>0?1.35:.65;g.stroke();
+}
+g.globalAlpha=1;requestAnimationFrame(draw)}
+function hitTriangle(x,y,p){const side=(a,b)=>(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);const a=side(p[0],p[1]),b=side(p[1],p[2]),d=side(p[2],p[0]);return (a>=0&&b>=0&&d>=0)||(a<=0&&b<=0&&d<=0);}
+c.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;tapStart=[lx,ly];c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(drag){if(tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])>9)tapStart=null;rot+=(e.clientX-lx)*.008;tilt=Math.max(-1.35,Math.min(1.35,tilt+(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY}};
+c.onpointercancel=()=>{drag=false;tapStart=null};
+c.onpointerup=e=>{drag=false;const tap=tapStart&&Math.hypot(e.clientX-tapStart[0],e.clientY-tapStart[1])<=9;tapStart=null;if(!tap||document.body.classList.contains('clean'))return;const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ const face=hitFaces.slice().reverse().find(f=>Math.abs(f.area)>.05&&hitTriangle(x,y,f.points));if(face){window.GenesisInspect?.face(face.i);return;}
+ const nearest=hitAnchors.map((p,i)=>({i,d:Math.hypot(x-p[0],y-p[1])})).sort((a,b)=>a.d-b.d)[0];if(nearest&&nearest.d<28)window.GenesisInspect?.group(nearest.i);
+};requestAnimationFrame(draw);
+</script><script src="adaptive-runtime.js"></script><script src="adaptive-ui.js"></script></body></html>
