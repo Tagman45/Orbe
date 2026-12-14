@@ -40,9 +40,9 @@ function consolidate(e){
  }catch(e2){ctl.finish(e,false,'Consolidation interrompue : '+String(e2?.message||e2));}
 }
 function observe(state){if(!enabled())return;ctl.observe(state,mode);if(!settling&&n===20&&target===null&&precision==='q10'&&!el('snn-decide').disabled){const e=ctl.claim();if(e){settling=true;setTimeout(()=>{try{consolidate(e);}finally{settling=false;report();}},0);}}}
-function deferFeedback(result){if(!ctl.enabled)return false;if(!trainedThisQuestion&&shape){trainedThisQuestion=true;const ok=ctl.enqueue(shape.frames,result==='useful'?1:-1);showLearning(ok?'Retour mis en file pour le sommeil profond.':'File pleine ou trace indisponible ; aucun poids modifie.');report();}return true;}
+function deferFeedback(result){if(!ctl.enabled)return false;if(!trainedThisQuestion&&shape){const ok=ctl.enqueue(shape.frames,result==='useful'?1:-1);if(ok)trainedThisQuestion=true;showLearning(ok?'Retour mis en file pour le sommeil profond.':'File pleine ou trace indisponible ; aucun poids modifie.');report();}return true;}
 function driveHook(d,copies){if(!enabled())return false;ctl.applyDrive(d,copies,mode);return true;}
-window.GenesisPilot={observe,drive:driveHook,deferFeedback,clearQueue:()=>{ctl.clear();report();},preferCPU:()=>!!worker||enabled(),llmState:()=>loaded?'LLM local charge':worker?'LLM en chargement':'aucun LLM connecte'};
+window.GenesisPilot={observe,drive:driveHook,deferFeedback,clearQueue:()=>{ctl.clear();report();},preferCPU:()=>!!worker||ctl.enabled,isAdaptive:()=>ctl.enabled,reset:()=>ctl.reset(),llmState:()=>loaded?'LLM local charge':worker?'LLM en chargement':'aucun LLM connecte'};
 el('cycle-enable').onchange=()=>{ctl.enabled=el('cycle-enable').checked;ctl.reset();policyEpoch++;interruptCapture('controle adaptatif modifie');report();};
 el('cycle-mode').onchange=()=>{ctl.choice=el('cycle-mode').value;ctl.start=Date.now();ctl.reset();policyEpoch++;interruptCapture('phase modifiee');report();};
 el('cycle-direct').onclick=()=>{if(shape)backLive.click();report();};
@@ -54,7 +54,7 @@ function timeout(ms){clearTimeout(timer);timer=setTimeout(()=>stop('Delai depass
 el('llm-load').onclick=()=>{
  if(worker)return;if(!window.isSecureContext||!navigator.gpu||!window.Worker){status('WebGPU/Worker absent : SNN seul.');return;}
  try{
-  const w=new Worker('./llm-worker.js',{type:'module'});worker=w;job='load';const id=++request;
+  const w=new Worker('./llm-worker.js',{type:'module'});worker=w;job='load';const id=++request;window.GenesisReleaseGPU?.();
   w.onerror=()=>{if(worker===w)stop('Erreur du Worker ou du module distant. SNN conserve.');};
   w.onmessage=({data:m})=>{if(worker!==w||m.id!==request)return;
    if(m.kind==='progress'){status('Chargement : '+fixed(m.progress*100,0)+' % · '+String(m.text||''));return;}
