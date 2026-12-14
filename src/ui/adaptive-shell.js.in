@@ -65,7 +65,21 @@ function eduObserve(rates,source,frames){
  return eduRates;
 }
 function currentFaceMeasurement(){return (!external||!!shape)&&eduEpoch===configEpoch&&eduRates&&eduRates.source===(shape?'Relecture':'Direct')?eduRates:null;}
-let geometryCache=null,inspectedFace=null;
+let geometryCache=null,inspectedFace=null,shellView='equal',internalFrames=[];
+const shellSelector=document.getElementById('shell-view'),shellOpacity=document.getElementById('shell-opacity'),pickInner=document.getElementById('pick-inner');
+shellSelector.value='equal';shellOpacity.value='10';pickInner.checked=false;
+shellSelector.onchange=()=>{shellView=shellSelector.value==='deform'?'deform':'equal';document.getElementById('stat-geometry').textContent=shellView==='equal'?'11 · aires égales':'11 · déformables';};
+const visualMesh=()=>shellView==='equal'?globalThis.GenesisEqualShell.mesh:geometryFor().mesh;
+window.readOrbeVisualShell=()=>{const m=visualMesh();return {schema:1,view:shellView,vertices:m?.vertices.map(p=>p.slice())??[],faces:m?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h,area:f.area??null}))??[],audit:shellView==='equal'?{...globalThis.GenesisEqualShell.proof,areas:globalThis.GenesisEqualShell.proof.areas.slice()}:geometryFor().audit};};
+let internalGraphCache=null;
+function internalGraph(){if(!internalGraphCache||internalGraphCache.weights!==W)internalGraphCache={weights:W,graph:globalThis.GenesisEqualShell.graph(W,G.values(W))};return internalGraphCache.graph;}
+function internalState(){
+ if(external&&!shape)return {source:'unavailable',nodes:null,position:null};
+ const raw=shape?shape.frames[Math.floor(questionTime/SNN.STEP)%shape.frames.length]:internalFrames.at(-1);
+ if(!raw)return {source:'reference',nodes:null,position:null};
+ return {source:shape?'replay':'live',...globalThis.GenesisEqualShell.read(raw.length===80?raw:G.projectState(raw,n/20),SNN.Q)};
+}
+window.readOrbeInternalSnapshot=()=>({schema:1,graph:JSON.parse(JSON.stringify(internalGraph())),...JSON.parse(JSON.stringify(internalState()))});
 function geometryFor(){
  const obs=currentFaceMeasurement();
  if(geometryCache&&geometryCache.obs===obs)return geometryCache;
@@ -74,7 +88,7 @@ function geometryFor(){
   const mesh=GenesisHendecahedron.mesh(rates),audit=GenesisHendecahedron.audit(mesh);
   geometryCache={obs,mesh,audit,status:obs?'mesuré':'référence'};
  }catch(err){geometryCache={obs,mesh:null,audit:null,status:'erreur géométrique',error:String(err)};}
- const text=geometryCache.mesh?'11 · '+geometryCache.status:geometryCache.status;
+ const text=shellView==='equal'?'11 · aires égales':geometryCache.mesh?'11 · '+geometryCache.status:geometryCache.status;
  const label=document.getElementById('stat-geometry');if(label.textContent!==text)label.textContent=text;
  return geometryCache;
 }
@@ -94,7 +108,7 @@ window.readOrbeGeometrySnapshot=()=>{
  const x=geometryFor();
  return {schema:1,status:x.status,source:x.obs?.source??null,observedAt:x.obs?.time??null,rates:x.obs?.faceRates.slice()??null,coactivity:x.obs?.coactivity??null,vertices:x.mesh?.vertices.map(p=>p.slice())??[],faces:x.mesh?.faces.map(f=>({i:f.i,v:f.v.slice(),normal:f.normal.slice(),h:f.h}))??[],audit:x.audit?{...x.audit}:null};
 };
-function orientFace(i){const [x,y,z]=GenesisHendecahedron.normals[i];rot=Math.atan2(x,z)+Math.PI;tilt=Math.atan2(-y,Math.hypot(x,z));}
+function orientFace(i){const [x,y,z]=(visualMesh()?.faces[i]?.normal??GenesisHendecahedron.normals[i]);rot=Math.atan2(x,z)+Math.PI;tilt=Math.atan2(-y,Math.hypot(x,z));}
 
 const numberFR=new Intl.NumberFormat('fr-FR');
 function showCounters(){
@@ -115,7 +129,7 @@ function say(title,text,signal){
   if(voiceText.textContent!==text)voiceText.textContent=text;
 }
 function resetVoiceWindow(){
-  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;faceWindowHistory=[];
+  liveLevels.fill(0);windowFrames.length=0;gate=experience.speechGate();voiceQuiet=true;widgetFrame=null;liveSeen=null;liveFired=null;eduRates=null;eduEpoch=-1;faceWindowHistory=[];internalFrames=[];
   showCounters();
   say('En observation','L’Orbe attend un signal stable avant de s’exprimer.');
 }
@@ -229,7 +243,7 @@ function refreshQuestionShape(){
   result.hidden=!shape;
   if(shape){
     const leading=eduRates.faceRates.map((rate,i)=>({rate,i})).filter(v=>v.rate>0).sort((a,b)=>b.rate-a.rate).slice(0,3);
-    result.textContent=leading.length?'Zones les plus actives : '+leading.map(v=>'F'+v.i+' '+(100*v.rate).toFixed(2).replace('.',',')+' %').join(' · ')+'. Le volume reprend ces mesures.':'Aucune zone n’a émis pendant ce passage.';
+    result.textContent=leading.length?'Zones les plus actives : '+leading.map(v=>'F'+v.i+' '+(100*v.rate).toFixed(2).replace('.',',')+' %').join(' · ')+(shellView==='equal'?'. Les taux restent mesurés ; la coque égale ne change pas de volume.':'. Le volume historique reprend ces mesures.'):'Aucune zone n’a émis pendant ce passage.';
   }else result.textContent='';
 
 }
@@ -258,7 +272,7 @@ function recordSpike(state,tag,previous,drive){
     recentPolicy.push(aggregated);
     if(recentPolicy.length>48)recentPolicy.shift();
     if(!shape&&!external){
-      windowFrames.push(aggregated);voiceTick++;
+      internalFrames.push(aggregated);if(internalFrames.length>48)internalFrames.shift();windowFrames.push(aggregated);voiceTick++;
       if(!liveSeen||liveSeen.length!==n)liveSeen=new Uint8Array(n);
       for(let j=0;j<n;j++)if(state[j*4+2])liveSeen[j]=1;
       if(windowFrames.length===12){

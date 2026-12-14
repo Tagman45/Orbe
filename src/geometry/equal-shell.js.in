@@ -1,0 +1,70 @@
+
+/* Equal-area fixed shell and measured internal graph; no SNN mutation. */
+(function(host){
+'use strict';
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]),scale=(a,s)=>a.map(x=>x*s),norm=a=>Math.hypot(...a);
+const normals=Array.from({length:10},(_,i)=>{const a=2*Math.PI*(i%5)/5+(i<5?0:Math.PI),r=i<5?.8:.6;return [r*Math.cos(a),r*Math.sin(a),i<5?.6:-.8];}).concat([[0,0,1]]);
+function hull(top){
+ const h=normals.map((_,i)=>i===10?top:1),vertices=[];
+ for(let i=0;i<11;i++)for(let j=i+1;j<11;j++)for(let k=j+1;k<11;k++){
+  const a=cross(normals[j],normals[k]),b=cross(normals[k],normals[i]),c=cross(normals[i],normals[j]),d=dot(normals[i],a);
+  if(Math.abs(d)<1e-10)continue;
+  const p=a.map((x,l)=>(h[i]*x+h[j]*b[l]+h[k]*c[l])/d);
+  if(normals.some((q,l)=>dot(q,p)>h[l]+1e-9)||vertices.some(q=>norm(sub(p,q))<1e-8))continue;
+  vertices.push(p);
+ }
+ const faces=normals.map((n,i)=>{
+  const points=vertices.map((p,j)=>({p,j})).filter(({p})=>Math.abs(dot(n,p)-h[i])<1e-8);
+  const u=cross(Math.abs(n[2])>.99?[1,0,0]:[0,0,1],n),w=cross(n,u);
+  points.sort((a,b)=>Math.atan2(dot(a.p,w),dot(a.p,u))-Math.atan2(dot(b.p,w),dot(b.p,u)));
+  if(points.length<3)throw Error('missing face');
+  let area=0;for(let k=1;k<points.length-1;k++)area+=dot(n,cross(sub(points[k].p,points[0].p),sub(points[k+1].p,points[0].p)))/2;
+  return {i,v:points.map(x=>x.j),normal:n.slice(),h:h[i],area};
+ });
+ return {vertices,faces,h};
+}
+let lo=.6,hi=.8;
+for(let i=0;i<60;i++){const t=(lo+hi)/2,m=hull(t);if(m.faces[0].area<m.faces[5].area)lo=t;else hi=t;}
+const m=hull((lo+hi)/2),radius=Math.max(...m.vertices.map(norm));
+m.vertices=m.vertices.map(p=>scale(p,1/radius));m.h=m.h.map(x=>x/radius);m.faces=m.faces.map(f=>({...f,h:f.h/radius,area:f.area/(radius*radius)}));
+function audit(mesh=m){
+ const edges=new Map(),areas=[];let residual=0,excess=-Infinity,volume=0;
+ for(const p of mesh.vertices)for(const f of mesh.faces)excess=Math.max(excess,dot(f.normal,p)-f.h);
+ for(const f of mesh.faces){
+  const a=mesh.vertices[f.v[0]];let area=0;
+  for(let k=0;k<f.v.length;k++){
+   const i=f.v[k],j=f.v[(k+1)%f.v.length],key=[i,j].sort((a,b)=>a-b).join(':');
+   const e=edges.get(key)||[0,0];e[0]++;e[1]+=i<j?1:-1;edges.set(key,e);
+   residual=Math.max(residual,Math.abs(dot(f.normal,mesh.vertices[i])-f.h));
+   if(k>=1&&k<f.v.length-1){const b=mesh.vertices[i],c=mesh.vertices[f.v[k+1]];area+=dot(f.normal,cross(sub(b,a),sub(c,a)))/2;volume+=dot(a,cross(b,c))/6;}
+  }
+  areas.push(area);
+ }
+ const V=mesh.vertices.length,E=edges.size,F=mesh.faces.length,euler=V-E+F,mean=areas.reduce((s,x)=>s+x,0)/F,relativeSpread=(Math.max(...areas)-Math.min(...areas))/mean;
+ if(F!==11||euler!==2||volume<=0||areas.some(x=>x<=0)||[...edges.values()].some(e=>e[0]!==2||e[1]!==0)||residual>1e-9||excess>1e-9||relativeSpread>1e-9)throw Error('equal shell invariant');
+ return {V,E,F,euler,volume,areas,relativeSpread,residual,excess};
+}
+const proof=audit();
+for(const p of m.vertices)Object.freeze(p);for(const f of m.faces){Object.freeze(f.v);Object.freeze(f.normal);Object.freeze(f);}Object.freeze(m.vertices);Object.freeze(m.faces);Object.freeze(m.h);Object.freeze(m);Object.freeze(proof.areas);Object.freeze(proof);
+const phi=(1+Math.sqrt(5))/2,dirs=[[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],[1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],[phi,0,1],[phi,0,-1],[-phi,0,1],[-phi,0,-1]];
+for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])dirs.push([x,y,z]);
+const positions=Object.freeze(dirs.map(v=>{const u=scale(v,1/norm(v)),r=Math.min(...m.faces.filter(f=>dot(f.normal,u)>1e-12).map(f=>f.h/dot(f.normal,u)));return Object.freeze(scale(u,.76*r));}));
+function inside(p){return p.length===3&&p.every(Number.isFinite)&&m.faces.every(f=>dot(f.normal,p)<=f.h+1e-9);}
+function read(frame,Q=1024){
+ if(!frame||frame.length!==80||!Number.isFinite(Q)||Q<=0)throw Error('projected SNN state required');
+ const nodes=positions.map((position,i)=>{const spike=frame[i*4+2],trace=frame[i*4+3]/Q;if(!Number.isFinite(spike)||spike<0||spike>1+1e-6||!Number.isFinite(trace)||trace<0||trace>1+1e-6)throw Error('invalid trace');return {i,position,spike:Math.min(1,spike),trace:Math.min(1,trace)};});
+ const sum=nodes.reduce((s,n)=>s+n.trace,0),position=sum?Array.from({length:3},(_,j)=>nodes.reduce((s,n)=>s+n.trace*n.position[j],0)/sum):null;
+ if(position&&!inside(position))throw Error('outside shell');
+ return {nodes,position,meanTrace:sum/20,spiking:nodes.filter(n=>n.spike>0).length};
+}
+function graph(weights,values){
+ const n=weights.n??Math.sqrt(weights.length),copies=n/20;
+ if(!Number.isSafeInteger(copies)||copies<1)throw Error('invalid network width');
+ const sums=new Map();
+ function add(i,j,v){if(!v)return;const from=Math.floor(j/copies),to=Math.floor(i/copies),key=from*20+to,e=sums.get(key)||{from,to,count:0,weight:0};e.count++;e.weight+=v;sums.set(key,e);}
+ if(weights.row){for(let i=0;i<n;i++)for(let k=weights.row[i];k<weights.row[i+1];k++)add(i,weights.src[k],values[k]);}
+ else for(let i=0;i<n;i++)for(let j=0;j<n;j++)add(i,j,values[i*n+j]);
+ return {n,copies,edges:[...sums.values()].sort((a,b)=>a.from-b.from||a.to-b.to),synapses:[...sums.values()].reduce((s,e)=>s+e.count,0)};
+}
+host.GenesisEqualShell=Object.freeze({mesh:m,audit,proof,positions,inside,read,graph});
+})(globalThis);
