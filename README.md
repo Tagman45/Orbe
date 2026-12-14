@@ -83,3 +83,7 @@ Dans le laboratoire, **Adapter en direct après un vote stable** active l’adap
 [Widgets iOS/Android : données et intégration native](reports/ORBE_WIDGETS_MOBILE_2026-12-14.md). Le site expose un instantané en lecture seule ; les widgets natifs ne sont pas inclus.
 
 À droite de l’Orbe, le compteur affiche le total du SNN, les neurones distincts qui ont émis et la source de la vue. « Actifs » couvre 12 pas en direct ou tout le passage en rejeu. `0` signifie silence mesuré ; `—` signifie donnée non disponible. Les 420 particules du dessin ne font pas partie du total.
+
+## Barre de menus, zoom et autoportrait
+
+La vue principale garde le compteur, le zoom et la question avec son résultat mesuré. Les menus **Vue · Réseau · Prédiction · Mémoire** regroupent les autres réglages. Le zoom de 75 à 300 % ne change ni les spikes, ni le choix du SNN. Le noyau est un volume de 11 zones, construit en 3D puis projeté dans Canvas ; il ne s’agit pas d’un moteur WebGL. Dans **Prédiction**, entraîne le modèle puis sélectionne **Prédire et mesurer** pour obtenir les deux colonnes en une fois. Le texte de question stimule le réseau, qui montre sa réaction mais ne répond pas encore au sens comme un LLM.

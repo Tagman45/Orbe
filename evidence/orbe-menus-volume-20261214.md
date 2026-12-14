@@ -1,0 +1,5 @@
+# Contrôles Orbe menus, volume et résultats
+
+Base 3fdc84a3038044100fae07081cdc51cf214e8030. Trois suites Node réussies : orbe-ui-smoke.cjs, orbe-self-expression.mjs, orbe-drive.mjs. Le maillage possède 11 zones, 24 sommets et 44 faces triangulaires ; chaque arête est partagée par deux triangles. Une stimulation locale élève la zone attendue sans modifier un sommet éloigné. Le test vérifie les menus exclusifs, le zoom jusqu’à 300 %, le retour à 100 %, aucune modification du rejeu par le zoom, le résultat de question visible, et la transition prédiction seule → mesure réelle d’un pas du laboratoire. Le modèle reste un prédicteur du simulateur, pas un modèle du monde extérieur.
+
+Le zoom utilise des contrôles dédiés et laisse au navigateur le défilement et le zoom de page ; voir [W3C Pointer Events, touch-action](https://www.w3.org/TR/pointerevents4/#the-touch-action-css-property). Rendu des triangles par profondeur moyenne dans Canvas. Pas de z-buffer GPU, de mesure FPS, ni de validation sur Safari physique par ces tests.
