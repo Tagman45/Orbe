@@ -1,0 +1,32 @@
+{
+  "synthetic": 2000,
+  "maxPlaneExcess": -0.8208218649268313,
+  "train": 576,
+  "test": 288,
+  "comparisons": [
+    {
+      "name": "groups-v2",
+      "mae": 0.002224208902015746
+    },
+    {
+      "name": "dense-v3-seed-20261214",
+      "mae": 0.001956890424608183
+    },
+    {
+      "name": "position-v3-3d",
+      "mae": 0.016501574764486476
+    }
+  ],
+  "trajectory": {
+    "radiusMin": 0,
+    "radiusMax": 0.030855245561428497,
+    "maxSpeed": 0.09814393378144615,
+    "clipped": 0
+  },
+  "limitations": [
+    "deterministic untrained matrix",
+    "20 capacities, not 5120 independent features",
+    "3d lossy",
+    "no cognitive or policy learning"
+  ]
+}
